@@ -3,13 +3,10 @@
 Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistry Enterprise, Solo Enterprise for kagent) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
 
 **Build a demo**
-- **Easiest:** run Claude Code in this repo and say "prep a demo for <customer> on <date>, they care about <topic>". The [`create-demo`](../../.claude/skills/create-demo/SKILL.md) skill gives you:
-  - `call-prep-<date>.md` and `walkthrough-<date>.md` in `Customers/<customer>/`, outside this repo: who is coming, their asks, the chain with one line per module, what to say, what not to claim, questions to ask, day-of steps.
-  - The deck link (to share) and the runbook link (your screen), both for that chain.
-  - A verified run: S0 plus the chain's modules on the lab.
-  - A new generic module card, only if the demo needs something no module covers.
-- **By hand:** pick a [suggested chain](modules/README.md#suggested-chains) or your own modules from [the index](modules/) (any order after S0), build the deck and runbook links below, fill in [the walkthrough template](modules/WALKTHROUGH-TEMPLATE.md) outside this repo (no customer names here), run [S0](modules/S0-preflight.md) before the call.
-- **Something no module covers:** add a generic module card, run `python3 modules/build-nav.py modules`, push. Its deck slide and runbook page are generated.
+- **Easiest:** in Claude Code, from this repo: `prep a demo for <customer> on <date>, they care about <topic>` ([create-demo](../../.claude/skills/create-demo/SKILL.md)).
+  - **You get:** call prep and walkthrough in `Customers/<customer>/`, deck and runbook links, a verified run.
+- **By hand:** pick modules ([suggested chains](modules/README.md#suggested-chains) or [the index](modules/)), build the links below, copy the [walkthrough template](modules/WALKTHROUGH-TEMPLATE.md) outside this repo, run [S0](modules/S0-preflight.md).
+- **New capability:** add a generic module card, run `python3 modules/build-nav.py modules`, push.
 
 **Run a demo**
 - **Pick a chain:** [module index](modules/) or a [track](modules/README.md#suggested-chains).
