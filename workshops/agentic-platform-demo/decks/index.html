@@ -94,6 +94,16 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 #picker button.go{background:#a46dff;border-color:#a46dff;color:#0b0e18;font-weight:600}
 #picker .hint{color:#8289a3;font-size:13px}
 #stage > section.off{display:none !important}
+#stage > section.modslide{gap:24px}
+#stage > section.modslide h2{font-size:56px}
+.modgrid .dia svg{height:640px;width:auto;max-width:100%}
+.modgrid{display:grid;grid-template-columns:560px 1fr;gap:40px;align-items:start}
+.modtext ul.frame{margin:0;padding-left:30px;display:flex;flex-direction:column;gap:14px}
+.modtext ul.frame li{font-size:28px;line-height:1.35;color:var(--fg-2)}
+.modtext .see{margin-top:24px;background:var(--bg-2);border-left:4px solid var(--accent);border-radius:8px;padding:16px 20px;font-size:26px;color:var(--fg-1)}
+.modtext .cardlink{margin-top:18px;font-size:24px}
+.modtext .cardlink a{color:var(--accent)}
+
 #beats.compact .beat p{font-size:28px; line-height:1.25}
 #beats.compact .beat .s{font-size:20px}
 #beats.compact .beat .n{font-size:40px}
@@ -304,10 +314,173 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <p class="hint" id="link"></p>
 <p class="hint">T opens this panel. Arrow keys move, N shows notes.</p>
 </div></div>
+<!-- build:modules -->
+<style>
+/* Diagram styles copied from environment-diagram.html, scoped to .dia; light palette on its own panel. */
+.dia{
+  --bg:#f5f6f8; --card:#ffffff; --fg:#1b1f2a; --muted:#5d6577; --rule:#d8dce5;
+  --cluster:#eef1f7; --clusterb:#b9c2d4;
+  --cp:#eef0fb; --cpb:#6a6fd1; --dp:#e8f4f2; --dpb:#2c8a7c; --ext:#f6f1e8; --extb:#a37a35;
+  --chip:#ffffff; --line:#8d95a6; --accent:#d9480f; --accentfg:#ffffff; --accentbg:#fff1ea;
+background:var(--bg);border-radius:14px;padding:12px}
+.dia svg{display:block;width:100%;min-width:900px;height:auto}
+.dia svg text{fill:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:13px}
+.dia svg .t{font-weight:600;font-size:15px}
+.dia svg .m{fill:var(--muted);font-size:11.5px}
+.dia svg .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
+.dia svg .lab{fill:var(--muted);font-size:11.5px}
+.dia .cluster{fill:var(--cluster);stroke:var(--clusterb);stroke-width:1.5;stroke-dasharray:6 4}
+.dia .cp{fill:var(--cp);stroke:var(--cpb);stroke-width:1.5}
+.dia .dp{fill:var(--dp);stroke:var(--dpb);stroke-width:1.5}
+.dia .ext{fill:var(--ext);stroke:var(--extb);stroke-width:1.5}
+.dia .opt{fill:var(--ext);stroke:var(--extb);stroke-width:1.5;stroke-dasharray:5 4}
+.dia .actor{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.dia .chip{fill:var(--chip);stroke:var(--rule);stroke-width:1}
+.dia .a{fill:none;stroke:var(--line);stroke-width:1.8;marker-end:url(#mb)}
+.dia .a.nohead{marker-end:none}
+.dia .trust{fill:none;stroke:var(--line);stroke-width:1.4;stroke-dasharray:5 4;marker-end:url(#mb)}
+.dia svg.map.focus [data-k]{opacity:.22;transition:opacity .2s}
+.dia svg.map.focus [data-k].on{opacity:1}
+.dia svg.map.focus .on rect.chip, svg.map.focus .on rect.actor{stroke:var(--accent);stroke-width:2.2}
+.dia svg.map.focus .on path.a, svg.map.focus .on path.trust{stroke:var(--accent);stroke-width:2.6;marker-end:url(#ma)}
+.dia svg.map.focus .on path.a.nohead{marker-end:none}
+.dia svg.map.focus .on text.lab{fill:var(--accent)}
+.dia svg{min-width:0}
+</style>
+<template id="diagram"><svg class="map" viewBox="0 0 1240 860" role="img" aria-label="People on the left: platform admin, approver, engineering developer, sales developer, auditor, and an agent or MCP client. Inside one Kubernetes cluster: agentregistry Enterprise with catalog, approvals, access policies and audit; kagent as the agent runtime; Keycloak as the identity provider; optional services of your own; and agentgateway Enterprise with routes for federated MCP tools, down-scoped SaaS tools, tool search, A2A agents, models and registry-published servers, a per-call pipeline of token validation, tool filtering, guardrails and on-behalf-of tokens, model policies, and an access log. Behind it: MCP servers and APIs, three A2A agents, and self-hosted and hosted models. The Solo Enterprise UI receives traces.">
+<defs>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--line)"/></marker>
+<marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+</defs>
+
+<!-- cluster -->
+<g data-k="cluster"><rect class="cluster" x="220" y="20" width="1004" height="822" rx="14"/>
+<text x="240" y="48" class="t">Kubernetes cluster</text>
+<text x="240" y="67" class="m">A laptop today. The same Helm charts run on EKS, AKS, GKE, OpenShift or on-prem.</text></g>
+
+<!-- people -->
+<g data-k="act-admin"><rect class="actor" x="16" y="104" width="168" height="46" rx="8"/><text x="30" y="123">Platform admin</text><text x="30" y="140" class="m">sets policy, publishes</text></g>
+<g data-k="act-appr"><rect class="actor" x="16" y="158" width="168" height="46" rx="8"/><text x="30" y="177">Approver</text><text x="30" y="194" class="m">reviews changes</text></g>
+<g data-k="act-eng"><rect class="actor" x="16" y="212" width="168" height="46" rx="8"/><text x="30" y="231">Engineering developer</text><text x="30" y="248" class="m">eng-dev</text></g>
+<g data-k="act-sales"><rect class="actor" x="16" y="266" width="168" height="46" rx="8"/><text x="30" y="285">Sales developer</text><text x="30" y="302" class="m">sales-dev, or a partner</text></g>
+<g data-k="act-aud"><rect class="actor" x="16" y="320" width="168" height="46" rx="8"/><text x="30" y="339">Auditor</text><text x="30" y="356" class="m">read-only</text></g>
+<g data-k="act-client"><rect class="actor" x="16" y="512" width="168" height="62" rx="8"/><text x="30" y="535">Agent or MCP client</text><text x="30" y="553" class="m">acts as one of the people</text></g>
+
+<!-- people to registry -->
+<g data-k="e-bus">
+<path class="a nohead" d="M184,127 H200 M184,181 H200 M184,235 H200 M184,289 H200 M184,343 H200 M200,127 V343"/>
+<path class="a" d="M200,186 H238"/>
+<text class="lab" transform="translate(212,282) rotate(-90)" text-anchor="middle">registry UI and CLI</text>
+</g>
+
+<!-- registry -->
+<g data-k="reg"><rect class="cp" x="240" y="96" width="304" height="184" rx="10"/>
+<text x="256" y="121" class="t">agentregistry Enterprise</text>
+<text x="256" y="139" class="m">agents, MCP servers and models, with owners</text></g>
+<g data-k="reg-cat"><rect class="chip" x="256" y="152" width="136" height="30" rx="6"/><text x="324" y="172" text-anchor="middle">Catalog</text></g>
+<g data-k="reg-appr"><rect class="chip" x="396" y="152" width="136" height="30" rx="6"/><text x="464" y="172" text-anchor="middle">Approvals</text></g>
+<g data-k="reg-pol"><rect class="chip" x="256" y="190" width="136" height="30" rx="6"/><text x="324" y="210" text-anchor="middle">Access policies</text></g>
+<g data-k="reg-audit"><rect class="chip" x="396" y="190" width="136" height="30" rx="6"/><text x="464" y="210" text-anchor="middle">Audit trail</text></g>
+<g data-k="reg-virt"><rect class="chip" x="256" y="228" width="276" height="38" rx="6"/><text x="394" y="252" text-anchor="middle">Runtime: publish to the gateway</text></g>
+
+<!-- kagent -->
+<g data-k="kagent"><rect class="cp" x="600" y="96" width="230" height="184" rx="10"/>
+<text x="616" y="121" class="t">Solo Enterprise for kagent</text>
+<text x="616" y="139" class="m">agents on Agent Substrate</text>
+<rect class="chip" x="616" y="152" width="198" height="30" rx="6"/><text x="715" y="172" text-anchor="middle">gVisor sandbox per chat</text>
+<text x="616" y="206" class="m">Model and tool calls go</text>
+<text x="616" y="222" class="m">through the gateway as the</text>
+<text x="616" y="238" class="m">signed-in user. Approvals,</text>
+<text x="616" y="254" class="m">egress policy, group RBAC.</text></g>
+
+<!-- IdP -->
+<g data-k="idp"><rect class="ext" x="860" y="96" width="344" height="104" rx="10"/>
+<text x="876" y="121" class="t">Keycloak</text>
+<text x="876" y="139" class="m">stands in for your IdP: Entra ID, Okta, Ping</text>
+<text x="876" y="163" class="m">Signs every user token. Groups become</text>
+<text x="876" y="179" class="m">permissions. Swapping the IdP is config.</text></g>
+
+<!-- your services -->
+<g data-k="svc"><rect class="opt" x="600" y="710" width="230" height="116" rx="10"/>
+<text x="616" y="735" class="t">Your services</text>
+<text x="616" y="755" class="m">optional: pick a model, inspect</text>
+<text x="616" y="771" class="m">or rewrite a request, allow</text>
+<text x="616" y="787" class="m">or deny (callout, ext_proc,</text>
+<text x="616" y="803" class="m">ext_authz)</text></g>
+
+<!-- trust -->
+<g data-k="e-trust1"><path class="trust" d="M1032,96 V80 H405 V94"/><text x="718" y="74" class="lab" text-anchor="middle">sign-in</text></g>
+
+<!-- registry and kagent to gateway -->
+<g data-k="e-publish"><path class="a" d="M480,280 V328"/><text x="470" y="309" class="lab" text-anchor="end">publishes routes</text></g>
+<g data-k="e-kagent"><path class="a" d="M715,280 V328"/><text x="705" y="309" class="lab" text-anchor="end">as the user: model + tools</text></g>
+
+<!-- gateway -->
+<g data-k="gw"><rect class="dp" x="240" y="330" width="590" height="340" rx="10"/>
+<text x="256" y="355" class="t">agentgateway Enterprise</text>
+<text x="256" y="373" class="m">one door for tools, agents and models</text></g>
+<g data-k="r-mcp"><rect class="chip" x="256" y="386" width="182" height="40" rx="6"/><text x="268" y="403" class="mono">/mcp</text><text x="268" y="419" class="m">federated tools</text></g>
+<g data-k="r-fd"><rect class="chip" x="446" y="386" width="182" height="40" rx="6"/><text x="458" y="403" class="mono">/frontdoor/mcp</text><text x="458" y="419" class="m">down-scoped SaaS tools</text></g>
+<g data-k="r-search"><rect class="chip" x="636" y="386" width="182" height="40" rx="6"/><text x="648" y="403" class="mono">/search/mcp</text><text x="648" y="419" class="m">tool search</text></g>
+<g data-k="r-a2a"><rect class="chip" x="256" y="432" width="182" height="40" rx="6"/><text x="268" y="449" class="mono">/a2a/agent-*</text><text x="268" y="465" class="m">agent to agent</text></g>
+<g data-k="r-llm"><rect class="chip" x="446" y="432" width="182" height="40" rx="6"/><text x="458" y="449" class="mono">/v1, /budget</text><text x="458" y="465" class="m">models</text></g>
+<g data-k="r-reg"><rect class="chip" x="636" y="432" width="182" height="40" rx="6"/><text x="648" y="449" class="mono">/registry/*</text><text x="648" y="465" class="m">published by the registry</text></g>
+
+<text x="256" y="498" class="m">On every call</text>
+<g data-k="p-jwt"><rect class="chip" x="256" y="506" width="136" height="54" rx="8"/><text x="324" y="529" text-anchor="middle">Validate</text><text x="324" y="547" text-anchor="middle">user token</text></g>
+<g data-k="p-filter"><rect class="chip" x="400" y="506" width="136" height="54" rx="8"/><text x="468" y="529" text-anchor="middle">Filter tools</text><text x="468" y="547" text-anchor="middle">by group</text></g>
+<g data-k="p-guard"><rect class="chip" x="544" y="506" width="136" height="54" rx="8"/><text x="612" y="529" text-anchor="middle">Guardrails,</text><text x="612" y="547" text-anchor="middle">data masking</text></g>
+<g data-k="p-obo"><rect class="chip" x="688" y="506" width="130" height="54" rx="8"/><text x="753" y="529" text-anchor="middle">On-behalf-of</text><text x="753" y="547" text-anchor="middle">token</text></g>
+<path class="a" d="M392,533 H398"/><path class="a" d="M536,533 H542"/><path class="a" d="M680,533 H686"/>
+<g data-k="m-route"><rect class="chip" x="256" y="572" width="562" height="38" rx="6"/><text x="537" y="587" text-anchor="middle">Models: prompt guard, access by identity,</text><text x="537" y="603" text-anchor="middle">token budgets, failover</text></g>
+<g data-k="log"><rect class="chip" x="256" y="620" width="562" height="34" rx="6"/><text x="537" y="642" text-anchor="middle" class="m">Access log per call: user, groups, protocol, tool or method, outcome, trace id</text></g>
+
+<!-- client to gateway; IdP to gateway; your services -->
+<g data-k="e-client"><path class="a" d="M184,543 H238"/><text x="214" y="500" class="lab" text-anchor="middle">calls with</text><text x="214" y="514" class="lab" text-anchor="middle">user token</text></g>
+<g data-k="e-trust2"><path class="trust" d="M860,150 H846 V328"/><text x="840" y="318" class="lab" text-anchor="end">verifies tokens</text></g>
+<g data-k="e-svc"><path class="trust" d="M715,708 V672"/><text x="705" y="694" class="lab" text-anchor="end">optional hooks</text></g>
+
+<!-- MCP servers -->
+<g data-k="mcpbox"><rect class="ext" x="860" y="344" width="344" height="206" rx="10"/>
+<text x="876" y="369" class="t">MCP servers and APIs</text></g>
+<g data-k="mcp-records"><rect class="chip" x="876" y="380" width="312" height="28" rx="6"/><text x="888" y="399">Customer records (PII)</text></g>
+<g data-k="mcp-inv"><rect class="chip" x="876" y="412" width="312" height="28" rx="6"/><text x="888" y="431">Inventory</text></g>
+<g data-k="mcp-ops"><rect class="chip" x="876" y="444" width="312" height="28" rx="6"/><text x="888" y="463">Ops REST API, exposed as tools (OpenAPI)</text></g>
+<g data-k="mcp-mail"><rect class="chip" x="876" y="476" width="312" height="28" rx="6"/><text x="888" y="495">Mail, files, meetings (SaaS stand-in)</text></g>
+<g data-k="mcp-code"><rect class="chip" x="876" y="508" width="312" height="28" rx="6"/><text x="888" y="527">Code hosting (SaaS stand-in)</text></g>
+<g data-k="e-tools"><path class="a" d="M830,460 H858"/><text x="845" y="452" class="lab" text-anchor="middle">tools</text></g>
+
+<!-- A2A agents -->
+<g data-k="agbox"><rect class="ext" x="860" y="564" width="344" height="132" rx="10"/>
+<text x="876" y="588" class="t">A2A agents</text>
+<text x="1188" y="588" class="m" text-anchor="end">each with its own identity</text></g>
+<g data-k="ag-a"><rect class="chip" x="876" y="598" width="312" height="26" rx="6"/><text x="888" y="616">agent-a, coordinator: the only one users reach</text></g>
+<g data-k="ag-b"><rect class="chip" x="876" y="628" width="312" height="26" rx="6"/><text x="888" y="646">agent-b, data specialist</text></g>
+<g data-k="ag-c"><rect class="chip" x="876" y="658" width="312" height="26" rx="6"/><text x="888" y="676">agent-c, policy checker</text></g>
+<g data-k="e-a2a"><path class="a" d="M830,620 H858"/><text x="844" y="608" class="lab" text-anchor="middle">A2A</text></g>
+
+<!-- models -->
+<g data-k="mdlbox"><rect class="ext" x="860" y="710" width="344" height="116" rx="10"/>
+<text x="876" y="734" class="t">Models</text></g>
+<g data-k="mdl-self"><rect class="chip" x="876" y="744" width="312" height="30" rx="6"/><text x="888" y="764">Self-hosted model (first choice)</text></g>
+<g data-k="mdl-hosted"><rect class="chip" x="876" y="782" width="312" height="30" rx="6"/><text x="888" y="802">Hosted model (failover, premium)</text></g>
+<g data-k="e-models"><path class="a" d="M830,650 H846 V778 H874"/><text x="840" y="692" class="lab" text-anchor="end">model calls</text></g>
+
+<!-- Solo UI -->
+<g data-k="ui"><rect class="dp" x="240" y="710" width="330" height="116" rx="10"/>
+<text x="256" y="735" class="t">Solo Enterprise UI</text>
+<text x="256" y="757" class="m">Gateways, routes, policies, traces and</text>
+<text x="256" y="773" class="m">dashboards for every call the gateway carries.</text>
+<text x="256" y="797" class="m">Traces export over OpenTelemetry to your stack.</text></g>
+<g data-k="e-traces"><path class="a" d="M400,670 V708"/><text x="412" y="694" class="lab">traces, metrics</text></g>
+</svg></template>
+<script>const MODDATA = {"S0": {"file": "S0-preflight.md", "area": "Setup", "title": "Pre-flight (do before every demo)", "min": "-", "framing": ["Done before the call, not in front of the audience.", "Opening line once you share: everything today runs on one lab you could rebuild yourself.", "Next: the environment diagram, then your first module."]}, "P1": {"file": "P1-platform-on-kubernetes.md", "area": "Platform", "title": "What it looks like on Kubernetes (containers, control plane, data plane)", "min": "5", "framing": ["Teams worry that new infrastructure components complicate existing Kubernetes operations.", "Integrating new gateways often requires learning proprietary management tools and workflows.", "Next: the gateway as ordinary Kubernetes objects, in kubectl and in the UI."], "keys": "cluster gw reg kagent idp ui r-mcp r-fd r-search r-a2a r-llm r-reg", "proves": "The whole platform is standard Kubernetes: Helm charts, Gateway API objects, policies as YAML in a repo.", "see": "The same objects in kubectl and in the Solo UI: gateways, routes, policies."}, "P2": {"file": "P2-observability.md", "area": "Platform", "title": "Observability: one view of MCP, A2A and LLM traffic", "min": "5", "framing": ["Debugging AI interactions is difficult when logs are scattered across systems.", "Lacking a unified view makes it hard to trace request outcomes accurately.", "Next: one view of tool, agent and model traffic: who called what, and the outcome."], "keys": "act-client e-client gw log ui e-traces", "proves": "One place to see MCP, A2A and model traffic: who called what, and what the gateway decided.", "see": "Routes with latency, traces per call, token usage. Refusals show in the access log."}, "G1": {"file": "G1-mcp-per-team-tools.md", "area": "MCP", "title": "One MCP endpoint for many systems, including a REST API as tools", "min": "3", "framing": ["Developers spend weeks building custom wrappers for existing internal APIs.", "Connecting modern AI tools to legacy systems requires complex integration work.", "Next: one endpoint serving MCP servers and a plain REST API as tools, with no code."], "keys": "act-eng act-client e-client r-mcp p-jwt e-tools mcp-records mcp-inv mcp-ops", "proves": "One endpoint federates MCP servers and a plain REST API that the gateway turns into tools from its OpenAPI spec, with no code.", "see": "MCP and REST tools side by side; a REST endpoint answering an MCP call; no token gets 401."}, "G2": {"file": "G2-mcp-down-scoped-saas.md", "area": "MCP", "title": "Down-scoped SaaS tools (mail and code-hosting stand-ins)", "min": "8", "framing": ["Users need access to specific data slices, not entire enterprise systems.", "Applying granular permission rules to external services is difficult and error-prone.", "Next: the same mail and code servers, a different slice for each person."], "keys": "act-admin act-eng act-sales act-aud act-client e-client r-fd p-jwt p-filter e-tools mcp-mail mcp-code", "proves": "The same mail and code-hosting servers, a different slice per user: mail off for some, read-only for others.", "see": "16, 13, 9 and 5 tools by user. Sending mail or merging is refused at the gateway."}, "G3": {"file": "G3-mcp-guardrails.md", "area": "MCP", "title": "Guardrails on tool calls: block destructive tools, mask PII", "min": "4", "framing": ["Companies fear AI tools accidentally deleting critical data or exposing private information.", "Those checks belong outside the model, where a clever prompt cannot talk its way past them.", "Next: a destructive tool blocked and personal details masked, even for an authorized user."], "keys": "act-client e-client r-mcp p-guard e-tools mcp-records", "proves": "Policy applies even to authorized users: destructive tools are blocked, personal data is masked in results.", "see": "A delete is blocked; dates of birth and phone numbers come back redacted."}, "G4": {"file": "G4-token-flow-obo.md", "area": "Identity", "title": "Token flow: on-behalf-of, the backend never sees the user's token", "min": "4", "framing": ["Backends need to know who is acting without handling raw login tokens.", "Passing the user's own credentials to every service spreads them far and wide.", "Next: the backend sees the real user, with a token the gateway issued."], "keys": "act-sales act-client e-client idp e-trust2 r-fd p-jwt p-obo e-tools mcp-mail", "proves": "The backend never sees the user's own token: the gateway exchanges it for a short-lived token for the same user.", "see": "The server reports the real caller, with a token issued by the gateway."}, "G5": {"file": "G5-mcp-tool-search.md", "area": "MCP", "title": "Tool search: hundreds of tools without filling the context", "min": "5", "framing": ["Every tool schema lands in the model's context on every turn, before anyone asks anything.", "With hundreds of tools that costs tokens and makes picking the right tool harder.", "Next: agents that look tools up on demand, with the same rules still applied."], "keys": "act-eng act-sales act-client e-client r-search p-filter p-guard p-obo e-tools mcp-records mcp-inv mcp-ops", "proves": "An agent sees two tools, search and invoke, instead of every schema, so hundreds of tools do not fill its context.", "see": "2 tools instead of 6; a lookup returns one schema; team rules and masking still apply."}, "A1": {"file": "A1-a2a-who-calls-whom.md", "area": "A2A", "title": "A2A: who can call whom", "min": "8", "framing": ["Teams struggle to manage which agents can communicate with each other.", "Hardcoding access rules inside each agent creates security risks and maintenance headaches.", "Next: users reach one agent; specialists accept only that agent, enforced at the gateway."], "keys": "act-sales act-client e-client r-a2a p-jwt e-a2a ag-a ag-b ag-c log", "proves": "Users reach only the coordinator agent. It calls the specialists with its own identity; a specialist calling another is refused.", "see": "Every hop logged with caller, method and outcome; agent-b to agent-c gets 403 at the gateway."}, "K1": {"file": "K1-kagent-agents-on-the-platform.md", "area": "Agents", "title": "Agents on the platform: kagent behind the gateway", "min": "5", "framing": ["Teams are building agents, and each one wires its own model keys and tool access.", "Every agent becomes another unmanaged path to models and company data.", "Next: an agent that gets its model and its tools only through the gateway, as the signed-in user."], "keys": "act-eng e-trust1 idp kagent e-kagent gw r-mcp r-llm", "proves": "A kagent agent gets its model and its tools only through the gateway, as the signed-in user, with no keys of its own.", "see": "The agent's model and tools both point at the gateway, with token passthrough."}, "K2": {"file": "K2-kagent-same-agent-different-user.md", "area": "Agents", "title": "Same agent, different user, different tools", "min": "4", "framing": ["One shared agent usually means one service account with the union of everyone's access.", "That turns the agent into the easiest way around access control.", "Next: one agent, two users, each gets exactly their own tools."], "keys": "act-eng act-sales kagent e-kagent gw r-mcp p-jwt p-filter e-tools mcp-records mcp-inv mcp-ops log", "proves": "One shared agent, and each user gets only their own tools, because the gateway checks the user behind every agent call.", "see": "eng-dev sees records tools, sales-dev sees inventory tools; the log names each person."}, "K3": {"file": "K3-kagent-gateway-policy-follows-the-agent.md", "area": "Agents", "title": "Gateway policy follows the agent: PII masking and prompt guard", "min": "4", "framing": ["Agents read sensitive data and pass user text straight to models.", "Building guardrails into every agent does not scale and drifts.", "Next: the gateway's existing guardrails apply to agent traffic unchanged."], "keys": "act-eng kagent e-kagent gw r-mcp r-llm p-guard m-route e-tools mcp-records log", "proves": "The gateway's PII masking and prompt-injection guard apply to agent traffic with no agent code.", "see": "Masked DOB and phone in a tool result; an injection attempt refused with 403."}, "K4": {"file": "K4-kagent-approval-before-change.md", "area": "Agents", "title": "A person approves before the agent changes anything", "min": "4", "framing": ["Read-only agents are easy to approve. Agents that change data are where risk sits.", "A prompt that says \"ask first\" is a request, not a control.", "Next: the platform stops the agent before a destructive tool runs."], "keys": "act-eng kagent e-kagent gw r-mcp e-tools mcp-records", "proves": "A destructive tool pauses the agent until a person approves or rejects it in the chat.", "see": "An approval box for the delete; a rejection with a reason goes back to the agent."}, "K5": {"file": "K5-kagent-who-may-build-and-use.md", "area": "Agents", "title": "Who may build agents, who may only use them", "min": "4", "framing": ["Not everyone who uses an agent should be able to change what it does.", "Agent platforms often have one admin role, or none.", "Next: three IdP groups, three levels of access in kagent."], "keys": "act-admin act-eng act-aud e-trust1 idp kagent", "proves": "The same IdP groups decide who manages agents, who may only chat, and who may only look.", "see": "The auditor cannot chat; a developer cannot change a template."}, "K6": {"file": "K6-kagent-sandbox-and-egress.md", "area": "Agents", "title": "Sandboxed agents: no outbound access until a policy allows it", "min": "5", "framing": ["Agents run code: shell commands, scripts, downloads.", "An agent that can reach the internet can leak whatever it can read.", "Next: a gVisor sandbox with no egress, then one host allowed by policy."], "keys": "act-admin kagent", "proves": "Each chat runs in a gVisor sandbox with no outbound access until an egress policy names a host.", "see": "A gVisor kernel, a blocked download, then one allowed host."}, "K7": {"file": "K7-kagent-build-an-agent.md", "area": "Agents", "title": "Build an agent in the UI", "min": "5", "framing": ["Teams want to try agents without writing code or waiting on a platform ticket.", "Agents built ad hoc usually bring their own keys and their own access.", "Next: build one in the UI from shared parts the platform team already governs."], "keys": "act-admin e-trust1 idp kagent e-kagent gw r-mcp r-llm", "proves": "A template (model, prompt, tools) plus a harness make an agent, built from the platform's governed parts.", "see": "A new agent, Ready in seconds, that sees all three systems for an admin."}, "K8": {"file": "K8-kagent-tracing.md", "area": "Agents", "title": "Follow an agent's work: tracing and analytics", "min": "3", "framing": ["When an agent gives a bad answer, teams need to see what it did, not guess.", "Agent frameworks often log nothing a platform or audit team can use.", "Next: every turn traced, with each model call, tool call, token count and duration."], "keys": "kagent e-kagent gw log", "proves": "Every turn traced: agent, model and tool spans, tokens and timing, stored in your cluster.", "see": "One turn's execution flow and span tree, then per-agent analytics."}, "K9": {"file": "K9-kagent-fleet-view.md", "area": "Agents", "title": "The agent fleet: dashboard and Substrate", "min": "3", "framing": ["Many agents sit idle most of the time, but each one usually holds a pod.", "Platform teams need one view of usage, tokens and capacity.", "Next: the fleet dashboard, and the runtime that suspends idle chats."], "keys": "kagent", "proves": "Runs, tokens and invocations per agent; chats suspended between turns, so idle agents use no compute.", "see": "The dashboard, then Substrate showing every chat suspended."}, "L1": {"file": "L1-llm-routing-failover.md", "area": "LLM", "title": "LLM routing and failover (virtual models)", "min": "5", "framing": ["Applications break when their primary AI model becomes unavailable or slow.", "Manually switching between cloud and local models requires complex client logic.", "Next: one model name that prefers the self-hosted model and can fail over to a hosted one."], "keys": "act-client e-client r-llm m-route e-models mdl-self mdl-hosted", "proves": "One virtual model: the self-hosted model first, a hosted model when it fails or is overloaded.", "see": "An answer that names the model that served it."}, "L2": {"file": "L2-llm-access-by-identity.md", "area": "LLM", "title": "Model access by identity", "min": "3", "framing": ["Organizations need to restrict expensive premium models to specific user groups.", "Enforcing these limits consistently across different applications is challenging to manage.", "Next: the premium model answers one team and refuses another."], "keys": "act-eng act-client e-client r-llm p-jwt m-route e-models mdl-hosted", "proves": "Which models a user may call comes from their identity, not from which API key an app holds.", "see": "The premium model answers one team and refuses another."}, "L3": {"file": "L3-llm-prompt-guard.md", "area": "LLM", "title": "Prompt-injection guard and prompt masking", "min": "3", "framing": ["Malicious prompts can trick AI systems into leaking sensitive internal data.", "Stopping these attacks requires filtering inputs before they reach the model.", "Next: an injection attempt stopped at the gateway, before any model sees it."], "keys": "act-client e-client r-llm m-route e-models mdl-self", "proves": "Prompts are checked before any model sees them: injection attempts blocked, personal data masked.", "see": "An injection attempt gets a policy refusal; a normal prompt goes through."}, "L4": {"file": "L4-llm-token-budgets.md", "area": "LLM", "title": "Token budgets per user", "min": "4", "framing": ["Individual users or teams can exhaust company budgets with unlimited requests.", "Tracking usage accurately is hard when clients manipulate identity headers easily.", "Next: a budget per user, and what happens when it runs out."], "keys": "act-eng act-sales act-client e-client r-llm m-route e-models mdl-self", "proves": "A per-user token budget keyed on the verified identity, so changing a header cannot reset it.", "see": "A couple of answers, then 429; another user still has a budget."}, "X1": {"file": "X1-extension-points.md", "area": "Platform", "title": "Extension points: plug your own logic into routing and policy", "min": "5", "framing": ["Routing decisions often depend on live business data outside the gateway.", "Hardcoding these complex logic rules into the gateway makes it rigid.", "Next: the hooks where your own service plugs into routing and policy."], "keys": "gw svc e-svc m-route p-guard", "proves": "Plug your own logic into routing and policy without forking the gateway.", "see": "A callout that picks the model, a conditional model rule, and ext_proc or ext_authz hooks."}, "R1": {"file": "R1-registry-catalog.md", "area": "Registry", "title": "What exists: the catalog", "min": "5", "framing": ["Companies lack visibility into all agents and tools running in their environment.", "Owners and data classes are scattered across teams and spreadsheets.", "Next: the catalog with owners, data classes and what depends on what."], "keys": "act-admin e-bus reg reg-cat", "proves": "What exists, who owns it, what data it touches and what depends on what.", "see": "The catalog with owners and data classes, and the dependency view."}, "R2": {"file": "R2-registry-team-scoping.md", "area": "Registry", "title": "Who sees what in the catalog", "min": "3", "framing": ["Teams need to see only resources relevant to their specific work.", "Everyone seeing everything is noise, and a risk when entries describe sensitive data.", "Next: two developers, two different catalogs."], "keys": "act-eng act-sales e-bus reg reg-pol", "proves": "Each team sees and changes only its own entries.", "see": "Two developers, two different catalogs."}, "R3": {"file": "R3-registry-approval.md", "area": "Registry", "title": "A change request and its approval", "min": "6", "framing": ["Developers often publish changes without proper review, leading to compliance issues.", "Manual approval processes are slow and lack clear visibility into modifications.", "Next: a developer's request, and the approver reviewing exactly what changes."], "keys": "act-eng act-appr e-bus reg reg-appr", "proves": "Developers request, they do not publish. An approver sees exactly what changes before it goes live.", "see": "A pending request with its diff, then approval."}, "R4": {"file": "R4-registry-publish-to-gateway.md", "area": "Registry", "title": "Publish an MCP server to the gateway, self-service", "min": "6", "framing": ["Publishing new tools usually requires waiting for platform team tickets and delays.", "Self-service publishing risks bypassing essential security and governance policies entirely.", "Next: an approved server becomes a governed gateway route, self-service."], "keys": "act-admin e-bus reg reg-virt e-publish gw r-reg", "proves": "An approved MCP server becomes a governed gateway route with no tickets and no compute.", "see": "A new route under /registry, with its access rule already attached."}, "R6": {"file": "R6-audit-trail.md", "area": "Registry", "title": "The audit trail", "min": "4", "framing": ["Auditors require clear records of who accessed data and what actions occurred.", "Reconstructing decision chains from disparate logs is time-consuming and incomplete.", "Next: one trail from who approved a change to every call that followed."], "keys": "act-aud e-bus reg reg-audit log ui e-traces", "proves": "Who submitted, approved and deployed what, next to every call the gateway carried.", "see": "Registry events and gateway traces, from the auditor's read-only view."}, "D1": {"file": "D1-agentdesktop.md", "area": "Ecosystem", "title": "agentdesktop: the AI tools on the developer's laptop, governed (draft)", "min": "8", "framing": []}, "D2": {"file": "D2-agentshield.md", "area": "Ecosystem", "title": "agentshield: who can reach what, beside the gateway (draft)", "min": "6", "framing": []}, "D3": {"file": "D3-agentevals.md", "area": "Ecosystem", "title": "agentevals: score agents from their OpenTelemetry traces (draft)", "min": "5", "framing": []}};
+const DIAGRAM_PARENTS = ["mcpbox:mcp-", "agbox:ag-", "mdlbox:mdl-", "gw:r-", "gw:p-", "reg:reg-"];</script>
+<!-- /build:modules -->
 <script>
 const MODULES = {"S0": "Pre-flight (do before every demo)", "P1": "What it looks like on Kubernetes (containers, control plane, data plane)", "P2": "Observability: one view of MCP, A2A and LLM traffic", "G1": "One MCP endpoint for many systems, including a REST API as tools", "G2": "Down-scoped SaaS tools (mail and code-hosting stand-ins)", "G3": "Guardrails on tool calls: block destructive tools, mask PII", "G4": "Token flow: on-behalf-of, the backend never sees the user's token", "G5": "Tool search: hundreds of tools without filling the context", "A1": "A2A: who can call whom", "K1": "Agents on the platform: kagent behind the gateway", "K2": "Same agent, different user, different tools", "K3": "Gateway policy follows the agent: PII masking and prompt guard", "K4": "A person approves before the agent changes anything", "K5": "Who may build agents, who may only use them", "K6": "Sandboxed agents: no outbound access until a policy allows it", "K7": "Build an agent in the UI", "K8": "Follow an agent's work: tracing and analytics", "K9": "The agent fleet: dashboard and Substrate", "L1": "LLM routing and failover (virtual models)", "L2": "Model access by identity", "L3": "Prompt-injection guard and prompt masking", "L4": "Token budgets per user", "X1": "Extension points: plug your own logic into routing and policy", "R1": "What exists: the catalog", "R2": "Who sees what in the catalog", "R3": "A change request and its approval", "R4": "Publish an MCP server to the gateway, self-service", "R6": "The audit trail", "D1": "agentdesktop: the AI tools on the developer's laptop, governed (draft)", "D2": "agentshield: who can reach what, beside the gateway (draft)", "D3": "agentevals: score agents from their OpenTelemetry traces (draft)"};
 const TOPICS = [["agentgateway", "agentgateway", "identity and policy on every call, your policy engine, data and actions"], ["kagent", "kagent", "overview, core resources, controls, multi-team platform"], ["substrate", "Agent Substrate", "sandboxes, suspend and resume, checkpoints"], ["demo", "Demo environment", "architecture of the environment used in the demo"]];
-const all = [...document.querySelectorAll('#stage > section')], stage = document.getElementById('stage');
+let all = [...document.querySelectorAll('#stage > section')]; const stage = document.getElementById('stage');
 const notes = document.getElementById('notes'), count = document.getElementById('count'), picker = document.getElementById('picker');
 let shown = all, i = 0;
 // Topics each module belongs to (used only when the link lists modules without topics).
@@ -339,7 +512,34 @@ function apply(sel) {
     d.querySelector('.n').textContent = n + 1; d.querySelector(':scope > div > p:not(.s)').textContent = MODULES[id]; d.querySelector('.s').textContent = 'Module ' + id;
     beats.append(d); });
   document.getElementById('demo-notes').textContent = sel.chain.length ? 'Chain: ' + sel.chain.join(' > ') : '';
+  // One slide per module: framing, what they will see, the card link, and the diagram lit for that module.
+  document.querySelectorAll('#stage > section.modslide').forEach(x => x.remove());
+  let after = document.getElementById('demo');
+  sel.chain.forEach((id, n) => { const sl = modSlide(id, n, sel.chain.length); after.after(sl); after = sl; });
+  all = [...document.querySelectorAll('#stage > section')];
   shown = all.filter(s => !s.classList.contains('off')); i = 0; show(0);
+}
+function modSlide(id, n, total) {
+  const m = MODDATA[id] || {}, sec = document.createElement('section');
+  sec.className = 'modslide'; sec.dataset.topics = 'chain'; sec.id = 'm-' + id;
+  sec.innerHTML = '<p class="eyebrow"></p><h2></h2><div class="modgrid"><div class="modtext"><ul class="frame"></ul><p class="see"></p><p class="cardlink"><a target="_blank" rel="noopener">Open the card</a></p></div><div class="dia"></div></div><aside></aside>';
+  sec.querySelector('.eyebrow').textContent = `Module ${id}, ${m.area || ''}, ${m.min || ''} min, ${n + 1} of ${total}`;
+  sec.querySelector('h2').textContent = m.title || MODULES[id] || id;
+  (m.framing || []).forEach(f => { const li = document.createElement('li'); li.textContent = f; sec.querySelector('.frame').append(li); });
+  const see = sec.querySelector('.see'); if (m.see) see.textContent = 'You will see: ' + m.see; else see.remove();
+  const a = sec.querySelector('.cardlink a');
+  if (m.file) a.href = '../modules/' + (location.protocol.startsWith('http') ? m.file.replace(/\.md$/, '.html') : m.file); else a.parentElement.remove();
+  sec.querySelector('aside').textContent = m.proves ? 'Proves: ' + m.proves : '';
+  const box = sec.querySelector('.dia');
+  if (m.keys) {
+    const svg = document.getElementById('diagram').content.firstElementChild.cloneNode(true);
+    const keys = new Set(m.keys.split(' ')); svg.classList.add('focus');
+    svg.querySelectorAll('[data-k]').forEach(el => el.classList.toggle('on', keys.has(el.dataset.k)));
+    DIAGRAM_PARENTS.forEach(rule => { const [b, pre] = rule.split(':'); if ([...keys].some(k => k.startsWith(pre))) { const e = svg.querySelector(`[data-k="${b}"]`); if (e) e.classList.add('on'); } });
+    const c = svg.querySelector('[data-k="cluster"]'); if (c) c.classList.add('on');
+    box.append(svg);
+  } else box.remove();
+  return sec;
 }
 function fit() { const k = Math.min(innerWidth / 1920, (innerHeight - 48) / 1080); stage.style.transform = 'scale(' + k + ')'; }
 function show(n) {

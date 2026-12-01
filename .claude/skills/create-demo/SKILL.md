@@ -2,7 +2,7 @@
 name: create-demo
 description: >
   Prepare a customer demo the standard way: account prep, a chain of existing
-  modules, a scannable walkthrough, a diagram tour link and optional HTML deck,
+  modules, a scannable walkthrough, one shared deck link (intro and demo),
   then a verified end-to-end run. TRIGGER when asked to prep for a customer
   call or demo, build a demo for an account, write a walkthrough, or "what's
   the agenda for <customer>". Reuses the generic modules in
@@ -50,17 +50,19 @@ Rules (the reader is presenting live):
 
 Prefer the shared deck and diagram, tailored by their links. Only a demo outside the modules gets customer-folder pages, linked by local path.
 
-- **Module-lab demo** (`agentic-platform-demo`): run it off the shared repo, no customer copies. Two links in the walkthrough:
-  - **Deck:** `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain>`
-  - **Demo:** `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/environment-diagram.html#tour-<chain>`. It shows the module order and links each card ("Open the card"), so no separate chain link.
+- **Module-lab demo** (`agentic-platform-demo`): run it off the shared repo, no customer copies. One link drives the whole call, intro slides and demo together:
+  - **Deck:** `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain>`, for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`.
+  - It shows the intro slides for the topics, an agenda slide for the chain, then one slide per module: framing, what they will see, "Open the card", and the lab diagram with that module lit. Walk the slides as you demo.
+  - **Demo (optional):** `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/environment-diagram.html#tour-<chain>`, the diagram alone, for a second screen or a diagram-only call.
   - A chain worth reusing goes into the module README's suggested chains, with no customer name.
   - A new or renamed module goes into `environment-diagram.html` (`M` table) and is republished to the shared artifact's same URL.
+  - After any card or diagram change, run `python3 modules/build-nav.py modules` (from `workshops/agentic-platform-demo`). It also runs `decks/build-deck.py`, which rebuilds the deck's module slides from the README, each card's `## Framing` and the diagram. Commit and push the deck with the cards; Pages serves the push.
 - **Any other demo** (a lab outside the modules): build `$CUSTOMERS_DIR/<Customer>/architecture.html` with the same engine as the lab diagram:
   - Copy the `<style>` block and the `<script>` from `environment-diagram.html`.
   - Draw a new inline SVG: one `data-k` key per box, chip and edge; label every arrow.
   - Replace the `M` table with one entry per beat (`t` title, `a` beat, `k` keys to light, `p` what it proves, `s` what they will see), and the parent-box rules in `light()` with this diagram's prefixes.
   - Environment view describes the components; Walkthrough view steps through the beats with arrow keys.
-- **Deck:** use the shared deck, `workshops/agentic-platform-demo/decks/index.html`, tailored by the link instead of a customer copy: `#<topics joined by +>/<chain>`, for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`. Topics: `agentgateway`, `kagent`, `substrate`, `demo`; the chain adds a demo slide listing those modules. Link the GitHub Pages URL in the walkthrough. New generic slides go into the shared deck with a `data-topics` tag. Only build `$CUSTOMERS_DIR/<Customer>/deck.html` (from `templates/deck.html`) for slides that are truly customer-specific.
+- **Deck:** use the shared deck, `workshops/agentic-platform-demo/decks/index.html`, tailored by the link instead of a customer copy: `#<topics joined by +>/<chain>`. Topics: `agentgateway` (alias `agw`), `kagent`, `substrate`, `demo` (alias `lab`). A link with only a chain (`#K1-K4`) derives the topics. T opens the topic picker, N toggles notes. New generic intro slides go into the shared deck with a `data-topics` tag; module slides are generated, never hand-edited (they live between the `build:modules` markers). Only build `$CUSTOMERS_DIR/<Customer>/deck.html` (from `templates/deck.html`) for slides that are truly customer-specific.
 - **Check every page in a headless browser** before linking it: no script errors, nothing rendered outside the slide stage, no visible `<aside>` notes, each view screenshotted. Wait for transitions (0.2 s) before a screenshot, or lit elements look dim.
 
 ## 5. Verify end to end

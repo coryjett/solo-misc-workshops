@@ -478,3 +478,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+# Keep the deck's per-module slides in sync with the cards and the diagram.
+import subprocess
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'decks', 'build-deck.py')], check=False)
