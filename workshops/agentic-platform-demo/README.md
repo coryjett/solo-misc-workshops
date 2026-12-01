@@ -3,7 +3,7 @@
 Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistry Enterprise, Solo Enterprise for kagent) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
 
 **Run a demo**
-- **Pick a chain:** [module index](modules/) or a [track](modules/#suggested-chains).
+- **Pick a chain:** [module index](modules/) or a [track](modules/README.md#suggested-chains).
 - **Deck, to share:** [`decks/index.html#<topics>/<chain>`](decks/index.html), for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`.
 - **Runbook, your screen only:** [`decks/runbook.html`](decks/runbook.html) with the same `#...`. Talk track and steps; follows the deck.
 - **Topics:** `agentgateway`, `kagent`, `substrate`, `demo`. A chain alone (`#K1-K4`) picks them.
