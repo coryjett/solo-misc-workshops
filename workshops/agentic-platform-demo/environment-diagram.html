@@ -64,6 +64,8 @@ svg.focus .on text.lab{fill:var(--accent)}
 .panel h2{font-size:18px;margin:0 0 2px;text-wrap:balance}
 .panel .area{color:var(--muted);font-size:13px;margin:0 0 10px}
 .panel p{margin:0 0 10px}
+.panel .cardlink{margin:0 0 10px;font-size:14px}
+.panel .cardlink a{color:var(--accent)}
 .panel .see{background:var(--accentbg);border-radius:8px;padding:10px 12px;font-size:14px}
 .nav{display:flex;gap:8px;margin-top:12px;align-items:center}
 .nav button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;border:1px solid var(--rule);font-weight:500;font-size:14px}
@@ -223,6 +225,7 @@ svg.focus .on text.lab{fill:var(--accent)}
   <p class="area" id="p-area"></p>
   <p id="p-proves"></p>
   <p class="see" id="p-see"></p>
+  <p class="cardlink"><a id="p-card" href="#" target="_blank" rel="noopener">Open the card</a></p>
   <div class="nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button><span class="count" id="count"></span></div>
 </aside>
 </div>
@@ -239,6 +242,7 @@ svg.focus .on text.lab{fill:var(--accent)}
 
 <script>
 (() => {
+  const CARDS = {"S0": "S0-preflight.md", "P1": "P1-platform-on-kubernetes.md", "P2": "P2-observability.md", "G1": "G1-mcp-per-team-tools.md", "G2": "G2-mcp-down-scoped-saas.md", "G3": "G3-mcp-guardrails.md", "G4": "G4-token-flow-obo.md", "G5": "G5-mcp-tool-search.md", "A1": "A1-a2a-who-calls-whom.md", "K1": "K1-kagent-agents-on-the-platform.md", "K2": "K2-kagent-same-agent-different-user.md", "K3": "K3-kagent-gateway-policy-follows-the-agent.md", "K4": "K4-kagent-approval-before-change.md", "K5": "K5-kagent-who-may-build-and-use.md", "K6": "K6-kagent-sandbox-and-egress.md", "K7": "K7-kagent-build-an-agent.md", "K8": "K8-kagent-tracing.md", "K9": "K9-kagent-fleet-view.md", "L1": "L1-llm-routing-failover.md", "L2": "L2-llm-access-by-identity.md", "L3": "L3-llm-prompt-guard.md", "L4": "L4-llm-token-budgets.md", "X1": "X1-extension-points.md", "R1": "R1-registry-catalog.md", "R2": "R2-registry-team-scoping.md", "R3": "R3-registry-approval.md", "R4": "R4-registry-publish-to-gateway.md", "R6": "R6-audit-trail.md", "D1": "D1-agentdesktop.md", "D2": "D2-agentshield.md", "D3": "D3-agentevals.md"};   // module card files, from modules/README.md
   const M = {
     P1: {t: "What it looks like on Kubernetes", a: "Platform", k: "cluster gw reg kagent idp ui r-mcp r-fd r-search r-a2a r-llm r-reg",
          p: "The whole platform is standard Kubernetes: Helm charts, Gateway API objects, policies as YAML in a repo.",
@@ -350,6 +354,8 @@ svg.focus .on text.lab{fill:var(--accent)}
     document.getElementById("p-area").textContent = m.a;
     document.getElementById("p-proves").textContent = m.p;
     document.getElementById("p-see").textContent = "You will see: " + m.s;
+    const f = CARDS[id]; const a = document.getElementById("p-card");
+    a.hidden = !f; if (f) a.href = "modules/" + (location.protocol.startsWith("http") ? f.replace(/\.md$/, ".html") : f);
     document.getElementById("count").textContent = `${i + 1} of ${chain.length}`;
     document.getElementById("prev").disabled = i === 0;
     document.getElementById("next").disabled = i === chain.length - 1;
