@@ -1,12 +1,13 @@
 # Agentic Platform Demo
 
-A demo kit for showing someone around the Solo.io agentic platform: **agentgateway Enterprise**, **agentregistry Enterprise** and **Solo Enterprise for kagent**, on one local Kubernetes cluster. It is built for live demos, not as a workshop.
+Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistry Enterprise, Solo Enterprise for kagent) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
 
-The content is industry-neutral. A demo is a chain of bite-size modules (3 to 8 minutes each) picked for the audience, so the same lab works for a security team, a platform team, AI developers or executives.
-
-**Start here: [the module index](modules/)**: every module, suggested chains per audience, and the rules for chaining them.
-
-**Deck:** [decks/](decks/index.html), one deck for the whole call, tailored by the link: `decks/index.html#<topics>/<chain>`, for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`. Topics (`agentgateway`, `kagent`, `substrate`, `demo`) pick the intro slides; the chain adds an agenda slide and one slide per module (framing, what you will see, a link to the card, the lab diagram with that module lit), so you walk the deck as you demo. A chain alone (`#K1-K4`) picks the topics for you. Each [track](modules/#suggested-chains) links its deck. T picks topics, N shows notes. **Runbook:** [decks/runbook.html](decks/runbook.html) takes the same link (`runbook.html#<topics>/<chain>`) and shows you, not the audience, each module's steps, expected results, what to say and cleanup, with copy buttons and a clock. Open it in a second window of the same browser (or press R in the deck) and it follows the deck's slide. The [diagram](environment-diagram.html) stands alone too (`#tour-<chain>`).
+**Run a demo**
+- **Pick a chain:** [module index](modules/) or a [track](modules/#suggested-chains).
+- **Deck, to share:** [`decks/index.html#<topics>/<chain>`](decks/index.html), for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`.
+- **Runbook, your screen only:** [`decks/runbook.html`](decks/runbook.html) with the same `#...`. Talk track and steps; follows the deck.
+- **Topics:** `agentgateway`, `kagent`, `substrate`, `demo`. A chain alone (`#K1-K4`) picks them.
+- **Keys:** arrows move, T topics, N notes, R opens the runbook.
 
 ## What's in the lab
 
