@@ -2,7 +2,8 @@
 
 **Links**
 - Meeting: <link>
-- Diagram: `$CUSTOMERS_DIR/<Customer>/architecture.html` (opens on this chain; arrow keys)
+- Deck: https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain>
+- Demo: https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/environment-diagram.html#tour-<chain> (module order and cards)
 - Deck (optional): `$CUSTOMERS_DIR/<Customer>/deck.html` (arrow keys, N for notes)
 - UI: <local URL>
 - Runbook or modules: `<path>`
