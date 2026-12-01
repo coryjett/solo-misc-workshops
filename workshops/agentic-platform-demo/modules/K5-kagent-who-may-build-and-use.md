@@ -26,8 +26,9 @@ grep -n -A3 'principals' deploy/kagent-lab.yaml
 ```
 - `platform-admins` (are-admins): everything. `agent-users` (are-writers): view and chat. `agent-viewers` (are-readers): view and traces.
 
-**2. auditor (are-readers)**
+**2. auditor (are-readers), optional**
 
+- Needs its own private window; skip it to keep fewer windows. Step 3 alone shows build vs use.
 - Private window, sign in as `auditor`. Open **platform-assistant**.
 - **Expect:** "Could not start this conversation · Not authorized".
 
