@@ -22,21 +22,24 @@
 **1. The model**
 
 - **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
-- **Agents**: the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
+- **Point:** the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
 
 **2. Create the template**
 
-- **Create**, **AgentTemplate**. Enter:
-  - **Name:** `my-assistant`
-  - **Model configuration:** `kagent/via-gateway`
-  - **System prompt:** `Answer questions about company systems briefly, using your tools. Never guess.`
-  - **Add an MCP server:** `kagent/governed-tools`, leave **All tools**
-  - **Create template**
-- The tool list is empty on purpose: the gateway decides each user's tools at chat time ([K2](K2-kagent-same-agent-different-user.md)).
+- **Go to:** **Create**, **AgentTemplate** (direct: http://localhost:8084/agent-templates/new).
+- **Type:** name `my-assistant`
+- **Pick:** **Model configuration**: `kagent/via-gateway`
+- **Type:** system prompt `Answer questions about company systems briefly, using your tools. Never guess.`
+- **Click:** **Add an MCP server**, pick `kagent/governed-tools`, leave **All tools**.
+- **Click:** **Create template**
+- **See:** the template in the list. The tool list is empty on purpose: the gateway decides each user's tools at chat time ([K2](K2-kagent-same-agent-different-user.md)).
 
 **3. Create the agent**
 
-- **Create**, **Agent**. **Name:** `my-assistant`, **Shared harness:** `kagent-default`, **Template:** Reference, `my-assistant`. **Create agent**.
+- **Go to:** **Create**, **Agent** (direct: http://localhost:8084/agents/new).
+- **Type:** name `my-assistant`
+- **Pick:** **Shared harness** `kagent-default`; **Template**: Reference, `my-assistant`.
+- **Click:** **Create agent**
 - **See:** status **Ready** in a few seconds.
 
 **4. Use it**

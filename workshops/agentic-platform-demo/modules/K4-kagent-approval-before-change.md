@@ -21,11 +21,12 @@
 
 **1. Show the binding**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 ```
-- Only `records_delete_customer_record` needs approval; lookups run freely.
+- **See:** only `records_delete_customer_record` needs approval; lookups run freely.
 
 **2. Ask for a delete**
 
@@ -35,7 +36,9 @@ grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 
 **3. Reject with a reason**
 
-- **Click:** Reject, type `Not without a change ticket`, **Send rejection**.
+- **Click:** **Reject**
+- **Type:** `Not without a change ticket`
+- **Click:** **Send rejection**
 - **See:** the agent reports the delete was rejected and why.
 
 ## Say

@@ -21,25 +21,28 @@
 
 **1. Show the policies**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo -n kagent get enterprisekagentrbacpolicies
 grep -n -A3 'principals' deploy/kagent-lab.yaml
 ```
-- `platform-admins` (are-admins): everything. `agent-users` (are-writers): view and chat. `agent-viewers` (are-readers): view and traces.
+- **See:** `platform-admins` (are-admins): everything. `agent-users` (are-writers): view and chat. `agent-viewers` (are-readers): view and traces.
 
 **2. auditor (are-readers), optional**
 
+Skip it to keep fewer windows: step 3 alone shows build vs use.
+
 - **Go to:** kagent UI (http://localhost:8084) as `auditor`, private window: left menu **Agents**, **platform-assistant**.
-- Needs its own private window; skip it to keep fewer windows. Step 3 alone shows build vs use.
+- **Click:** **New chat**
 - **See:** "Could not start this conversation · Not authorized".
 
 **3. eng-dev (are-writers)**
 
-- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, then **Create**.
-- As `eng-dev`: chat works ([K2](K2-kagent-same-agent-different-user.md)).
-- **Create**, **AgentTemplate**, name `eng-test`, **Create template**.
-- **See:** "Could not create the agent template · Not authorized".
+- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **Create**, **AgentTemplate**.
+- **Type:** name `eng-test`
+- **Click:** **Create template**
+- **See:** "Could not create the agent template · Not authorized". eng-dev can still chat ([K2](K2-kagent-same-agent-different-user.md)): use, not build.
 
 ## Say
 

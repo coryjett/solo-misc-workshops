@@ -19,27 +19,27 @@
 
 ## Steps
 
-**1. Sign in as eng-dev**
+**1. Sign in**
 
-- **Go to:** kagent UI (http://localhost:8084), new browser window.
-- Open http://localhost:8084. It redirects to Keycloak: `eng-dev` / `eng-dev`.
-- Same IdP, same users and groups as the gateway and registry modules.
+- **Go to:** kagent UI (http://localhost:8084), a new browser window.
+- **Type:** `eng-dev` / `eng-dev` on the Keycloak page.
+- **See:** the kagent home page. Same IdP, same users and groups as the gateway and registry modules.
 
 **2. Walk the agent**
 
-- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**.
-- **Agents**: the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
-- Open **platform-assistant**. Right panel:
-  - **Model:** `kagent/via-gateway`
-  - **Tools:** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`
+- **Go to:** left menu **Agents**.
+- **Point:** the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
+- **Click:** **platform-assistant**
+- **Point:** right panel, **Model** `kagent/via-gateway`, **Tools** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`.
 
 **3. Show where those point**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 grep -nE 'baseUrl|url:|tokenPassthrough|requireApproval' deploy/kagent-lab.yaml
 ```
-- `baseUrl` and `url` are the gateway's HTTPS listener: `/v1` for the model, `/mcp` for tools.
+- **See:** `baseUrl` and `url` are the gateway's HTTPS listener: `/v1` for the model, `/mcp` for tools.
 - `tokenPassthrough: true`: calls carry the signed-in user's token, not an agent key.
 - The token never enters the sandbox. The Substrate egress proxy swaps it in on the way out.
 

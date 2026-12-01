@@ -20,41 +20,40 @@
 
 **1. Fetch agent-a's card through the gateway**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 UT=$(are_token sales-dev)
 curl -s \
   -H "Authorization: Bearer $UT" $GW_URL/a2a/agent-a/.well-known/agent-card.json \
   | python3 -m json.tool
 ```
-- The agent card: name, skills, protocol.
-- Its `url` points at the gateway, not the agent's own address.
+- **See:** the agent card: name, skills, protocol. Its `url` points at the gateway, not the agent's own address.
 
 **2. Try agent-b's card as a user**
 
+- **Run:**
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
   -H "Authorization: Bearer $UT" $GW_URL/a2a/agent-b/.well-known/agent-card.json
 ```
-- `403`: users cannot even read a specialist's card.
+- **See:** `403`. Users cannot even read a specialist's card.
 
 **3. Send a task to agent-a**
 
+- **Run:**
 ```bash
 a2a_send sales-dev agent-a "Check the status of order 4512"
 ```
-Talking points, hop by hop:
+- **See:** agent-b's hop to agent-c reads `DENIED by gateway (HTTP 403)`.
 - sales-dev reaches agent-a: allowed, sales-dev is in a user group.
 - agent-a calls agent-b and agent-c with its own token, not the user's.
 - The "called by" lines show who each agent saw: the user, then `agent-a`.
-- agent-b tries agent-c: `DENIED by gateway (HTTP 403)`.
 - agent-b's token says `azp: agent-b`; agent-c's route only accepts `agent-a`.
 - agent-c never sees that request. The gateway stops it.
-
-Where the policy is:
-- `gateway/60-a2a.yaml`, two short policies on the agent routes.
-- `a2a-users-reach-agent-a`: user groups may call agent-a.
-- `a2a-only-agent-a-calls-specialists`, on agent-b and agent-c routes: one CEL line.
+- The policy: `gateway/60-a2a.yaml`, two short policies on the agent routes.
+  - `a2a-users-reach-agent-a`: user groups may call agent-a.
+  - `a2a-only-agent-a-calls-specialists`, on agent-b and agent-c routes: one CEL line.
 
 ```yaml
 matchExpressions:
@@ -62,9 +61,7 @@ matchExpressions:
 ```
 - `azp` is the client the token was issued to: each agent has its own Keycloak client.
 - No code in the agents: a buggy or compromised agent-b still cannot reach agent-c.
-- Same policies in the Solo UI under **Policies** (next beat).
-
-The output looks like this:
+- The output looks like this:
 
 ```text
 agent-a handled: Check the status of order 4512
@@ -77,26 +74,29 @@ agent-a was called by: are-cli (sales-dev)
 
 **4. Let agent-b call agent-c**
 
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo apply -f modules/files/a1-allow-b-to-c.yaml
 a2a_send sales-dev agent-a "Check the status of order 4512"
 ```
-- Wait about 5 seconds after the apply, then send.
-- agent-b's hop now reads `agent-c was called by: agent-b`, where it said `DENIED` before.
+- **See:** agent-b's hop now reads `agent-c was called by: agent-b`, where it said `DENIED` before. Wait about 5 seconds after the apply before sending.
 - One extra policy on agent-c's route: `jwt.azp == 'agent-b'`. No agent change, no redeploy.
 - Rules on a route add up: agent-a keeps its access, users still get 403.
 - Show it: `modules/files/a1-allow-b-to-c.yaml`.
-- Undo it before moving on (Cleanup below).
+- Undo it before moving on: `./modules/run-module.sh A1 --cleanup`.
 
 **5. Same thing in the UI**
 
 - **Go to:** Solo UI (http://localhost:8082).
-- Solo UI **Routes**: `a2a-agent-a/b/c`, Active, with p95 latency.
-- Solo UI **Policies**: `a2a-users-reach-agent-a`, `a2a-only-agent-a-calls-specialists`.
-- Solo UI **Tracing** (5m): the `POST /a2a/agent-*` hops.
+- **Point:** **Routes**: `a2a-agent-a/b/c`, Active, with p95 latency.
+- **Point:** **Policies**: `a2a-users-reach-agent-a`, `a2a-only-agent-a-calls-specialists`.
+- **Point:** **Tracing** (5m): the `POST /a2a/agent-*` hops.
+- **See:** the same routes, policies and hops the terminal showed.
 
-Editor:
-- `gateway/60-a2a.yaml`: two short policies.
+**6. The policy file**
+
+- **Go to:** your editor: `gateway/60-a2a.yaml`.
+- **See:** two short policies, the whole of the A2A rules.
 
 ## Say
 

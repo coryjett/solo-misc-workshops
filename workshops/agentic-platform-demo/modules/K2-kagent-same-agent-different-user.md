@@ -30,25 +30,28 @@
 - **Go to:** kagent UI (http://localhost:8084) as `sales-dev`, private window: left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** `Look up customer C-1001.`
 - **See:** the agent says it cannot reach the records system. For sales-dev that tool does not exist.
-- **New chat, type:** `How many units of SKU-4471 are at site-112?`
+- **Click:** **New chat**
+- **Type:** `How many units of SKU-4471 are at site-112?`
 - **See:** an `inventory_check_stock` call, `38 units`.
 
 **2, terminal option (fewer windows)**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py sales-dev list
 ```
-- **See:** only `inventory_*` and `opsapi_*` tools. This is the same gateway rule the agent hits for sales-dev.
+- **See:** only `inventory_*` and `opsapi_*` tools. The same gateway rule the agent hits for sales-dev.
 
 **3. Show who the gateway saw**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gateway --since=10m \
   | grep -E 'protocol=(mcp|llm)' | grep -oE 'protocol=[a-z]+|user="[a-z-]+"|http.status=[0-9]+' | paste - - - | tail -6
 ```
-- Each agent call is logged under the person: `user="eng-dev"`, and `user="sales-dev"` if step 2 ran in the UI.
+- **See:** each agent call logged under the person: `user="eng-dev"`, and `user="sales-dev"` if step 2 ran in the UI.
 
 ## Say
 

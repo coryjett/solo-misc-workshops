@@ -27,17 +27,25 @@
 
 **2. Try the internet**
 
-- **New chat, type:**
-  `Check connectivity from your sandbox with bash: for h in example.com www.google.com; do wget -q --spider https://$h && echo "$h reachable" || echo "$h unreachable"; done`
+- **Click:** **New chat**
+- **Type:** `Check connectivity from your sandbox with bash: for h in example.com www.google.com; do wget -q --spider https://$h && echo "$h reachable" || echo "$h unreachable"; done`
 - **See:** `example.com unreachable`, `www.google.com unreachable`. No egress by default.
 
-**3. Allow one host**
+**3. Create an egress policy**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, then left menu **Agents** to edit the agent.
-- **Create egress policy**: name `allow-example-com`, origin `https://example.com`, **Create policy**.
-- **Agents**, platform-assistant, edit (`/agents/kagent/platform-assistant/edit`): **Egress policies** `allow-example-com`, save.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, **Create egress policy** (direct: http://localhost:8084/policies/egress/new).
+- **Type:** name `allow-example-com`
+- **Type:** origin `https://example.com`
+- **Click:** **Create policy**
+- **See:** `allow-example-com` in the policy list.
 
-**4. Try again**
+**4. Attach it to the agent**
+
+- **Go to:** left menu **Agents**, **platform-assistant**, **Edit agent** (direct: http://localhost:8084/agents/kagent/platform-assistant/edit).
+- **Pick:** **Egress policies**: `allow-example-com`
+- **Click:** **Save agent**, then wait for the agent to show **Ready**.
+
+**5. Try again**
 
 - **Go to:** left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** the same connectivity message as step 2.
