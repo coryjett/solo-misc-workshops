@@ -6,7 +6,7 @@
 - Runbook (your screen only): https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/runbook.html#<topics>/<chain> (same hash; follows the deck; R in the deck opens it)
 - Diagram only (optional): https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/environment-diagram.html#tour-<chain>
 - UI: <local URL>
-- Runbook or modules: `<path>`
+- Module cards (local): `<path>`
 
 **Who**
 - <name>: <one line>
