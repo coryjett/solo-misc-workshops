@@ -31,9 +31,12 @@ class _SlideText(HTMLParser):
         super().__init__(); self.stack = []; self.items = []; self.notes = ""; self.buf = None
     def handle_starttag(self, tag, attrs):
         cls = dict(attrs).get("class") or ""
+        if tag == "div": self.stack.append(cls)
         if tag in ("p", "li", "h3", "aside", "h2", "h1"):
-            self.buf = [tag, cls, ""]
+            # An unclassed <p> inside a slot box takes the box's class, so it can be grouped.
+            self.buf = [tag, cls or ("in-" + self.stack[-1] if self.stack and self.stack[-1].startswith("slot") else ""), ""]
     def handle_endtag(self, tag):
+        if tag == "div" and self.stack: self.stack.pop()
         if self.buf and tag == self.buf[0]:
             t, cls, txt = self.buf; txt = " ".join(txt.split()); self.buf = None
             if not txt: return
@@ -43,11 +46,35 @@ class _SlideText(HTMLParser):
     def handle_data(self, d):
         if self.buf: self.buf[2] += d
 
+def _group(items):
+    """Fold runs of revision or slot chips into one item: 'rev 1, rev 2, rev 3 (current)'."""
+    out = []
+    for t, cls, txt in items:
+        c = cls.split()
+        if c and c[0] == "lbl":
+            if out and out[-1][1] == "flow": out[-1] = (t, "flow", out[-1][2] + "; " + txt)
+            else: out.append((t, "flow", txt))
+        elif c and c[0] in ("rev", "in-slot"):
+            label = txt + (" (current)" if "cur" in c else " (running)" if "on" in c else "")
+            if out and out[-1][1] == "chips": out[-1] = (t, "chips", out[-1][2] + ", " + label)
+            else: out.append((t, "chips", label))
+        else: out.append((t, cls, txt))
+    return out
+
 def _lines(items):
+    items = _group(items)
     out, i = [], 0
     while i < len(items):
         t, cls, txt = items[i]; nxt = items[i + 1] if i + 1 < len(items) else None
-        if "zt" in cls.split(): out.append({"h": txt.title() if txt.isupper() else txt})
+        if cls == "chips":
+            if out and "b" in out[-1]: out[-1]["d"] = (out[-1].get("d", "") + ". " if out[-1].get("d") else "") + txt
+            else: out.append({"d": txt})
+        elif cls == "flow": out.append({"b": "Between them", "d": txt})
+        elif "zt" in cls.split(): out.append({"h": txt})
+        elif cls.split()[:1] in (["pt"], ["ft"]):
+            d = nxt[2] if nxt and (nxt[1].split()[:1] == ["pd"] or (cls.split()[:1] == ["ft"] and not nxt[1])) else ""
+            out.append({"b": txt, "d": d}); i += 1 if d else 0
+        elif cls.split()[:1] == ["k"] and nxt and nxt[0] == "p" and not nxt[1]: out.append({"b": txt, "d": nxt[2]}); i += 1
         elif cls.split()[:1] == ["t"] and nxt and "d" in nxt[1].split(): out.append({"b": txt, "d": nxt[2]}); i += 1
         elif "k" in cls.split() and nxt and nxt[0] == "h3":
             d = items[i + 2][2] if i + 2 < len(items) and items[i + 2][0] == "p" and not items[i + 2][1] else ""

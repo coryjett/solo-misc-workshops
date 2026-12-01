@@ -43,7 +43,8 @@ kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gatew
 
 ## Say
 
-- Run `./reset.sh` again between back-to-back demos (about 40 seconds).
+- Everything today runs on one lab you could rebuild yourself.
+- Between back-to-back demos, run `./reset.sh` again (about 40 seconds).
 
 ## Cleanup
 

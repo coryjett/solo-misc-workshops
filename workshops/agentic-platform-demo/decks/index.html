@@ -115,7 +115,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <p class="eyebrow">Solo.io agentic platform</p>
 <h1>Agents, governed</h1>
 <p class="lead">Run agents on Kubernetes and put every model, tool and agent call behind one gateway, with identity and policy on each one.</p>
-<aside>Pick the topics for this audience with T. The demo slide lists the chain in the link.</aside>
+<aside>Today: how to run agents on Kubernetes with every model, tool and agent call behind one gateway, with identity and policy on each, then a live demo on a lab you could rebuild yourself.</aside>
 </section>
 <section id="gw-how" data-topics="agentgateway" data-title="agentgateway: identity and policy on every call" class="alt">
 <p class="eyebrow">How it works</p>
@@ -153,7 +153,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="card"><p class="k">External</p><h3>ext_proc and callout</h3><p>Your service inspects or rewrites requests, or picks the model.</p></div>
 </div>
 <p class="lead">Internal rules for the common cases; your own service where the business logic lives.</p>
-<aside>X1 shows the config. The callout and ext_proc hooks are not wired live in the lab; say so.</aside>
+<aside>Common rules are CEL in the gateway; your own decision service plugs in where the business logic lives. Careful: the callout and ext_proc hooks are config only in the lab (X1 shows it); say so.</aside>
 </section>
 <section id="gw-data" data-topics="agentgateway" data-title="agentgateway: data and actions in bounds" class="alt">
 <p class="eyebrow">Sensitive data and actions</p>
@@ -163,7 +163,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="card"><p class="k">Tool results</p><h3>Masked before the agent</h3><p>Personal data redacted in what MCP servers return.</p></div>
 <div class="card"><p class="k">Actions</p><h3>Blocked or approved</h3><p>Destructive tools hidden by policy, or paused for a person to approve.</p></div>
 </div>
-<aside>Encrypting a payload so an agent can use it without seeing it is not shown; take it as a requirement and follow up.</aside>
+<aside>Data is masked before the model and before the agent, and destructive actions are hidden or wait for a person. Careful: encrypting a payload so an agent can use it without seeing it is not shown; take it as a requirement and follow up.</aside>
 </section>
 <section id="kagent-overview" data-topics="kagent" data-title="kagent overview">
 <p class="eyebrow">kagent overview</p>
@@ -202,7 +202,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="card"><p class="k">Harness</p><p>The runtime (kagent, Claude, Codex or custom) and the worker pool it runs on.</p></div>
 <div class="card"><p class="k">ModelConfig and RemoteMCPServer</p><p>Model provider and tool servers, shared across agents.</p></div>
 </div>
-<aside>Each template change creates a new immutable revision. New sessions use the latest; a running session keeps the revision it started on. kagent 1.0 API; moving from 0.10 is a migration.</aside>
+<aside>Each template change creates a new immutable revision. New sessions use the latest; a running session keeps the revision it started on. Careful: this is the kagent 1.0 API; moving from 0.10 is a migration.</aside>
 </section>
 <section id="kagent-controls" data-topics="kagent" data-title="kagent: controls for platform teams" class="alt">
 <p class="eyebrow">Solo Enterprise for kagent</p>
@@ -215,7 +215,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="card"><p class="k">Core</p><h3>Sandbox and egress</h3><p>gVisor or microVM, no outbound access until a policy allows a host. Secrets injected at the proxy.</p></div>
 <div class="card"><p class="k">Enterprise</p><h3>One console</h3><p>Fleet dashboard, worker capacity, snapshots, schedules and evaluations, with supported builds.</p></div>
 </div>
-<aside>Core features are in open-source kagent 1.0; Enterprise ships them as supported, digest-pinned builds. Every card is shown live in the demo except the external IdP (the lab uses the bundled provider with three test roles) and evaluations.</aside>
+<aside>Core features are in open-source kagent 1.0; Enterprise ships them as supported, digest-pinned builds. Careful: every card is shown live except the external IdP (the lab uses Keycloak with test users) and evaluations.</aside>
 </section>
 <section id="multiteam" data-topics="kagent" data-title="A shared multi-team agent platform" class="alt">
 <p class="eyebrow">One platform, many teams</p>
@@ -228,7 +228,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="card"><p class="k">Secrets</p><h3>Never in the agent</h3><p>Credentials and the user's token are added on the way out.</p></div>
 <div class="card"><p class="k">Capacity</p><h3>Pools per team</h3><p>A harness points at a worker pool in its own namespace.</p></div>
 </div>
-<aside>Delegation tokens that carry both the user and the agent are on the roadmap, not shipped. A self-service front door with approvals, Slack and AG-UI adapters are built on top today.</aside>
+<aside>One shared install: teams separated by namespace, with access, network allow-lists, secrets and capacity set per team. Careful: delegation tokens that carry both the user and the agent are on the roadmap, not shipped. A self-service front door with approvals, Slack and AG-UI adapters are built on top today.</aside>
 </section>
 <section id="substrate" data-topics="substrate" data-title="Agent Substrate">
 <p class="eyebrow">Agent Substrate</p>
@@ -264,7 +264,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div class="fact"><p class="ft">Sandboxed</p><p>gVisor by default, with a microVM option.</p></div>
 <div class="fact"><p class="ft">Checkpoints</p><p>Save a session at any turn, resume or fork it.</p></div>
 </div>
-<aside>Two agents are active on workers; the rest are saved in the snapshot store and use no compute. When an agent goes idle it is suspended to storage and its slot is freed. The next message resumes it on any free worker. Do not name specific microVM technologies.</aside>
+<aside>Two agents are active on workers; the rest are saved in the snapshot store and use no compute. When an agent goes idle it is suspended to storage and its slot is freed. The next message resumes it on any free worker. Careful: do not name specific microVM technologies.</aside>
 </section>
 <section id="lab" data-topics="demo" data-title="Demo architecture" class="alt" style="gap:28px">
 <p class="eyebrow">Demo environment</p>
