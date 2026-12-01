@@ -115,7 +115,8 @@ run_module() {
   # Process each block
   local in_backslash=0 joined=""
   for block in "${blocks[@]}"; do
-    while IFS= read -r line || [ -n "$line" ]; do
+    # Commands come in on fd 3, so a command that reads stdin, or the --step prompt, cannot eat the next line.
+    while IFS= read -r line <&3 || [ -n "$line" ]; do
       # Skip empty lines and comment-only lines
       if [ -z "$line" ] || [[ "$line" =~ ^[[:space:]]*# ]]; then
         continue
@@ -153,7 +154,7 @@ run_module() {
       # Step mode: wait for Enter before executing
       if [ "$step_mode" -eq 1 ]; then
         echo "${B}$(printf '$ %s' "$line")${R}"
-        read -r -p "press Enter" _ || true
+        read -r -p "press Enter" _ </dev/tty || true
       else
         echo "${B}$(printf '$ %s' "$line")${R}"
       fi
@@ -168,7 +169,7 @@ run_module() {
       elif [ "$rc" -ne 0 ]; then
         nonzero=$((nonzero + 1))
       fi
-    done <<< "$block"
+    done 3<<< "$block"
   done
 
   echo "${id}: ${commands} commands, ${nonzero} non-zero exits"
