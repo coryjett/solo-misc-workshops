@@ -30,7 +30,8 @@
 - **Go to:** stay in the **eng-dev window**: left menu **Agents**.
 - **Point:** the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
 - **Click:** **platform-assistant**
-- **Point:** the panel on the right of the agent's page (open it with the panel icon top right if hidden): under **MODEL** `kagent/via-gateway`, under **TOOLS** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`.
+- **Click:** any chat in the **CHATS** list (if it is empty, send `Look up customer C-1001.`). The details panel only shows inside a chat.
+- **Point:** the panel on the right of the chat: under **MODEL** `kagent/via-gateway`, under **TOOLS** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`.
 - **See:** the model and every tool point at the gateway, not at the systems directly.
 
 **3. Show where those point**
