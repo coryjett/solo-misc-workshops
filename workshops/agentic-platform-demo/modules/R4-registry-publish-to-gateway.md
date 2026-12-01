@@ -44,7 +44,7 @@
 **3. eng-dev's tools**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh eng-dev http://localhost:8081/registry/records`
+- **Run:** `./scripts/inspector.sh eng-dev http://localhost:8081/registry/records`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **See:** 3 tools.
@@ -54,7 +54,7 @@
 **4. sales-dev's tools**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** Ctrl-C, then `./inspector.sh sales-dev http://localhost:8081/registry/records`
+- **Run:** Ctrl-C, then `./scripts/inspector.sh sales-dev http://localhost:8081/registry/records`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **See:** 0 tools. eng-dev gets 3 tools, sales-dev 0.

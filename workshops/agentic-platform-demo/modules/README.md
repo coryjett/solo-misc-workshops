@@ -150,9 +150,9 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 
 | Symptom | Fix |
 |---|---|
-| 401 everywhere | Keycloak restarted: `./01-keycloak.sh`, retry |
+| 401 everywhere | Keycloak restarted: `./scripts/01-keycloak.sh`, retry |
 | Agent call hangs | `kubectl --context kind-agentic-demo -n demo-tools rollout restart deploy agent-a agent-b agent-c` |
-| Wrong tool counts | `./04-gateway-config.sh` |
+| Wrong tool counts | `./scripts/04-gateway-config.sh` |
 | Node NotReady after a Docker restart | `./down.sh && ./up.sh` (about 15 min), then S0 |
 
 ## Gateway labs from the enterprise agentgateway workshop

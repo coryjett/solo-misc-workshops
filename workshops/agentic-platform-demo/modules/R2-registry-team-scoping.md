@@ -27,7 +27,7 @@
 **2. Every persona at once (optional)**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./who-sees-what.sh`
+- **Run:** `./scripts/who-sees-what.sh`
 - **See:** for each persona (admin, auditor, eng-dev, sales-dev), the agents, MCP servers, models, skills and prompts it can see.
 
 ## Say

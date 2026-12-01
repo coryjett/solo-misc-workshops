@@ -40,7 +40,7 @@
 - **Go to:** Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py sales-dev list
+./scripts/mcp.py sales-dev list
 ```
 - **See:** only `inventory_*` and `opsapi_*` tools. The same gateway rule the agent hits for sales-dev.
 

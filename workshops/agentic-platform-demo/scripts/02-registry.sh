@@ -3,7 +3,7 @@
 # License: path from LICENSE_SOURCE in local.env (gitignored). The key goes into a k8s Secret, never into
 # helm values or output.
 set -euo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_QUIET=1 . "$DIR/env.sh"
 K="kubectl --context $KCTX"
 NS=agentregistry-system
@@ -27,7 +27,7 @@ unset LICENSE_KEY
 
 # 3. Chart.
 helm --kube-context "$KCTX" upgrade --install agentregistry-enterprise "$CHART" \
-  --version "$ARE_VERSION" -n $NS -f "$DIR/values.yaml" \
+  --version "$ARE_VERSION" -n $NS -f "$DIR/config/values.yaml" \
   --set image.tag="$ARE_IMAGE_TAG" \
   --set licensing.createSecret=false \
   --set-string podAnnotations.demo/license-sha="$LIC_SHA" \

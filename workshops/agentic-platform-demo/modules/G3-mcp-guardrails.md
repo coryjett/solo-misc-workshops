@@ -24,7 +24,7 @@
 - **Run:**
 ```bash
 export MCP_URL=$GW_URL/mcp
-./mcp.py eng-dev call records_lookup_customer '{"customer_id":"C-1001"}'
+./scripts/mcp.py eng-dev call records_lookup_customer '{"customer_id":"C-1001"}'
 ```
 - **See:** sensitive fields like DOB and phone are redacted. Masking occurs before data reaches the client.
 
@@ -33,14 +33,14 @@ export MCP_URL=$GW_URL/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call records_delete_customer_record '{"customer_id":"C-1001"}'
+./scripts/mcp.py eng-dev call records_delete_customer_record '{"customer_id":"C-1001"}'
 ```
 - **See:** a policy violation error. Destructive tools remain unavailable for this user.
 
 **3. Same thing in the UI**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh eng-dev http://localhost:8081/mcp`
+- **Run:** `./scripts/inspector.sh eng-dev http://localhost:8081/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **Type:** `customer_id` `C-1001` (or `C-1002`), then run `records_lookup_customer`.

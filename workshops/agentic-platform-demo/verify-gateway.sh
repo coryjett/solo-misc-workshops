@@ -8,8 +8,8 @@ PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf 'PASS  %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n      %s\n' "$1" "${2:-}"; }
 check(){ local name="$1" want="$2" got="$3"; if [[ "$got" == *"$want"* ]]; then ok "$name"; else bad "$name" "wanted '$want', got: ${got:0:160}"; fi; }
-chat() { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=120); print(r.stdout+r.stderr)' "$DIR/chat.py" "$@" 2>&1; }
-mcp()  { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=60); print(r.stdout+r.stderr)' "$DIR/mcp.py" "$@" 2>&1; }
+chat() { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=120); print(r.stdout+r.stderr)' "$DIR/scripts/chat.py" "$@" 2>&1; }
+mcp()  { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=60); print(r.stdout+r.stderr)' "$DIR/scripts/mcp.py" "$@" 2>&1; }
 code() { curl -s -o /dev/null -w '%{http_code}' -m 20 "$@"; }
 REG="$GW_URL/registry/records"
 

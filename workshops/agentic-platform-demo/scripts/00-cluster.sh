@@ -3,7 +3,7 @@
 # Idempotent: creates the cluster if missing, starts the node container if stopped, re-applies
 # registry mirrors and the CoreDNS rewrite. Touches no other cluster.
 set -euo pipefail
-ENV_QUIET=1 . "$(dirname "$0")/env.sh"
+ENV_QUIET=1 . "$(dirname "$0")/../env.sh"
 NODE="${CLUSTER}-control-plane"
 
 if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then

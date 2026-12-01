@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Segment 4: what each persona can see, with arctl acting as that user. Read-only.
-DIR="$(cd "$(dirname "$0")" && pwd)"; . "$DIR/env.sh" >/dev/null
+DIR="$(cd "$(dirname "$0")/.." && pwd)"; . "$DIR/env.sh" >/dev/null
 for u in ${@:-admin auditor eng-dev sales-dev}; do
   as_user "$u" >/dev/null
   echo "################ $u"
