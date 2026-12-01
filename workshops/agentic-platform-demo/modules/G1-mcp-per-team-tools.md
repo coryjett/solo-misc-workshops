@@ -23,6 +23,7 @@
 
 **1. List eng-dev's tools**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 export MCP_URL=$GW_URL/mcp
 ./mcp.py eng-dev list
@@ -47,6 +48,7 @@ export MCP_URL=$GW_URL/mcp
 
 **4. Same thing in the UI**
 
+- **Where:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
 - Solo UI **Composable MCP**: walk the Import step (OpenAPI spec to tools). Don't deploy.
 - MCP Inspector: `./inspector.sh eng-dev http://localhost:8081/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
 - **Tools** > `opsapi_get_site_hours`: the generated schema.

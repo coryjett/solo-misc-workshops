@@ -20,6 +20,7 @@
 
 **1. Look up a customer**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 export MCP_URL=$GW_URL/mcp
 ./mcp.py eng-dev call records_lookup_customer '{"customer_id":"C-1001"}'
@@ -37,6 +38,7 @@ export MCP_URL=$GW_URL/mcp
 
 **3. Same thing in the UI**
 
+- **Where:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
 - MCP Inspector: `./inspector.sh eng-dev http://localhost:8081/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
 - Run `records_lookup_customer` with `customer_id` `C-1001` (or `C-1002`).
 - Point at the masked fields.

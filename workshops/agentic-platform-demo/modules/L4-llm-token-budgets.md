@@ -23,6 +23,7 @@
 
 **1. Spend eng-dev's budget**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 for i in 1 2 3 4; do llm_call eng-dev budget budget "What does an API gateway do?"; done
 ```
@@ -40,6 +41,7 @@ llm_call sales-dev budget budget "What does an API gateway do?"
 
 **3. Same thing in the UI**
 
+- **Where:** Solo UI (http://localhost:8082).
 - Solo UI **Tracing** (5m): `POST /budget/...` rows, 200s then 429s.
 - Solo UI **Dashboard**: token usage by model.
 - Solo UI **Policies**: `llm-budget-per-user`.

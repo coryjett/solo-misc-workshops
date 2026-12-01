@@ -18,8 +18,9 @@
 
 ## Steps
 
-Registry UI (eng-dev): **Catalog** shows engineering and shared items only, no sales items.
-Optional terminal: `./who-sees-what.sh`
+- **Where:** registry UI (http://localhost:12121/are/) as `eng-dev`.
+- **Catalog** shows engineering and shared items only, no sales items.
+- **Where (optional):** terminal: `./who-sees-what.sh`
 
 - Look for: no sales agents in eng-dev's catalog.
 

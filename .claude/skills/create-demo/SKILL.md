@@ -73,7 +73,7 @@ Do not hand over a walkthrough that has not run.
 - **Lab:** `./verify.sh && ./verify-gateway.sh && ./reset.sh` in `agentic-platform-demo`. Run `./reset.sh` again after a rehearsal so the lab is clean for the call.
 - **Command-line modules:** `./modules/run-module.sh <ID>` for each module in the chain. Check the output against the card's Expect lines, not just exit codes.
 - **UI modules:** `modules/rehearse/kagent.mjs` (K1-K9). Never run `S0` or `reset.sh` while a rehearsal is running: reset deletes the agents under test.
-- **Where line on UI modules:** a card driven from a UI says, under **Needs**, which UI (name and URL), which user, and the clicks to the first screen (`**Where:**`). "New chat" alone is not enough to find your way live.
+- **Where on every step that moves:** a step that starts somewhere new (terminal, Terminal 2, a UI) opens with a `- **Where:**` bullet: the place, the URL, the user, and the clicks to the screen (for example `kagent UI (http://localhost:8084) as admin: left menu Agents, platform-assistant, New chat`). Steps on the same screen get none. Navigation stays inside the step, not a step of its own, so step numbers match what you show.
 - **Cleanup during the call:** every module that changes state (A1, R3, R4, K6, K7) has a targeted Cleanup in its card (`./modules/run-module.sh <ID> --cleanup`), safe between modules. A new module that changes state gets one too. `reset.sh` is for before and after the call only: it clears every user's chats and recreates the agents.
 - Fix what fails in the module itself, rerun, commit, push.
 

@@ -18,6 +18,8 @@
 
 ## Steps
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+
 ```bash
 export MCP_URL=$GW_URL/frontdoor/mcp
 ./mcp.py sales-dev call workiq_whoami '{}'
@@ -28,6 +30,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 
 **Then in the UI**
 
+- **Where:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
 - MCP Inspector: `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
 - Run `workiq_whoami` (no arguments).
 - Solo UI **Policies**: `frontdoor-mcp-obo`.

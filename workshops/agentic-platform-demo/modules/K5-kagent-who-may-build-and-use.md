@@ -16,12 +16,12 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md).
 
-**Where:** Step 1 is the terminal. Then kagent UI, http://localhost:8084: `auditor` in a private window (step 2, optional), `eng-dev` (step 3). Left menu **Agents**.
 
 ## Steps
 
 **1. Show the policies**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 kubectl --context kind-agentic-demo -n kagent get enterprisekagentrbacpolicies
 grep -n -A3 'principals' deploy/kagent-lab.yaml
@@ -30,12 +30,13 @@ grep -n -A3 'principals' deploy/kagent-lab.yaml
 
 **2. auditor (are-readers), optional**
 
+- **Where:** kagent UI (http://localhost:8084) as `auditor`, private window: left menu **Agents**, **platform-assistant**.
 - Needs its own private window; skip it to keep fewer windows. Step 3 alone shows build vs use.
-- Private window, sign in as `auditor`. Open **platform-assistant**.
 - **Expect:** "Could not start this conversation · Not authorized".
 
 **3. eng-dev (are-writers)**
 
+- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, then **Create**.
 - As `eng-dev`: chat works ([K2](K2-kagent-same-agent-different-user.md)).
 - **Create**, **AgentTemplate**, name `eng-test`, **Create template**.
 - **Expect:** "Could not create the agent template · Not authorized".

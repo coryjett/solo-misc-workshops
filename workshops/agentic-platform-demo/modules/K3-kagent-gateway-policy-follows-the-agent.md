@@ -16,13 +16,13 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). Signed in as `eng-dev`.
 
-**Where:** kagent UI, http://localhost:8084, as `eng-dev`. Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new).
 
 ## Steps
 
 **1. Look up a customer**
 
-- **New chat:** `Look up customer C-1001.`
+- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Chat:** `Look up customer C-1001.`
 - **Expect:** a `records_lookup_customer` result with `DOB: [DOB REDACTED]` and `Phone: [PHONE REDACTED]`.
 - The record system returned real values; the gateway masked them before the agent saw them.
 
@@ -33,6 +33,7 @@
 
 **3. Confirm in the gateway log**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gateway --since=5m \
   | grep 'protocol=llm' | grep -oE 'user="[a-z-]+"|http.status=[0-9]+' | paste - - | tail -3

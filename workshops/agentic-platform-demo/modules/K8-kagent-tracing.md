@@ -16,12 +16,12 @@
 
 **Needs:** [S0](S0-preflight.md), one chat from [K2](K2-kagent-same-agent-different-user.md), [K3](K3-kagent-gateway-policy-follows-the-agent.md) or [K7](K7-kagent-build-an-agent.md). Signed in as `admin`.
 
-**Where:** kagent UI, http://localhost:8084, as `admin`. Left menu **Tracing**.
 
 ## Steps
 
 **1. The trace list**
 
+- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Tracing**.
 - **Tracing**, range **1h**. Each row is one turn: agent, model, duration, tokens.
 
 **2. One turn**
@@ -31,6 +31,7 @@
 
 **3. Per agent**
 
+- **Where:** left menu **Agents**, **platform-assistant**, **Analytics**.
 - **Agents**, `platform-assistant`, **Analytics**.
 
 ## Say

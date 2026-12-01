@@ -20,6 +20,7 @@
 
 **1. List the platform pods**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system get pods
 ```
@@ -42,6 +43,7 @@ kubectl --context kind-agentic-demo -n agentgateway-system get \
 
 **4. Same thing in the UI**
 
+- **Where:** Solo UI (http://localhost:8082).
 - Solo UI http://localhost:8082 **Gateways**: `mcp-gateway`, its routes and destinations.
 - **Routes**: every path you just listed with kubectl.
 - **Policies**: the same objects, all Active.

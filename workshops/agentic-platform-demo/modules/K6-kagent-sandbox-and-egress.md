@@ -16,13 +16,13 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). Sign in as `admin` / `admin`.
 
-**Where:** kagent UI, http://localhost:8084, as `admin`. Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new). Egress policies: left menu **Policies**.
 
 ## Steps
 
 **1. Which sandbox is this?**
 
-- **platform-assistant**, **New chat:** `What Linux kernel release is this sandbox running? Use bash to run uname -r.`
+- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Chat:** `What Linux kernel release is this sandbox running? Use bash to run uname -r.`
 - **Expect:** `4.19.0-gvisor`. The agent's code runs in a gVisor sandbox, not on the node's kernel.
 
 **2. Try the internet**
@@ -33,11 +33,13 @@
 
 **3. Allow one host**
 
-- **Policies**, **Create egress policy**: name `allow-example-com`, origin `https://example.com`, **Create policy**.
+- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, then left menu **Agents** to edit the agent.
+- **Create egress policy**: name `allow-example-com`, origin `https://example.com`, **Create policy**.
 - **Agents**, platform-assistant, edit (`/agents/kagent/platform-assistant/edit`): **Egress policies** `allow-example-com`, save.
 
 **4. Try again**
 
+- **Where:** left menu **Agents**, **platform-assistant**, **New chat**.
 - **New chat**, the same connectivity message.
 - **Expect:** `example.com reachable`, `www.google.com unreachable`.
 

@@ -20,13 +20,15 @@
 
 ## Steps
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+
 ```bash
 cd ~/Documents/Workspace/Solo/solo-misc-workshops/workshops/agentic-platform-demo
 ./verify.sh && ./verify-gateway.sh && ./reset.sh
 . ./env.sh; clear
 ```
 - Both checks end `ALL-PASS`, then reset puts the lab back to the start.
-Terminal 2 (live gateway log, used by many modules):
+- **Where:** Terminal 2, a second terminal tab (the live gateway log many modules use):
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gateway -f \
   | grep --line-buffered -E 'protocol=(a2a|mcp|llm)'

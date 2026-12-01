@@ -20,8 +20,9 @@
 
 ## Steps
 
-Registry UI (eng-dev): **Catalog** > **Administrative Requests**: `release-readiness-checker 2.0.0` pending, Withdraw only.
-Registry UI (admin):
+- **Where:** registry UI (http://localhost:12121/are/) as `eng-dev`.
+- **Catalog** > **Administrative Requests**: `release-readiness-checker 2.0.0` pending, Withdraw only.
+- **Where:** registry UI (http://localhost:12121/are/) as `admin`.
 - **Administrative Requests** > open it: the diff of what changes.
 - **Approve**.
 - Open 2.0.0 > **Agent Composition**: the new `data-masking-mcp` dependency.

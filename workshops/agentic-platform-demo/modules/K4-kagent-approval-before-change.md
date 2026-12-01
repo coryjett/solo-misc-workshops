@@ -16,12 +16,12 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). Signed in as `eng-dev`.
 
-**Where:** kagent UI, http://localhost:8084, as `eng-dev`. Step 1 is the terminal. Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new).
 
 ## Steps
 
 **1. Show the binding**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 ```
@@ -29,7 +29,8 @@ grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 
 **2. Ask for a delete**
 
-- **New chat:** `Delete the customer record for C-1002.`
+- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Chat:** `Delete the customer record for C-1002.`
 - **Expect:** lookups run, then a yellow box: "The agent is asking permission to run a tool", `records_delete_customer_record`.
 
 **3. Reject with a reason**

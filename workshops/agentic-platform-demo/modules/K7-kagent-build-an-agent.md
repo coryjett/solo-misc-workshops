@@ -16,12 +16,12 @@
 
 **Needs:** [S0](S0-preflight.md). Sign in to http://localhost:8084 as `admin` / `admin`.
 
-**Where:** kagent UI, http://localhost:8084, as `admin`. Left menu **Agents**, then **Create**.
 
 ## Steps
 
 **1. The model**
 
+- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
 - **Agents**: the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
 
 **2. Create the template**
@@ -41,7 +41,8 @@
 
 **4. Use it**
 
-- Open `my-assistant`, **New chat:** `Look up customer C-1001 and check stock of SKU-4471 at site-112.`
+- **Where:** left menu **Agents**, **my-assistant**, **New chat**.
+- **Chat:** `Look up customer C-1001 and check stock of SKU-4471 at site-112.`
 - **Expect:** a records call and an inventory call in one turn (admin may use every system).
 
 ## Say

@@ -20,6 +20,7 @@
 
 **1. Ask for the premium model as eng-dev**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 ./chat.py eng-dev gpt-4.1-mini 'hi'
 ```
@@ -34,6 +35,7 @@
 
 **3. Same thing in the UI**
 
+- **Where:** Solo UI (http://localhost:8082), then Terminal 2 (the live log).
 - Solo UI **Dashboard**: admin's gpt-4.1-mini call shows; the refused one does not.
 - Show the 403 in Terminal 2.
 

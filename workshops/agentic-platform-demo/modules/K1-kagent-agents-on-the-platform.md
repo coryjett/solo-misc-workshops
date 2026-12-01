@@ -16,17 +16,18 @@
 
 **Needs:** [S0](S0-preflight.md). kagent UI at http://localhost:8084.
 
-**Where:** kagent UI, http://localhost:8084, as `eng-dev`. Left menu **Agents**.
 
 ## Steps
 
 **1. Sign in as eng-dev**
 
+- **Where:** kagent UI (http://localhost:8084), new browser window.
 - Open http://localhost:8084. It redirects to Keycloak: `eng-dev` / `eng-dev`.
 - Same IdP, same users and groups as the gateway and registry modules.
 
 **2. Walk the agent**
 
+- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**.
 - **Agents**: the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
 - Open **platform-assistant**. Right panel:
   - **Model:** `kagent/via-gateway`
@@ -34,6 +35,7 @@
 
 **3. Show where those point**
 
+- **Where:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 grep -nE 'baseUrl|url:|tokenPassthrough|requireApproval' deploy/kagent-lab.yaml
 ```
