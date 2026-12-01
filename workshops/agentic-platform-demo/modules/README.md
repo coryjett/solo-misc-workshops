@@ -127,7 +127,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 ## Chaining rules
 
 1. Start with **S0** (pre-flight). After that, modules can run in any order: each one sets up what it needs.
-2. **R3, R4 and K6 change state** (approve, publish, allow egress). Each card's **Cleanup** undoes just that module; `./reset.sh` (about 40 seconds) undoes everything. All other modules leave no state behind.
+2. **A1, R3, R4, K6 and K7 change state** (allow a call, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
 3. Keep a demo to about 40 minutes of modules; leave the rest for questions.
 4. Show refusals in Terminal 2 (the live log), not in the UI.
 5. Do it in the CLI, then show the same fact in the UI (each module ends with a **Same thing in the UI** beat).

@@ -47,7 +47,12 @@
 
 ## Cleanup
 
-`./reset.sh` removes the egress policy.
+```bash
+kubectl --context kind-agentic-demo -n kagent patch agent platform-assistant --type merge -p '{"spec":{"egressPolicyRefs":null}}'
+kubectl --context kind-agentic-demo -n kagent delete egresspolicy allow-example-com --ignore-not-found
+```
+- Detaches and deletes only this module's egress policy; new chats are blocked again. Chats and other agents stay.
+- Safe mid-demo. Do not use `./reset.sh` between modules: it clears every user's chats and recreates the agents.
 
 <!-- nav:start -->
 [All modules](README.md) · [Agents](README.md#agents) · Previous: [K5](K5-kagent-who-may-build-and-use.md) · Next: [K7](K7-kagent-build-an-agent.md)

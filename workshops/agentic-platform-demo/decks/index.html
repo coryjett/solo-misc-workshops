@@ -548,10 +548,11 @@ function show(n) {
   count.textContent = (i + 1) + ' / ' + shown.length;
   const a = shown[i].querySelector('aside'); notes.textContent = a && a.textContent ? a.textContent : 'No notes for this slide.';
   if (bc) bc.postMessage({ slide: shown[i].id });
+  try { sessionStorage.setItem('apd-deck-pos' + location.hash, JSON.stringify({ id: shown[i].id, i })); } catch (e) {}
 }
 // Presenter runbook (runbook.html, same link format) follows this channel and can ask for a module slide.
 let bc = null; try { bc = new BroadcastChannel('apd-deck'); } catch (e) {}
-if (bc) bc.onmessage = e => { const g = e.data && e.data.goto; if (g) { const n = shown.findIndex(s => s.id === g); if (n >= 0) show(n); } else if (e.data && e.data.hello) bc.postMessage({ slide: shown[i] && shown[i].id }); };
+if (bc) bc.onmessage = e => { const g = e.data && e.data.goto; if (g) { const n = shown.findIndex(s => s.id === g); if (n >= 0) show(n); } else if (e.data && e.data.hello) bc.postMessage({ slide: shown[i] && shown[i].id, reply: 1 }); };
 function current() { return { topics: [...document.querySelectorAll('#topics input:checked')].map(x => x.value), chain: document.getElementById('chain').value.toUpperCase().split(/[^A-Z0-9]+/).filter(x => MODULES[x]) }; }
 function hashOf(sel) { return '#' + sel.topics.join('+') + (sel.chain.length ? '/' + sel.chain.join('-') : ''); }
 function openPicker(sel) {
@@ -578,8 +579,11 @@ document.getElementById('prev').onclick = () => show(i - 1);
 document.getElementById('next').onclick = () => show(i + 1);
 document.getElementById('nb').onclick = () => notes.hidden = !notes.hidden;
 addEventListener('resize', fit); fit();
+// A refresh keeps your place: the slide is remembered per link for this tab.
+let resume = null; try { resume = JSON.parse(sessionStorage.getItem('apd-deck-pos' + location.hash)); } catch (e) {}
 const start = parse();
 if (start) { apply(start); openPicker(start); picker.hidden = true; } else { apply({ topics: TOPICS.map(t => t[0]), chain: [] }); openPicker({ topics: TOPICS.map(t => t[0]), chain: [] }); }
+if (resume) { const n = resume.id ? shown.findIndex(s => s.id === resume.id) : resume.i; if (n > 0 && n < shown.length) show(n); }
 </script>
 </body>
 </html>

@@ -73,6 +73,7 @@ Do not hand over a walkthrough that has not run.
 - **Lab:** `./verify.sh && ./verify-gateway.sh && ./reset.sh` in `agentic-platform-demo`. Run `./reset.sh` again after a rehearsal so the lab is clean for the call.
 - **Command-line modules:** `./modules/run-module.sh <ID>` for each module in the chain. Check the output against the card's Expect lines, not just exit codes.
 - **UI modules:** `modules/rehearse/kagent.mjs` (K1-K9). Never run `S0` or `reset.sh` while a rehearsal is running: reset deletes the agents under test.
+- **Cleanup during the call:** every module that changes state (A1, R3, R4, K6, K7) has a targeted Cleanup in its card (`./modules/run-module.sh <ID> --cleanup`), safe between modules. A new module that changes state gets one too. `reset.sh` is for before and after the call only: it clears every user's chats and recreates the agents.
 - Fix what fails in the module itself, rerun, commit, push.
 
 ## Gotchas (learned the hard way)
