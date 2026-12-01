@@ -61,7 +61,7 @@ Decks and architecture diagrams are **demo-specific**: they live in `$CUSTOMERS_
   - Draw a new inline SVG: one `data-k` key per box, chip and edge; label every arrow.
   - Replace the `M` table with one entry per beat (`t` title, `a` beat, `k` keys to light, `p` what it proves, `s` what they will see), and the parent-box rules in `light()` with this diagram's prefixes.
   - Environment view describes the components; Walkthrough view steps through the beats with arrow keys.
-- **Deck (optional):** copy `templates/deck.html` to `$CUSTOMERS_DIR/<Customer>/deck.html`. About 8 slides, plain topic headings, speaker notes in `<aside>` (N toggles them), the architecture as a slide (`id="arch"`).
+- **Deck:** use the shared deck, `workshops/agentic-platform-demo/decks/index.html`, tailored by the link instead of a customer copy: `#<topics joined by +>/<chain>`, for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`. Topics: `agentgateway`, `kagent`, `substrate`, `demo`; the chain adds a demo slide listing those modules. Link the GitHub Pages URL in the walkthrough. New generic slides go into the shared deck with a `data-topics` tag. Only build `$CUSTOMERS_DIR/<Customer>/deck.html` (from `templates/deck.html`) for slides that are truly customer-specific.
 - **Check every page in a headless browser** before linking it: no script errors, nothing rendered outside the slide stage, no visible `<aside>` notes, each view screenshotted. Wait for transitions (0.2 s) before a screenshot, or lit elements look dim.
 
 ## 5. Verify end to end

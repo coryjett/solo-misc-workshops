@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>kagent Platform Deck</title>
+<title>Agentic Platform Deck</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap">
 <style>
@@ -81,16 +81,81 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 .sess{ display:flex; flex-direction:column; gap:12px; }
 
 </style>
+<style>
+#picker{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,7,12,.82);z-index:10}
+#picker[hidden]{display:none}
+#picker .box2{background:#151927;color:#f4f5fb;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:24px 28px;width:min(560px,calc(100vw - 32px));font:15px/1.5 'DM Sans',Arial,sans-serif;display:flex;flex-direction:column;gap:14px}
+#picker h2{font:600 22px 'Figtree',Arial,sans-serif;margin:0;color:#f4f5fb}
+#picker label{display:flex;gap:10px;align-items:baseline;color:#c8ccdb}
+#picker label small{color:#8289a3}
+#picker input[type=text]{background:#0b0e18;color:#f4f5fb;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;font:14px 'DM Mono',monospace;width:100%;box-sizing:border-box}
+#picker .row{display:flex;gap:8px;flex-wrap:wrap}
+#picker button{background:#1e2337;color:#f4f5fb;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+#picker button.go{background:#a46dff;border-color:#a46dff;color:#0b0e18;font-weight:600}
+#picker .hint{color:#8289a3;font-size:13px}
+#stage > section.off{display:none !important}
+#beats.compact .beat p{font-size:28px; line-height:1.25}
+#beats.compact .beat .s{font-size:20px}
+#beats.compact .beat .n{font-size:40px}
+</style>
 </head>
 <body>
 <div id="viewport"><div id="stage">
-<section id="cover" class="hero">
-<p class="eyebrow">Solo Enterprise for kagent</p>
-<h1>Solo Enterprise for kagent</h1>
-<p class="lead">Build, run and govern AI agents on Kubernetes, with identity, approvals, tracing and sandboxing built in.</p>
-<aside>Agenda: kagent basics, what Enterprise adds for platform and security teams, where Agent Substrate fits, then a live demo in the kagent UI.</aside>
+<section id="cover" class="hero" data-topics="always" data-title="Cover">
+<p class="eyebrow">Solo.io agentic platform</p>
+<h1>Agents, governed</h1>
+<p class="lead">Run agents on Kubernetes and put every model, tool and agent call behind one gateway, with identity and policy on each one.</p>
+<aside>Pick the topics for this audience with T. The demo slide lists the chain in the link.</aside>
 </section>
-<section id="fundamentals">
+<section id="gw-how" data-topics="agentgateway" data-title="agentgateway: identity and policy on every call" class="alt">
+<p class="eyebrow">How it works</p>
+<h2>Identity and policy on every call</h2>
+<div style="display:grid; grid-template-columns:260px 56px 1fr 56px 300px; gap:0; align-items:center;">
+<div style="display:flex; flex-direction:column; gap:20px;">
+<div class="box"><p class="t">Users and agents</p><p class="d">chat clients, agent frameworks</p></div>
+<div class="box"><p class="t">Your IdP</p><p class="d">OIDC tokens, groups</p></div>
+</div>
+<div class="arrow right" style="width:44px; height:22px; background:#a46dff"></div>
+<div class="zone">
+<p class="zt">AGENTGATEWAY</p>
+<div class="grid2" style="gap:16px">
+<div class="box purple"><p class="t">Validate identity</p><p class="d">user token on every call</p></div>
+<div class="box purple"><p class="t">Authorize</p><p class="d">tools and models by group</p></div>
+<div class="box purple"><p class="t">Guardrails</p><p class="d">mask data, block destructive tools</p></div>
+<div class="box purple"><p class="t">Token exchange</p><p class="d">backends never see the user's token</p></div>
+</div>
+<div class="box"><p class="t">Logs and traces</p><p class="d">user, tool or model, outcome, per call</p></div>
+</div>
+<div class="arrow right" style="width:44px; height:22px; background:#a46dff"></div>
+<div style="display:flex; flex-direction:column; gap:20px;">
+<div class="box"><p class="t">MCP servers and APIs</p><p class="d">internal systems as tools</p></div>
+<div class="box"><p class="t">Models</p><p class="d">self-hosted and cloud</p></div>
+</div>
+</div>
+<aside>Self-hosted Rust proxy. Same config as YAML in Git; runs on Kubernetes or as a standalone binary.</aside>
+</section>
+<section id="gw-policy" data-topics="agentgateway" data-title="agentgateway: your policy engine plugs in">
+<p class="eyebrow">Extensibility</p>
+<h2>Your policy engine plugs in</h2>
+<div class="grid3">
+<div class="card"><p class="k">Built in</p><h3>CEL rules</h3><p>Allow or deny on token claims, tool, model or request fields.</p></div>
+<div class="card"><p class="k">External</p><h3>ext_authz</h3><p>Your decision point allows or denies each call; results can be cached.</p></div>
+<div class="card"><p class="k">External</p><h3>ext_proc and callout</h3><p>Your service inspects or rewrites requests, or picks the model.</p></div>
+</div>
+<p class="lead">Internal rules for the common cases; your own service where the business logic lives.</p>
+<aside>X1 shows the config. The callout and ext_proc hooks are not wired live in the lab; say so.</aside>
+</section>
+<section id="gw-data" data-topics="agentgateway" data-title="agentgateway: data and actions in bounds" class="alt">
+<p class="eyebrow">Sensitive data and actions</p>
+<h2>Keep data and actions in bounds</h2>
+<div class="grid3">
+<div class="card"><p class="k">Prompts</p><h3>Masked before the model</h3><p>Card numbers, SSNs, phone and email masked; injection attempts refused.</p></div>
+<div class="card"><p class="k">Tool results</p><h3>Masked before the agent</h3><p>Personal data redacted in what MCP servers return.</p></div>
+<div class="card"><p class="k">Actions</p><h3>Blocked or approved</h3><p>Destructive tools hidden by policy, or paused for a person to approve.</p></div>
+</div>
+<aside>Encrypting a payload so an agent can use it without seeing it is not shown; take it as a requirement and follow up.</aside>
+</section>
+<section id="kagent-overview" data-topics="kagent" data-title="kagent overview">
 <p class="eyebrow">kagent overview</p>
 <h2>kagent overview</h2>
 <div class="grid3">
@@ -103,7 +168,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 </div>
 <aside>Everything is a Kubernetes resource. Models and tools are defined once and shared by many agents.</aside>
 </section>
-<section id="objects" class="alt">
+<section id="kagent-resources" data-topics="kagent" data-title="kagent: how the pieces fit" class="alt">
 <p class="eyebrow">Core resources</p>
 <h2>How the pieces fit</h2>
 <div class="rel">
@@ -129,20 +194,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 </div>
 <aside>Each template change creates a new immutable revision. New sessions use the latest; a running session keeps the revision it started on. kagent 1.0 API; moving from 0.10 is a migration.</aside>
 </section>
-<section id="multiteam" class="alt">
-<p class="eyebrow">One platform, many teams</p>
-<h2>A shared agent platform</h2>
-<div class="grid3">
-<div class="card"><p class="k">Tenancy</p><h3>One install</h3><p>Teams are separated by namespace on a shared kagent.</p></div>
-<div class="card"><p class="k">Access</p><h3>Policies by team</h3><p>IdP groups decide who builds and who uses each team's agents.</p></div>
-<div class="card"><p class="k">Sharing</p><h3>Shared models and tools</h3><p>Model and tool configs opened to the namespaces you choose.</p></div>
-<div class="card"><p class="k">Network</p><h3>Allow-list per agent</h3><p>Enforced by the platform's egress proxy, not trusted to the agent.</p></div>
-<div class="card"><p class="k">Secrets</p><h3>Never in the agent</h3><p>Credentials and the user's token are added on the way out.</p></div>
-<div class="card"><p class="k">Capacity</p><h3>Pools per team</h3><p>A harness points at a worker pool in its own namespace.</p></div>
-</div>
-<aside>Delegation tokens that carry both the user and the agent are on the roadmap, not shipped. A self-service front door with approvals, Slack and AG-UI adapters are built on top today.</aside>
-</section>
-<section id="controls" class="alt">
+<section id="kagent-controls" data-topics="kagent" data-title="kagent: controls for platform teams" class="alt">
 <p class="eyebrow">Solo Enterprise for kagent</p>
 <h2>Controls for platform teams</h2>
 <div class="grid3">
@@ -155,7 +207,20 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 </div>
 <aside>Core features are in open-source kagent 1.0; Enterprise ships them as supported, digest-pinned builds. Every card is shown live in the demo except the external IdP (the lab uses the bundled provider with three test roles) and evaluations.</aside>
 </section>
-<section id="substrate">
+<section id="multiteam" data-topics="kagent" data-title="A shared multi-team agent platform" class="alt">
+<p class="eyebrow">One platform, many teams</p>
+<h2>A shared agent platform</h2>
+<div class="grid3">
+<div class="card"><p class="k">Tenancy</p><h3>One install</h3><p>Teams are separated by namespace on a shared kagent.</p></div>
+<div class="card"><p class="k">Access</p><h3>Policies by team</h3><p>IdP groups decide who builds and who uses each team's agents.</p></div>
+<div class="card"><p class="k">Sharing</p><h3>Shared models and tools</h3><p>Model and tool configs opened to the namespaces you choose.</p></div>
+<div class="card"><p class="k">Network</p><h3>Allow-list per agent</h3><p>Enforced by the platform's egress proxy, not trusted to the agent.</p></div>
+<div class="card"><p class="k">Secrets</p><h3>Never in the agent</h3><p>Credentials and the user's token are added on the way out.</p></div>
+<div class="card"><p class="k">Capacity</p><h3>Pools per team</h3><p>A harness points at a worker pool in its own namespace.</p></div>
+</div>
+<aside>Delegation tokens that carry both the user and the agent are on the roadmap, not shipped. A self-service front door with approvals, Slack and AG-UI adapters are built on top today.</aside>
+</section>
+<section id="substrate" data-topics="substrate" data-title="Agent Substrate">
 <p class="eyebrow">Agent Substrate</p>
 <h2>How Agent Substrate runs agents</h2>
 <div class="diagram">
@@ -191,7 +256,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 </div>
 <aside>Two agents are active on workers; the rest are saved in the snapshot store and use no compute. When an agent goes idle it is suspended to storage and its slot is freed. The next message resumes it on any free worker. Do not name specific microVM technologies.</aside>
 </section>
-<section id="arch" class="alt" style="gap:28px">
+<section id="lab" data-topics="demo" data-title="Demo architecture" class="alt" style="gap:28px">
 <p class="eyebrow">Demo environment</p>
 <h2>Demo architecture</h2>
 <div style="display:grid; grid-template-columns:250px 56px 1fr 56px 290px; gap:0; align-items:center;">
@@ -222,50 +287,94 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 </div>
 <aside>Users sign in through Keycloak; the same groups drive kagent access and gateway policy. Each chat runs in a gVisor sandbox; its model and tool calls go through agentgateway with the user's token, which the egress proxy adds outside the sandbox.</aside>
 </section>
-<section id="demo">
-<p class="eyebrow">Demo</p>
-<h2>Demo</h2>
-<div style="display:flex; flex-direction:column; gap:14px;">
-<div class="beat"><p class="n">1</p><div><p>Agents behind the gateway.</p><p class="s">Models and tools as the signed-in user; no keys in the agent</p></div></div>
-<div class="beat"><p class="n">2</p><div><p>Network controls.</p><p class="s">gVisor sandbox, no egress until a policy allows a host</p></div></div>
-<div class="beat"><p class="n">3</p><div><p>Who can use an agent: people.</p><p class="s">Build vs use by group; same agent, different tools per user</p></div></div>
-<div class="beat"><p class="n">4</p><div><p>Who can use an agent: other agents.</p><p class="s">Agent-to-agent calls allowed or refused at the gateway</p></div></div>
-<div class="beat"><p class="n">5</p><div><p>Build with your tools.</p><p class="s">Template plus harness, from the UI</p></div></div>
-<div class="beat"><p class="n">6</p><div><p>Approval before an agent acts.</p><p class="s">A person approves a destructive tool call</p></div></div>
-<div class="beat"><p class="n">7</p><div><p>Shared capacity.</p><p class="s">Chats suspended between turns on Agent Substrate</p></div></div>
-</div>
-<aside>Modules K1, K6, K5, K2, A1, K7, K4, K9: the "Multi-team agent platform (kagent)" chain, about 38 minutes.</aside>
-</section>
+<section id="demo" data-topics="chain" data-title="Demo (from the chain)"><p class="eyebrow">Demo</p><h2>Demo</h2><div id="beats" class="compact" style="display:flex; flex-direction:column; gap:10px;"></div><aside id="demo-notes"></aside></section>
 </div></div>
 <div id="notes" hidden></div>
 <div id="bar">
   <span id="count"></span>
-  <span>Arrow keys or click to move · N for notes</span>
+  <span>Arrow keys or click to move · N for notes · T for topics</span>
   <span><button id="prev" aria-label="Previous slide">Prev</button> <button id="next" aria-label="Next slide">Next</button> <button id="nb">Notes</button></span>
 </div>
+<div id="picker" hidden>
+<div class="box2" role="dialog" aria-label="Choose topics">
+<h2>Choose topics</h2>
+<div id="topics"></div>
+<label for="chain" style="display:block">Demo chain (optional module IDs, for a demo slide)<br><input type="text" id="chain" placeholder="K1-K6-K5-K2-A1-K7-K4-K9"></label>
+<div class="row"><button class="go" id="apply">Show deck</button><button id="copy">Copy link</button><button id="all">All topics</button></div>
+<p class="hint" id="link"></p>
+<p class="hint">T opens this panel. Arrow keys move, N shows notes.</p>
+</div></div>
 <script>
-const s = [...document.querySelectorAll('#stage > section')], stage = document.getElementById('stage');
-const notes = document.getElementById('notes'), count = document.getElementById('count');
-let i = Math.max(0, s.findIndex(x => '#' + x.id === location.hash));
+const MODULES = {"S0": "Pre-flight (do before every demo)", "P1": "What it looks like on Kubernetes (containers, control plane, data plane)", "P2": "Observability: one view of MCP, A2A and LLM traffic", "G1": "One MCP endpoint for many systems, including a REST API as tools", "G2": "Down-scoped SaaS tools (mail and code-hosting stand-ins)", "G3": "Guardrails on tool calls: block destructive tools, mask PII", "G4": "Token flow: on-behalf-of, the backend never sees the user's token", "G5": "Tool search: hundreds of tools without filling the context", "A1": "A2A: who can call whom", "K1": "Agents on the platform: kagent behind the gateway", "K2": "Same agent, different user, different tools", "K3": "Gateway policy follows the agent: PII masking and prompt guard", "K4": "A person approves before the agent changes anything", "K5": "Who may build agents, who may only use them", "K6": "Sandboxed agents: no outbound access until a policy allows it", "K7": "Build an agent in the UI", "K8": "Follow an agent's work: tracing and analytics", "K9": "The agent fleet: dashboard and Substrate", "L1": "LLM routing and failover (virtual models)", "L2": "Model access by identity", "L3": "Prompt-injection guard and prompt masking", "L4": "Token budgets per user", "X1": "Extension points: plug your own logic into routing and policy", "R1": "What exists: the catalog", "R2": "Who sees what in the catalog", "R3": "A change request and its approval", "R4": "Publish an MCP server to the gateway, self-service", "R6": "The audit trail", "D1": "agentdesktop: the AI tools on the developer's laptop, governed (draft)", "D2": "agentshield: who can reach what, beside the gateway (draft)", "D3": "agentevals: score agents from their OpenTelemetry traces (draft)"};
+const TOPICS = [["agentgateway", "agentgateway", "identity and policy on every call, your policy engine, data and actions"], ["kagent", "kagent", "overview, core resources, controls, multi-team platform"], ["substrate", "Agent Substrate", "sandboxes, suspend and resume, checkpoints"], ["demo", "Demo environment", "architecture of the environment used in the demo"]];
+const all = [...document.querySelectorAll('#stage > section')], stage = document.getElementById('stage');
+const notes = document.getElementById('notes'), count = document.getElementById('count'), picker = document.getElementById('picker');
+let shown = all, i = 0;
+// Topics each module belongs to (used only when the link lists modules without topics).
+const MODULE_TOPICS = { K: ['kagent'], G: ['agentgateway'], L: ['agentgateway'], A: ['agentgateway'], X: ['agentgateway'], P: ['agentgateway'], R: [], D: [] };
+const EXTRA = { K6: ['substrate'], K9: ['substrate'] };
+const ALIASES = { agw: 'agentgateway', gateway: 'agentgateway', ate: 'substrate', lab: 'demo', architecture: 'demo' };
+function derive(chain) {
+  const t = new Set(['demo']); chain.forEach(id => { (MODULE_TOPICS[id[0]] || []).forEach(x => t.add(x)); (EXTRA[id] || []).forEach(x => t.add(x)); });
+  return TOPICS.map(x => x[0]).filter(x => t.has(x));
+}
+// Link formats (topics in the order the deck shows them, joined by +):
+//   #kagent+substrate                 these topics
+//   #kagent+substrate/K1-K6-K9        these topics, plus a demo slide for the chain
+//   #K1-K6-K9                         modules only: topics follow from the modules
+function parse() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); if (!h) return null;
+  const [t, c] = h.split('/');
+  const ids = s => (s || '').toUpperCase().split('-').filter(x => MODULES[x]);
+  if (!c && t.split('-').every(x => MODULES[x.toUpperCase()])) { const chain = ids(t); return { topics: derive(chain), chain }; }
+  const known = new Set(TOPICS.map(x => x[0]));
+  return { topics: t.split('+').map(x => ALIASES[x] || x).filter(x => known.has(x)), chain: ids(c) };
+}
+function apply(sel) {
+  const on = new Set(sel.topics);
+  all.forEach(s => { const t = s.dataset.topics; const keep = t === 'always' || (t === 'chain' ? sel.chain.length > 0 : t.split(' ').some(x => on.has(x))); s.classList.toggle('off', !keep); });
+  const beats = document.getElementById('beats'); beats.replaceChildren();
+  sel.chain.forEach((id, n) => { const d = document.createElement('div'); d.className = 'beat';
+    d.innerHTML = '<p class="n"></p><div><p></p><p class="s"></p></div>';
+    d.querySelector('.n').textContent = n + 1; d.querySelector(':scope > div > p:not(.s)').textContent = MODULES[id]; d.querySelector('.s').textContent = 'Module ' + id;
+    beats.append(d); });
+  document.getElementById('demo-notes').textContent = sel.chain.length ? 'Chain: ' + sel.chain.join(' > ') : '';
+  shown = all.filter(s => !s.classList.contains('off')); i = 0; show(0);
+}
 function fit() { const k = Math.min(innerWidth / 1920, (innerHeight - 48) / 1080); stage.style.transform = 'scale(' + k + ')'; }
 function show(n) {
-  i = Math.min(s.length - 1, Math.max(0, n));
-  s.forEach((x, j) => x.classList.toggle('on', j === i));
-  count.textContent = (i + 1) + ' / ' + s.length;
-  const a = s[i].querySelector('aside'); notes.textContent = a ? a.textContent : 'No notes for this slide.';
-  history.replaceState(null, '', '#' + s[i].id);
+  i = Math.min(shown.length - 1, Math.max(0, n));
+  all.forEach(s => s.classList.remove('on')); shown[i].classList.add('on');
+  count.textContent = (i + 1) + ' / ' + shown.length;
+  const a = shown[i].querySelector('aside'); notes.textContent = a && a.textContent ? a.textContent : 'No notes for this slide.';
 }
+function current() { return { topics: [...document.querySelectorAll('#topics input:checked')].map(x => x.value), chain: document.getElementById('chain').value.toUpperCase().split(/[^A-Z0-9]+/).filter(x => MODULES[x]) }; }
+function hashOf(sel) { return '#' + sel.topics.join('+') + (sel.chain.length ? '/' + sel.chain.join('-') : ''); }
+function openPicker(sel) {
+  document.getElementById('topics').replaceChildren(...TOPICS.map(([v, name, d]) => { const l = document.createElement('label');
+    l.innerHTML = '<input type="checkbox"><span><b></b> <small></small></span>'; const c = l.querySelector('input'); c.value = v; c.checked = sel.topics.includes(v);
+    l.querySelector('b').textContent = name; l.querySelector('small').textContent = d; return l; }));
+  document.getElementById('chain').value = sel.chain.join('-'); picker.hidden = false; document.getElementById('link').textContent = '';
+}
+document.getElementById('apply').onclick = () => { const sel = current(); history.replaceState(null, '', hashOf(sel)); picker.hidden = true; apply(sel); };
+document.getElementById('all').onclick = () => document.querySelectorAll('#topics input').forEach(c => c.checked = true);
+document.getElementById('copy').onclick = () => { const url = location.href.split('#')[0] + hashOf(current()); document.getElementById('link').textContent = url;
+  navigator.clipboard && navigator.clipboard.writeText(url).catch(() => {}); };
 addEventListener('keydown', e => {
+  if (!picker.hidden) { if (e.key === 'Escape') picker.hidden = true; return; }
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
-  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(s.length - 1);
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(shown.length - 1);
   else if (e.key === 'n' || e.key === 'N') notes.hidden = !notes.hidden;
+  else if (e.key === 't' || e.key === 'T') openPicker(current().topics.length ? current() : (parse() || { topics: [], chain: [] }));
 });
 document.getElementById('viewport').addEventListener('click', e => show(i + (e.clientX > innerWidth / 3 ? 1 : -1)));
 document.getElementById('prev').onclick = () => show(i - 1);
 document.getElementById('next').onclick = () => show(i + 1);
 document.getElementById('nb').onclick = () => notes.hidden = !notes.hidden;
-addEventListener('resize', fit); fit(); show(i < 0 ? 0 : i);
+addEventListener('resize', fit); fit();
+const start = parse();
+if (start) { apply(start); openPicker(start); picker.hidden = true; } else { apply({ topics: TOPICS.map(t => t[0]), chain: [] }); openPicker({ topics: TOPICS.map(t => t[0]), chain: [] }); }
 </script>
 </body>
 </html>

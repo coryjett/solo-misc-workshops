@@ -6,7 +6,7 @@ The content is industry-neutral. A demo is a chain of bite-size modules (3 to 8 
 
 **Start here: [the module index](modules/)**: every module, suggested chains per audience, and the rules for chaining them.
 
-**Decks:** [kagent platform](decks/kagent-platform.html), 8 slides to open a kagent chain (arrow keys, N for notes).
+**Deck:** [decks/](decks/index.html), one deck tailored by the link: `decks/index.html#kagent+substrate+demo`, `#agentgateway+demo`, or add a chain for a demo slide, `#kagent+demo/K1-K6-K9`. Topics: `agentgateway`, `kagent`, `substrate`, `demo`. T picks topics, N shows notes.
 
 ## What's in the lab
 
