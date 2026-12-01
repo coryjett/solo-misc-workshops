@@ -6,6 +6,8 @@ The content is industry-neutral. A demo is a chain of bite-size modules (3 to 8 
 
 **Start here: [the module index](modules/)**: every module, suggested chains per audience, and the rules for chaining them.
 
+**Decks:** [kagent platform](decks/kagent-platform.html), 8 slides to open a kagent chain (arrow keys, N for notes).
+
 ## What's in the lab
 
 | Piece | What it shows |
