@@ -23,11 +23,60 @@ def card_body(path):
     text = re.sub(r"## Framing\n.*?(?=\*\*Proves|\n## )", "", text, flags=re.S)
     return text.strip() + "\n"
 
+from html.parser import HTMLParser
+
+class _SlideText(HTMLParser):
+    """Visible text of one intro slide as talk-track lines, plus its speaker notes."""
+    def __init__(self):
+        super().__init__(); self.stack = []; self.items = []; self.notes = ""; self.buf = None
+    def handle_starttag(self, tag, attrs):
+        cls = dict(attrs).get("class") or ""
+        if tag in ("p", "li", "h3", "aside", "h2", "h1"):
+            self.buf = [tag, cls, ""]
+    def handle_endtag(self, tag):
+        if self.buf and tag == self.buf[0]:
+            t, cls, txt = self.buf; txt = " ".join(txt.split()); self.buf = None
+            if not txt: return
+            if t == "aside": self.notes = txt
+            elif t in ("h1", "h2") or "eyebrow" in cls: return
+            else: self.items.append((t, cls, txt))
+    def handle_data(self, d):
+        if self.buf: self.buf[2] += d
+
+def _lines(items):
+    out, i = [], 0
+    while i < len(items):
+        t, cls, txt = items[i]; nxt = items[i + 1] if i + 1 < len(items) else None
+        if "zt" in cls.split(): out.append({"h": txt.title() if txt.isupper() else txt})
+        elif cls.split()[:1] == ["t"] and nxt and "d" in nxt[1].split(): out.append({"b": txt, "d": nxt[2]}); i += 1
+        elif "k" in cls.split() and nxt and nxt[0] == "h3":
+            d = items[i + 2][2] if i + 2 < len(items) and items[i + 2][0] == "p" and not items[i + 2][1] else ""
+            out.append({"b": nxt[2], "d": d, "tag": txt}); i += 2 if d else 1
+        elif t == "h3" and nxt and nxt[0] == "p" and not nxt[1]: out.append({"b": txt, "d": nxt[2]}); i += 1
+        else: out.append({"d": txt})
+        i += 1
+    return out
+
+def slides():
+    deck = open(DECK).read()
+    deck = deck[:deck.index(START)] if START in deck else deck
+    out = []
+    for m in re.finditer(r'<section([^>]*)>(.*?)</section>', deck, re.S):
+        attrs, body = m.groups()
+        sid = re.search(r'id="([^"]+)"', attrs); top = re.search(r'data-topics="([^"]+)"', attrs)
+        if not sid or not top or top.group(1) == "chain": continue
+        h = re.search(r"<h[12][^>]*>(.*?)</h[12]>", body, re.S)
+        p = _SlideText(); p.feed(body)
+        out.append({"id": sid.group(1), "topics": top.group(1), "title": re.sub(r"<[^>]+>", "", h.group(1)).strip() if h else sid.group(1),
+                    "notes": p.notes, "lines": _lines(p.items)})
+    return out
+
 def write_runbook(mods):
     cards = {k: {"title": v["title"], "area": v["area"], "min": v["min"], "file": v["file"],
-                 "framing": v["framing"], "md": card_body(os.path.join(ROOT, "modules", v["file"]))} for k, v in mods.items()}
+                 "framing": v["framing"], "see": v.get("see", ""), "md": card_body(os.path.join(ROOT, "modules", v["file"]))} for k, v in mods.items()}
     rs, re_ = "<!-- build:runbook -->", "<!-- /build:runbook -->"
-    block = rs + "\n<script>const CARDS = " + json.dumps(cards).replace("</", "<\\/") + ";</script>\n" + re_
+    block = (rs + "\n<script>const CARDS = " + json.dumps(cards).replace("</", "<\\/") + ";\nconst SLIDES = "
+             + json.dumps(slides()).replace("</", "<\\/") + ";</script>\n" + re_)
     rb = open(RUNBOOK).read()
     open(RUNBOOK, "w").write(rb[:rb.index(rs)] + block + rb[rb.index(re_) + len(re_):])
 
