@@ -25,7 +25,7 @@ def card_body(path):
 
 def write_runbook(mods):
     cards = {k: {"title": v["title"], "area": v["area"], "min": v["min"], "file": v["file"],
-                 "md": card_body(os.path.join(ROOT, "modules", v["file"]))} for k, v in mods.items()}
+                 "framing": v["framing"], "md": card_body(os.path.join(ROOT, "modules", v["file"]))} for k, v in mods.items()}
     rs, re_ = "<!-- build:runbook -->", "<!-- /build:runbook -->"
     block = rs + "\n<script>const CARDS = " + json.dumps(cards).replace("</", "<\\/") + ";</script>\n" + re_
     rb = open(RUNBOOK).read()
