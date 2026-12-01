@@ -2,6 +2,11 @@
 
 Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistry Enterprise, Solo Enterprise for kagent) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
 
+**Build a demo**
+- **Easiest:** run Claude Code in this repo and say "prep a demo for <customer> on <date>, they care about <topic>". The `create-demo` skill picks the chain, writes the walkthrough and gives you the links.
+- **By hand:** pick a [suggested chain](modules/README.md#suggested-chains), build the deck and runbook links below, fill in [the walkthrough template](modules/WALKTHROUGH-TEMPLATE.md) outside this repo (no customer names here), run [S0](modules/S0-preflight.md) before the call.
+- **Something no module covers:** add a generic module card, run `python3 modules/build-nav.py modules`, push. Its deck slide and runbook page are generated.
+
 **Run a demo**
 - **Pick a chain:** [module index](modules/) or a [track](modules/README.md#suggested-chains).
 - **Deck, to share:** [`decks/index.html#<topics>/<chain>`](decks/index.html), for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`.
