@@ -5,7 +5,7 @@
 
 About 37 minutes. Start with S0, then run in order.
 
-**Present it:** [deck for this chain](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#G1-G3-G4-A1-L2-L3-P2), intro slides then one slide per module. Walk it as you demo.
+**Present it:** [deck for this chain](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#G1-G3-G4-A1-L2-L3-P2), intro slides then one slide per module. Walk it as you demo. Your steps: [runbook](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/runbook.html#G1-G3-G4-A1-L2-L3-P2) (presenter only, follows the deck).
 
 | Step | Module | Min |
 |---|---|---|

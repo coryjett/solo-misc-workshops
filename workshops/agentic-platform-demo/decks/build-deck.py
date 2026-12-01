@@ -1,17 +1,35 @@
 #!/usr/bin/env python3
 # Rebuilds the module data in decks/index.html from the module cards and environment-diagram.html,
 # so the deck's per-module slides (framing, what you will see, the lit-up diagram) stay in sync.
+# Also fills decks/runbook.html (the presenter's step-by-step) from the same cards.
 # Run after changing a module card or the diagram: python3 decks/build-deck.py   (build-nav.py also runs it)
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(ROOT, "decks", "index.html")
+RUNBOOK = os.path.join(ROOT, "decks", "runbook.html")
 START, END = "<!-- build:modules -->", "<!-- /build:modules -->"
 
 def framing(path):
     text = open(path).read()
     m = re.search(r"## Framing\n(.*?)\n(?:\*\*Proves|## )", text, re.S)
     return [l[2:].strip() for l in (m.group(1) if m else "").splitlines() if l.startswith("- ")]
+
+def card_body(path):
+    """Card markdown for the presenter runbook: no title, nav, area line or framing (those are on the slide)."""
+    text = re.sub(r"<!-- nav:start -->.*?<!-- nav:end -->\n?", "", open(path).read(), flags=re.S)
+    text = re.sub(r"\A# .*\n", "", text)
+    text = re.sub(r"^\*\*Area:\*\*.*\n", "", text, flags=re.M)
+    text = re.sub(r"## Framing\n.*?(?=\*\*Proves|\n## )", "", text, flags=re.S)
+    return text.strip() + "\n"
+
+def write_runbook(mods):
+    cards = {k: {"title": v["title"], "area": v["area"], "min": v["min"], "file": v["file"],
+                 "md": card_body(os.path.join(ROOT, "modules", v["file"]))} for k, v in mods.items()}
+    rs, re_ = "<!-- build:runbook -->", "<!-- /build:runbook -->"
+    block = rs + "\n<script>const CARDS = " + json.dumps(cards).replace("</", "<\\/") + ";</script>\n" + re_
+    rb = open(RUNBOOK).read()
+    open(RUNBOOK, "w").write(rb[:rb.index(rs)] + block + rb[rb.index(re_) + len(re_):])
 
 def main():
     readme = open(os.path.join(ROOT, "modules", "README.md")).read()
@@ -41,6 +59,7 @@ def main():
     else:
         deck = deck.replace("<script>\nconst MODULES", block + "\n<script>\nconst MODULES", 1)
     open(DECK, "w").write(deck)
+    write_runbook(mods)
     missing = [k for k, v in mods.items() if "keys" not in v]
     print(f"deck: {len(mods)} modules" + (f"; no diagram entry for {', '.join(missing)}" if missing else ""))
 

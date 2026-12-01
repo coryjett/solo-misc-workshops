@@ -1,6 +1,7 @@
 # <Customer> · <title> · <date, time, length>
 
 **Deck:** https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain> (intro and demo in one)
+**Runbook:** https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/runbook.html#<topics>/<chain> (presenter only; follows the deck)
 **Who:** <attendees and what each cares about>
 **What they asked to see:** <their words, from the last call>
 **Chain:** S0 > ... (keep to about 40 minutes)

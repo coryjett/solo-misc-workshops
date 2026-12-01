@@ -302,7 +302,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <div id="notes" hidden></div>
 <div id="bar">
   <span id="count"></span>
-  <span>Arrow keys or click to move · N for notes · T for topics</span>
+  <span>Arrow keys or click to move · N for notes · T for topics · R for runbook</span>
   <span><button id="prev" aria-label="Previous slide">Prev</button> <button id="next" aria-label="Next slide">Next</button> <button id="nb">Notes</button></span>
 </div>
 <div id="picker" hidden>
@@ -312,7 +312,7 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <label for="chain" style="display:block">Demo chain (optional module IDs, for a demo slide)<br><input type="text" id="chain" placeholder="K1-K6-K5-K2-A1-K7-K4-K9"></label>
 <div class="row"><button class="go" id="apply">Show deck</button><button id="copy">Copy link</button><button id="all">All topics</button></div>
 <p class="hint" id="link"></p>
-<p class="hint">T opens this panel. Arrow keys move, N shows notes.</p>
+<p class="hint">T opens this panel. Arrow keys move, N shows notes, R opens the presenter runbook.</p>
 </div></div>
 <!-- build:modules -->
 <style>
@@ -547,7 +547,11 @@ function show(n) {
   all.forEach(s => s.classList.remove('on')); shown[i].classList.add('on');
   count.textContent = (i + 1) + ' / ' + shown.length;
   const a = shown[i].querySelector('aside'); notes.textContent = a && a.textContent ? a.textContent : 'No notes for this slide.';
+  if (bc) bc.postMessage({ slide: shown[i].id });
 }
+// Presenter runbook (runbook.html, same link format) follows this channel and can ask for a module slide.
+let bc = null; try { bc = new BroadcastChannel('apd-deck'); } catch (e) {}
+if (bc) bc.onmessage = e => { const g = e.data && e.data.goto; if (g) { const n = shown.findIndex(s => s.id === g); if (n >= 0) show(n); } else if (e.data && e.data.hello) bc.postMessage({ slide: shown[i] && shown[i].id }); };
 function current() { return { topics: [...document.querySelectorAll('#topics input:checked')].map(x => x.value), chain: document.getElementById('chain').value.toUpperCase().split(/[^A-Z0-9]+/).filter(x => MODULES[x]) }; }
 function hashOf(sel) { return '#' + sel.topics.join('+') + (sel.chain.length ? '/' + sel.chain.join('-') : ''); }
 function openPicker(sel) {
@@ -566,6 +570,7 @@ addEventListener('keydown', e => {
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   else if (e.key === 'Home') show(0); else if (e.key === 'End') show(shown.length - 1);
   else if (e.key === 'n' || e.key === 'N') notes.hidden = !notes.hidden;
+  else if (e.key === 'r' || e.key === 'R') window.open('runbook.html' + location.hash, 'apd-runbook');
   else if (e.key === 't' || e.key === 'T') openPicker(current().topics.length ? current() : (parse() || { topics: [], chain: [] }));
 });
 document.getElementById('viewport').addEventListener('click', e => show(i + (e.clientX > innerWidth / 3 ? 1 : -1)));

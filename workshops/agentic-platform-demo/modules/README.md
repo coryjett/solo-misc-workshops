@@ -203,7 +203,7 @@ These agentic workshops run on their own environments. Reach for one when the au
 
 A demo is a walkthrough doc: the chain of modules plus one line of framing per module in the customer's words. Copy [WALKTHROUGH-TEMPLATE.md](WALKTHROUGH-TEMPLATE.md), keep it with the customer's notes, and never commit it here (no customer names in this repo).
 
-Present from the shared deck, not a customer copy: `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain>` (see the [main README](../README.md)). Every track page links its own deck.
+Present from the shared deck, not a customer copy: `https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#<topics>/<chain>` (see the [main README](../README.md)). Every track page links its own deck. Keep `decks/runbook.html#<topics>/<chain>` (same link) on your own screen: each module's steps, expected results, what to say and cleanup, following the deck's slide.
 
 **After editing a card, the module list or the diagram**, run `python3 modules/build-nav.py modules` from `workshops/agentic-platform-demo`. It rebuilds the navigation, the track pages and the deck's module slides (each slide's bullets come from the card's `## Framing`). Commit and push; GitHub Pages serves the result.
 
