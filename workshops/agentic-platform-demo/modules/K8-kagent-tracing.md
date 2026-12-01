@@ -21,7 +21,7 @@
 
 **1. The trace list**
 
-- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Tracing**.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Tracing**.
 - **Tracing**, range **1h**. Each row is one turn: agent, model, duration, tokens.
 
 **2. One turn**
@@ -31,7 +31,7 @@
 
 **3. Per agent**
 
-- **Where:** left menu **Agents**, **platform-assistant**, **Analytics**.
+- **Go to:** left menu **Agents**, **platform-assistant**, **Analytics**.
 - **Agents**, `platform-assistant`, **Analytics**.
 
 ## Say

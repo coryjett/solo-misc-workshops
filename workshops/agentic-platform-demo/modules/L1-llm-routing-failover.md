@@ -18,7 +18,7 @@
 
 ## Steps
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 
 ```bash
 ./chat.py eng-dev auto 'In one sentence, what is an API gateway?'
@@ -28,7 +28,7 @@
 
 **Then in the UI**
 
-- **Where:** Solo UI (http://localhost:8082).
+- **Go to:** Solo UI (http://localhost:8082).
 - Solo UI **Dashboard**: token usage by model.
 - Solo UI **Tracing** (5m): the `POST /v1/chat/completions` row and the model that answered.
 

@@ -18,16 +18,16 @@
 
 ## Steps
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 
 ```bash
 ./modules/traffic.sh
 ```
 - Fresh MCP, A2A and LLM traffic. Skip it if you just ran other modules.
 
-- **Where:** Terminal 2 (the live log from S0): one line per hop: `protocol=a2a|mcp|llm`, method, outcome, user, groups, trace id.
+- **Go to:** Terminal 2 (the live log from S0): one line per hop: `protocol=a2a|mcp|llm`, method, outcome, user, groups, trace id.
 
-- **Where:** Solo UI (http://localhost:8082):
+- **Go to:** Solo UI (http://localhost:8082):
 1. **Routes:** every agent and tool server is a governed route, with p95 latency.
 2. **Tracing** > time range **5m**:
    - MCP rows: `initialize`, `tools/list`, `tools/call`.

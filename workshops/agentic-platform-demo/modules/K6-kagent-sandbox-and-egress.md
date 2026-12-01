@@ -21,27 +21,27 @@
 
 **1. Which sandbox is this?**
 
-- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**, **platform-assistant**, **New chat**.
-- **Chat:** `What Linux kernel release is this sandbox running? Use bash to run uname -r.`
-- **Expect:** `4.19.0-gvisor`. The agent's code runs in a gVisor sandbox, not on the node's kernel.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Type:** `What Linux kernel release is this sandbox running? Use bash to run uname -r.`
+- **See:** `4.19.0-gvisor`. The agent's code runs in a gVisor sandbox, not on the node's kernel.
 
 **2. Try the internet**
 
-- **New chat:**
+- **New chat, type:**
   `Check connectivity from your sandbox with bash: for h in example.com www.google.com; do wget -q --spider https://$h && echo "$h reachable" || echo "$h unreachable"; done`
-- **Expect:** `example.com unreachable`, `www.google.com unreachable`. No egress by default.
+- **See:** `example.com unreachable`, `www.google.com unreachable`. No egress by default.
 
 **3. Allow one host**
 
-- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, then left menu **Agents** to edit the agent.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, then left menu **Agents** to edit the agent.
 - **Create egress policy**: name `allow-example-com`, origin `https://example.com`, **Create policy**.
 - **Agents**, platform-assistant, edit (`/agents/kagent/platform-assistant/edit`): **Egress policies** `allow-example-com`, save.
 
 **4. Try again**
 
-- **Where:** left menu **Agents**, **platform-assistant**, **New chat**.
-- **New chat**, the same connectivity message.
-- **Expect:** `example.com reachable`, `www.google.com unreachable`.
+- **Go to:** left menu **Agents**, **platform-assistant**, **New chat**.
+- **Type:** the same connectivity message as step 2.
+- **See:** `example.com reachable`, `www.google.com unreachable`.
 
 ## Say
 

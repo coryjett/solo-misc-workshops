@@ -21,7 +21,7 @@
 
 **1. Show the binding**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 ```
@@ -29,14 +29,14 @@ grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 
 **2. Ask for a delete**
 
-- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
-- **Chat:** `Delete the customer record for C-1002.`
-- **Expect:** lookups run, then a yellow box: "The agent is asking permission to run a tool", `records_delete_customer_record`.
+- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Type:** `Delete the customer record for C-1002.`
+- **See:** lookups run, then a yellow box: "The agent is asking permission to run a tool", `records_delete_customer_record`.
 
 **3. Reject with a reason**
 
 - **Click:** Reject, type `Not without a change ticket`, **Send rejection**.
-- **Expect:** the agent reports the delete was rejected and why.
+- **See:** the agent reports the delete was rejected and why.
 
 ## Say
 

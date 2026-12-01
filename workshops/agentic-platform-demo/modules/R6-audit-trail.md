@@ -23,7 +23,7 @@
 
 **1. Send fresh traffic**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 ./modules/traffic.sh
 ```

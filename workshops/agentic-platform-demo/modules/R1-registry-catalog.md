@@ -18,7 +18,7 @@
 
 ## Steps
 
-- **Where:** registry UI (http://localhost:12121/are/) as `admin`.
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
 1. **Catalog**: search `team:engineering`, then `data:restricted`.
 2. Open **incident-triage** > **Agent Composition**: prompt, skill pinned to a commit, MCP servers.
 3. Open **data-masking-mcp** > **Used by Agents**: the blast radius.

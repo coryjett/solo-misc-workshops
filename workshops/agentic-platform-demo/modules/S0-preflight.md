@@ -20,7 +20,7 @@
 
 ## Steps
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 
 ```bash
 cd ~/Documents/Workspace/Solo/solo-misc-workshops/workshops/agentic-platform-demo
@@ -28,7 +28,7 @@ cd ~/Documents/Workspace/Solo/solo-misc-workshops/workshops/agentic-platform-dem
 . ./env.sh; clear
 ```
 - Both checks end `ALL-PASS`, then reset puts the lab back to the start.
-- **Where:** Terminal 2, a second terminal tab (the live gateway log many modules use):
+- **Go to:** Terminal 2, a second terminal tab (the live gateway log many modules use):
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gateway -f \
   | grep --line-buffered -E 'protocol=(a2a|mcp|llm)'

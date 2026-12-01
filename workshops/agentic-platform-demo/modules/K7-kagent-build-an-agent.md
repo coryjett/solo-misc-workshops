@@ -21,7 +21,7 @@
 
 **1. The model**
 
-- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
 - **Agents**: the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
 
 **2. Create the template**
@@ -37,13 +37,13 @@
 **3. Create the agent**
 
 - **Create**, **Agent**. **Name:** `my-assistant`, **Shared harness:** `kagent-default`, **Template:** Reference, `my-assistant`. **Create agent**.
-- **Expect:** status **Ready** in a few seconds.
+- **See:** status **Ready** in a few seconds.
 
 **4. Use it**
 
-- **Where:** left menu **Agents**, **my-assistant**, **New chat**.
-- **Chat:** `Look up customer C-1001 and check stock of SKU-4471 at site-112.`
-- **Expect:** a records call and an inventory call in one turn (admin may use every system).
+- **Go to:** left menu **Agents**, **my-assistant**, **New chat**.
+- **Type:** `Look up customer C-1001 and check stock of SKU-4471 at site-112.`
+- **See:** a records call and an inventory call in one turn (admin may use every system).
 
 ## Say
 

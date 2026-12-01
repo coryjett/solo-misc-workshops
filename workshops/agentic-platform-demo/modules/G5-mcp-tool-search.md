@@ -23,7 +23,7 @@
 
 **1. List tools in search mode**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 export MCP_URL=$GW_URL/search/mcp
 ./mcp.py eng-dev list
@@ -82,7 +82,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 
 **8. Same thing in the UI**
 
-- **Where:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
+- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
 - MCP Inspector: `./inspector.sh eng-dev http://localhost:8081/search/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
 - **Tools** > List: two tools.
 - Run `get_tool` with `name` `records_lookup_customer`.

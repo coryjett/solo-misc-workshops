@@ -20,7 +20,7 @@
 
 **1. Fetch agent-a's card through the gateway**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 UT=$(are_token sales-dev)
 curl -s \
@@ -90,7 +90,7 @@ a2a_send sales-dev agent-a "Check the status of order 4512"
 
 **5. Same thing in the UI**
 
-- **Where:** Solo UI (http://localhost:8082).
+- **Go to:** Solo UI (http://localhost:8082).
 - Solo UI **Routes**: `a2a-agent-a/b/c`, Active, with p95 latency.
 - Solo UI **Policies**: `a2a-users-reach-agent-a`, `a2a-only-agent-a-calls-specialists`.
 - Solo UI **Tracing** (5m): the `POST /a2a/agent-*` hops.

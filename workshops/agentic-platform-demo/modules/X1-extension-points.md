@@ -33,7 +33,7 @@ virtualModel:
 
 **Then in the UI**
 
-- **Where:** Solo UI (http://localhost:8082).
+- **Go to:** Solo UI (http://localhost:8082).
 - Solo UI **Composable MCP**: the no-code path for APIs.
 - The callout and ext_proc hooks are config only: show the YAML.
 

@@ -21,29 +21,29 @@
 
 **1. eng-dev looks up a customer**
 
-- **Where:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
-- **Chat:** `Look up customer C-1001.`
-- **Expect:** a `records_lookup_customer` call, `Jordan Rivera`, personal details masked.
+- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Type:** `Look up customer C-1001.`
+- **See:** a `records_lookup_customer` call, `Jordan Rivera`, personal details masked.
 
 **2. sales-dev asks the same agent**
 
-- **Where:** kagent UI (http://localhost:8084) as `sales-dev`, private window: left menu **Agents**, **platform-assistant**, **New chat**.
-- **Chat:** `Look up customer C-1001.`
-- **Expect:** the agent says it cannot reach the records system. For sales-dev that tool does not exist.
-- **New chat** (same panel): `How many units of SKU-4471 are at site-112?`
-- **Expect:** an `inventory_check_stock` call, `38 units`.
+- **Go to:** kagent UI (http://localhost:8084) as `sales-dev`, private window: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Type:** `Look up customer C-1001.`
+- **See:** the agent says it cannot reach the records system. For sales-dev that tool does not exist.
+- **New chat, type:** `How many units of SKU-4471 are at site-112?`
+- **See:** an `inventory_check_stock` call, `38 units`.
 
 **2, terminal option (fewer windows)**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 ./mcp.py sales-dev list
 ```
-- **Expect:** only `inventory_*` and `opsapi_*` tools. This is the same gateway rule the agent hits for sales-dev.
+- **See:** only `inventory_*` and `opsapi_*` tools. This is the same gateway rule the agent hits for sales-dev.
 
 **3. Show who the gateway saw**
 
-- **Where:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gateway --since=10m \
   | grep -E 'protocol=(mcp|llm)' | grep -oE 'protocol=[a-z]+|user="[a-z-]+"|http.status=[0-9]+' | paste - - - | tail -6

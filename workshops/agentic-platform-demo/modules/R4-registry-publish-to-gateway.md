@@ -20,14 +20,14 @@
 
 ## Steps
 
-- **Where:** terminal: `pbcopy < catalog/gateway/access-rule.txt`
-- **Where:** registry UI (http://localhost:12121/are/) as `admin`.
+- **Go to:** terminal: `pbcopy < catalog/gateway/access-rule.txt`
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
 - **Catalog** > **customer-records-mcp** > **Deploy**.
 - Runtime `mcp-gateway`, Deployment Name `customer-records-mcp`, Path Suffix `/records`.
 - **+ Add Policy**: MCP Authorization, Allow, Match Expressions: paste.
 - **Deploy MCP Server**.
-- **Where:** Solo UI (http://localhost:8082): **Routes** (new `/registry/records` route), **Policies** (`registry-backends-platform` now Active).
-- **Where:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274.
+- **Go to:** Solo UI (http://localhost:8082): **Routes** (new `/registry/records` route), **Policies** (`registry-backends-platform` now Active).
+- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274.
 - `./inspector.sh eng-dev http://localhost:8081/registry/records`. Then open http://127.0.0.1:6274 and click **Connect**.
 - 3 tools. Run `lookup_customer` with `customer_id` `C-1001`: DOB and phone masked.
 - Ctrl-C, then `./inspector.sh sales-dev http://localhost:8081/registry/records`: 0 tools.

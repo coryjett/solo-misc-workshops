@@ -21,13 +21,13 @@
 
 **1. Dashboard**
 
-- **Where:** kagent UI (http://localhost:8084) as `admin`: left menu **Dashboard**.
+- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Dashboard**.
 - **Dashboard**, range **24h**.
 - **Point:** Total Agent Runs, Total Tokens per Model, Agent Invocations Over Time, workers assigned vs idle.
 
 **2. Substrate**
 
-- **Where:** left menu **Substrate**.
+- **Go to:** left menu **Substrate**.
 - **Substrate**.
 - **Point:** **Actors running 0/N** and **Workers busy 0/1**: every chat is suspended between turns.
 - **Point:** Actor templates: one per agent revision. A running chat keeps the revision it started on.
