@@ -21,19 +21,19 @@
 
 **1. The trace list**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Tracing**.
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Tracing**.
 - **Pick:** range: `1h`
 - **See:** one row per turn: agent, model, duration, tokens.
 
 **2. One turn**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Tracing**.
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Tracing**.
 - **Click:** the newest `platform-assistant` row.
 - **See:** Execution Flow (agent, LLM, tool), the Trace Tree with `execute_tool records_...` and each `generate_content` call, tokens top right.
 
 **3. Per agent**
 
-- **Go to:** stay in the kagent UI (http://localhost:8084) as `admin`: left menu **Agents**, **platform-assistant**, **Analytics**.
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Agents**, **platform-assistant**, **Analytics**.
 - **See:** analytics for `platform-assistant`.
 
 ## Say

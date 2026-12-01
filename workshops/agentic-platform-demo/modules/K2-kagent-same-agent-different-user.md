@@ -21,18 +21,19 @@
 
 **1. eng-dev looks up a customer**
 
-- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Go to:** **eng-dev window** (incognito window, signed in as `eng-dev`): left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** `Look up customer C-1001.`
 - **See:** a `records_lookup_customer` call, `Jordan Rivera`, personal details masked.
 
 **2. sales-dev asks the same agent**
 
-- **Go to:** kagent UI (http://localhost:8084) as `sales-dev`, private window: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Go to:** the **eng-dev window**, signed out and back in as `sales-dev` (or skip to the terminal option below): left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** `Look up customer C-1001.`
 - **See:** the agent says it cannot reach the records system. For sales-dev that tool does not exist.
 - **Click:** **New chat**
 - **Type:** `How many units of SKU-4471 are at site-112?`
 - **See:** an `inventory_check_stock` call, `38 units`.
+- Sign out and back in as `eng-dev` before the next module.
 
 **2, terminal option (fewer windows)**
 

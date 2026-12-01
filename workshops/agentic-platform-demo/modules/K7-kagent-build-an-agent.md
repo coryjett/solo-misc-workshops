@@ -21,13 +21,13 @@
 
 **1. The model**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Agents**.
 - **Point:** the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
 - **See:** **platform-assistant** in the list, **Ready**.
 
 **2. Create the template**
 
-- **Go to:** **Create**, **AgentTemplate** (direct: http://localhost:8084/agent-templates/new).
+- **Go to:** stay in the **admin window**: **Create**, **AgentTemplate** (direct: http://localhost:8084/agent-templates/new).
 - **Type:** name `my-assistant`
 - **Pick:** **Model configuration**: `kagent/via-gateway`
 - **Type:** system prompt `Answer questions about company systems briefly, using your tools. Never guess.`
@@ -37,7 +37,7 @@
 
 **3. Create the agent**
 
-- **Go to:** **Create**, **Agent** (direct: http://localhost:8084/agents/new).
+- **Go to:** stay in the **admin window**: **Create**, **Agent** (direct: http://localhost:8084/agents/new).
 - **Type:** name `my-assistant`
 - **Pick:** **Shared harness** `kagent-default`; **Template**: Reference, `my-assistant`.
 - **Click:** **Create agent**
@@ -45,7 +45,7 @@
 
 **4. Use it**
 
-- **Go to:** left menu **Agents**, **my-assistant**, **New chat**.
+- **Go to:** stay in the **admin window**: left menu **Agents**, **my-assistant**, **New chat**.
 - **Type:** `Look up customer C-1001 and check stock of SKU-4471 at site-112.`
 - **See:** a records call and an inventory call in one turn (admin may use every system).
 

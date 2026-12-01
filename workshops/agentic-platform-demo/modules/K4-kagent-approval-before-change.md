@@ -30,7 +30,7 @@ grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 
 **2. Ask for a delete**
 
-- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Go to:** **eng-dev window** (incognito window, signed in as `eng-dev`): left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** `Delete the customer record for C-1002.`
 - **See:** lookups run, then a yellow box: "The agent is asking permission to run a tool", `records_delete_customer_record`.
 

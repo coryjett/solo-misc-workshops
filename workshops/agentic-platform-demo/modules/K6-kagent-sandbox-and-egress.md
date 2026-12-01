@@ -21,20 +21,20 @@
 
 **1. Which sandbox is this?**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**, **platform-assistant**, **New chat**.
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** `What Linux kernel release is this sandbox running? Use bash to run uname -r.`
 - **See:** `4.19.0-gvisor`. The agent's code runs in a gVisor sandbox, not on the node's kernel.
 
 **2. Try the internet**
 
-- **Go to:** stay in the kagent UI as `admin`, on **platform-assistant**.
+- **Go to:** stay in the **admin window**, on **platform-assistant**.
 - **Click:** **New chat**
 - **Type:** `Check connectivity from your sandbox with bash: for h in example.com www.google.com; do wget -q --spider https://$h && echo "$h reachable" || echo "$h unreachable"; done`
 - **See:** `example.com unreachable`, `www.google.com unreachable`. No egress by default.
 
 **3. Create an egress policy**
 
-- **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Policies**, **Create egress policy** (direct: http://localhost:8084/policies/egress/new).
+- **Go to:** **admin window** (normal window, signed in as `admin`): left menu **Policies**, **Create egress policy** (direct: http://localhost:8084/policies/egress/new).
 - **Type:** name `allow-example-com`
 - **Type:** origin `https://example.com`
 - **Click:** **Create policy**
@@ -42,14 +42,14 @@
 
 **4. Attach it to the agent**
 
-- **Go to:** left menu **Agents**, **platform-assistant**, **Edit agent** (direct: http://localhost:8084/agents/kagent/platform-assistant/edit).
+- **Go to:** stay in the **admin window**: left menu **Agents**, **platform-assistant**, **Edit agent** (direct: http://localhost:8084/agents/kagent/platform-assistant/edit).
 - **Pick:** **Egress policies**: `allow-example-com`
 - **Click:** **Save agent**
 - **See:** the agent back to **Ready** in a few seconds.
 
 **5. Try again**
 
-- **Go to:** left menu **Agents**, **platform-assistant**, **New chat**.
+- **Go to:** stay in the **admin window**: left menu **Agents**, **platform-assistant**, **New chat**.
 - **Type:** the same connectivity message as step 2.
 - **See:** `example.com reachable`, `www.google.com unreachable`.
 

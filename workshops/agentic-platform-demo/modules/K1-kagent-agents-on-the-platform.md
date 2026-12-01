@@ -19,15 +19,15 @@
 
 ## Steps
 
-**1. Sign in**
+**1. Signed in as eng-dev**
 
-- **Go to:** kagent UI (http://localhost:8084), a new browser window.
-- **Type:** `eng-dev` / `eng-dev` on the Keycloak page.
-- **See:** the kagent home page. Same IdP, same users and groups as the gateway and registry modules.
+- **Go to:** **eng-dev window** (incognito window, signed in as `eng-dev`), opened in S0, at http://localhost:8084.
+- **Point:** the user at the bottom of the left menu: `eng-dev`, signed in through Keycloak.
+- **See:** the kagent home page as eng-dev. Same IdP, same users and groups as the gateway and registry modules.
 
 **2. Walk the agent**
 
-- **Go to:** left menu **Agents**.
+- **Go to:** stay in the **eng-dev window**: left menu **Agents**.
 - **Point:** the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
 - **Click:** **platform-assistant**
 - **Point:** right panel, **Model** `kagent/via-gateway`, **Tools** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`.

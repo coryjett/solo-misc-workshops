@@ -31,14 +31,15 @@ grep -n -A3 'principals' deploy/kagent-lab.yaml
 
 **2. auditor (are-readers), optional**
 
-- **Go to:** kagent UI (http://localhost:8084) as `auditor`, private window: left menu **Agents**, **platform-assistant**.
+- **Go to:** the **eng-dev window**, signed out and back in as `auditor`: left menu **Agents**, **platform-assistant**.
 - Skip it to keep fewer windows: step 3 alone shows build vs use.
 - **Click:** **New chat**
 - **See:** "Could not start this conversation · Not authorized".
+- Sign out and back in as `eng-dev` for step 3.
 
 **3. eng-dev (are-writers)**
 
-- **Go to:** kagent UI (http://localhost:8084) as `eng-dev`: left menu **Agents**, **Create**, **AgentTemplate**.
+- **Go to:** **eng-dev window** (incognito window, signed in as `eng-dev`): left menu **Agents**, **Create**, **AgentTemplate**.
 - **Type:** name `eng-test`
 - **Click:** **Create template**
 - **See:** "Could not create the agent template · Not authorized". eng-dev can still chat ([K2](K2-kagent-same-agent-different-user.md)): use, not build.

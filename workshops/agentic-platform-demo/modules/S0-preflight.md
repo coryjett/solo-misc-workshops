@@ -41,6 +41,14 @@ kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gatew
 ```
 - **See:** one line per gateway call. Leave it running; many modules point at it.
 
+**3. Open the two browser windows**
+
+- **Go to:** a normal Chrome window at http://localhost:8084.
+- **Type:** `admin` / `admin` on the Keycloak page. This is the **admin window** (K6, K7, K8, K9).
+- **Go to:** an incognito window (Cmd+Shift+N) at http://localhost:8084.
+- **Type:** `eng-dev` / `eng-dev`. This is the **eng-dev window** (K1 to K5).
+- **See:** both on the kagent home page, each with its own user at the bottom of the left menu. All incognito windows share one sign-in, so two users at once is the limit; other users borrow the eng-dev window.
+
 ## Say
 
 - Everything today runs on one lab you could rebuild yourself.
