@@ -8,10 +8,10 @@
 #      approved by approver, so the approval records and audit trail show the real people
 #   5. re-submit the ONE pending item (release-readiness-checker 2.0.0) for the live approval
 #   6. kagent: demo agents back to their starting state (if kagent is installed)
-# Usage: ./reset.sh            (about 30 seconds)
+# Usage: ./scripts/reset.sh            (about 30 seconds)
 set -uo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"
-. ./env.sh >/dev/null
+DIR="$(cd "$(dirname "$0")/.." && pwd)"; cd "$DIR"
+. ./scripts/env.sh >/dev/null
 q() { grep -v '^warning: Agent .* deprecated spec.modelProvider' || true; }   # hide the expected model-field warning
 api() { curl -s -H "Authorization: Bearer $ARCTL_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
 

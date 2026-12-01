@@ -2,7 +2,7 @@
 # Builds the demo tool servers and runs them in $TOOLS_NS: MCP servers (records = customer PII, inventory,
 # workiq and github stand-ins), three A2A agents, and one plain REST API (ops-api) that the gateway exposes as MCP tools from its OpenAPI spec.
 set -euo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"; . "$DIR/env.sh"; K="kubectl --context $KCTX"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"; . "$DIR/scripts/env.sh"; K="kubectl --context $KCTX"
 docker build -q -t "$TOOLS_IMAGE" "$DIR/tools" >/dev/null
 # Import straight into the node's containerd: `kind load` (kind v0.31) cannot read the containerd 2.x
 # config (version 4) in the k8s 1.36 node image.

@@ -24,14 +24,14 @@
 - **Run:**
 ```bash
 export MCP_URL=$GW_URL/frontdoor/mcp
-./mcp.py sales-dev call workiq_whoami '{}'
+./scripts/mcp.py sales-dev call workiq_whoami '{}'
 ```
 - **See:** the caller is sales-dev, `token issued by enterprise-agentgateway...:7777`. The token comes from the gateway's token service, not the IdP.
 
 **2. Then in the UI**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
+- **Run:** `./scripts/inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - Run `workiq_whoami` (no arguments).

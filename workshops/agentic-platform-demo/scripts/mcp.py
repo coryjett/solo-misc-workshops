@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny MCP client for the demo (terminal fallback for MCP Inspector).
-  ./mcp.py <user|none> list
-  ./mcp.py <user|none> call <tool> '<json args>'
+  ./scripts/mcp.py <user|none> list
+  ./scripts/mcp.py <user|none> call <tool> '<json args>'
 Gets a Keycloak token for <user> (password = username), does the MCP handshake against the gateway, prints the result."""
 import json, os, sys, urllib.request, urllib.parse, urllib.error
 

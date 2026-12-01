@@ -2,7 +2,7 @@
 # kagent lab state (run by reset.sh step 6): the gateway-backed agent, group-based RBAC, and egress
 # trust for the gateway's HTTPS listener. Removes agents and templates made during a demo. Idempotent.
 set -euo pipefail
-DIR="$(cd "$(dirname "$0")/.." && pwd)"; ENV_QUIET=1 . "$DIR/env.sh"; K="kubectl --context $KCTX"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"; ENV_QUIET=1 . "$DIR/scripts/env.sh"; K="kubectl --context $KCTX"
 
 # Lab-only: the Substrate egress proxy re-originates TLS and trusts only its system CA bundle, so add the
 # lab CA to that bundle. In production the gateway's certificate comes from a CA the proxy already trusts.

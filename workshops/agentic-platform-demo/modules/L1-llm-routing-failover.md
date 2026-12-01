@@ -23,7 +23,7 @@
 - **Go to:** Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./chat.py eng-dev auto 'In one sentence, what is an API gateway?'
+./scripts/chat.py eng-dev auto 'In one sentence, what is an API gateway?'
 ```
 - **See:** "auto" answers from the self-hosted model, in about 5 seconds. The first line names the model that answered.
 

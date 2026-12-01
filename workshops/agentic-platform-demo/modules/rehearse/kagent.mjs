@@ -1,7 +1,7 @@
 // Browser rehearsal of K1-K9 against the lab kagent UI (http://localhost:8084), signing in through Keycloak
-// as the lab users. Uses the installed Google Chrome. Run after ./reset.sh:
+// as the lab users. Uses the installed Google Chrome. Run after ./scripts/reset.sh:
 //   cd modules/rehearse && npm i && node kagent.mjs        screenshots in shots/
-// Makes about 12 model calls. Leaves an egress policy behind (K6); ./reset.sh removes it.
+// Makes about 12 model calls. Leaves an egress policy behind (K6); ./scripts/reset.sh removes it.
 import { chromium } from 'playwright-core';
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

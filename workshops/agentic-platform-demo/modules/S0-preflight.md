@@ -14,7 +14,7 @@
 
 **Proves:** The environment is healthy and in its starting state.
 
-**Needs:** Cluster running (`kind get clusters` shows `agentic-demo`). If Docker or the Mac restarted: `./down.sh && ./up.sh` first (about 15 min).
+**Needs:** Cluster running (`kind get clusters` shows `agentic-demo`). If Docker or the Mac restarted: `./scripts/down.sh && ./scripts/up.sh` first (about 15 min).
 
 **Windows:** Solo UI http://localhost:8082 · Registry http://localhost:12121/are/ (admin/admin; Incognito window for eng-dev/eng-dev) · kagent http://localhost:8084 (Keycloak sign-in, same users)
 
@@ -26,8 +26,8 @@
 - **Run:**
 ```bash
 cd ~/Documents/Workspace/Solo/solo-misc-workshops/workshops/agentic-platform-demo
-./verify.sh && ./verify-gateway.sh && ./reset.sh
-. ./env.sh; clear
+./scripts/verify.sh && ./scripts/verify-gateway.sh && ./scripts/reset.sh
+. ./scripts/env.sh; clear
 ```
 - **See:** both checks end `ALL-PASS`, then reset puts the lab back to the start.
 
@@ -52,11 +52,11 @@ kubectl --context kind-agentic-demo -n agentgateway-system logs deploy/mcp-gatew
 ## Say
 
 - Everything today runs on one lab you could rebuild yourself.
-- Between back-to-back demos, run `./reset.sh` again (about 40 seconds).
+- Between back-to-back demos, run `./scripts/reset.sh` again (about 40 seconds).
 
 ## Cleanup
 
-None. To return everything to the starting state at any time: `./reset.sh` (about 40 seconds).
+None. To return everything to the starting state at any time: `./scripts/reset.sh` (about 40 seconds).
 
 <!-- nav:start -->
 [All modules](README.md) · [Setup](README.md#setup) · Next: [P1](P1-platform-on-kubernetes.md)

@@ -27,7 +27,7 @@
 - **Run:**
 ```bash
 export MCP_URL=$GW_URL/search/mcp
-./mcp.py eng-dev list
+./scripts/mcp.py eng-dev list
 ```
 - **See:** two tools only: `get_tool` and `invoke_tool`.
 
@@ -36,7 +36,7 @@ export MCP_URL=$GW_URL/search/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
+MCP_URL=$GW_URL/mcp ./scripts/mcp.py eng-dev list
 ```
 - **See:** all six available tools on the standard endpoint. Search mode hides unused tool definitions.
 
@@ -45,7 +45,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call get_tool '{"name":"records_lookup_customer"}'
+./scripts/mcp.py eng-dev call get_tool '{"name":"records_lookup_customer"}'
 ```
 - **See:** the detailed schema for one tool. Agents can discover capabilities on demand.
 
@@ -54,7 +54,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py sales-dev call get_tool '{"name":"customer"}'
+./scripts/mcp.py sales-dev call get_tool '{"name":"customer"}'
 ```
 - **See:** the miss response lists only permitted tools. The agent recovers without guessing invalid names.
 
@@ -63,7 +63,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call invoke_tool \
+./scripts/mcp.py eng-dev call invoke_tool \
   '{"name":"records_lookup_customer","arguments":{"customer_id":"C-1001"}}'
 ```
 - **See:** redacted personal data. Policy filters output before delivery.
@@ -73,7 +73,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call invoke_tool \
+./scripts/mcp.py eng-dev call invoke_tool \
   '{"name":"records_delete_customer_record","arguments":{"customer_id":"C-1001"}}'   # blocked
 ```
 - **See:** the delete attempt is blocked by policy rules. Unauthorized actions are strictly prevented.
@@ -83,7 +83,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py sales-dev call invoke_tool \
+./scripts/mcp.py sales-dev call invoke_tool \
   '{"name":"records_lookup_customer","arguments":{"customer_id":"C-1001"}}'   # refused
 ```
 - **See:** HTTP 400 `unknown resource`. Not sales-dev's tool.
@@ -91,7 +91,7 @@ MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 **8. Same thing in the UI**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh eng-dev http://localhost:8081/search/mcp`
+- **Run:** `./scripts/inspector.sh eng-dev http://localhost:8081/search/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **Click:** **Tools** > List

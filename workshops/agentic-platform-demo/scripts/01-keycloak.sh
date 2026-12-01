@@ -3,10 +3,10 @@
 # never loses users). Exposed on the Mac at ${KC_URL} via NodePort ${KC_NODE_PORT}.
 # KC_HOSTNAME pins the issuer, so tokens minted from the browser, the CLI or in-cluster all match.
 set -euo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"
-ENV_QUIET=1 . "$DIR/env.sh"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_QUIET=1 . "$DIR/scripts/env.sh"
 K="kubectl --context $KCTX"
-REALM_SHA="$(shasum -a 256 "$DIR/agentregistry-enterprise-realm.json" | cut -c1-16)"
+REALM_SHA="$(shasum -a 256 "$DIR/config/agentregistry-enterprise-realm.json" | cut -c1-16)"
 
 $K create namespace keycloak --dry-run=client -o yaml | $K apply -f - >/dev/null
 # Realm signing key: generated once per machine into .secrets/ (gitignored) and rendered into the realm,
@@ -21,7 +21,7 @@ REALM_RENDERED="$(mktemp)"; trap 'rm -f "$REALM_RENDERED"' EXIT
 REALM_KEY="$(openssl pkcs8 -topk8 -nocrypt -in "$DIR/.secrets/realm-signing.key" -outform DER | base64 | tr -d '\n')" \
 REALM_CRT="$(openssl x509 -in "$DIR/.secrets/realm-signing.crt" -outform DER | base64 | tr -d '\n')" \
 python3 -c 'import os,sys; t=open(sys.argv[1]).read(); t=t.replace("__REALM_PRIVATE_KEY__",os.environ["REALM_KEY"]).replace("__REALM_CERTIFICATE__",os.environ["REALM_CRT"]); open(sys.argv[2],"w").write(t)' \
-  "$DIR/agentregistry-enterprise-realm.json" "$REALM_RENDERED"
+  "$DIR/config/agentregistry-enterprise-realm.json" "$REALM_RENDERED"
 $K -n keycloak create configmap keycloak-realm --from-file=agentregistry-enterprise-realm.json="$REALM_RENDERED" \
   --dry-run=client -o yaml | $K apply -f - >/dev/null
 

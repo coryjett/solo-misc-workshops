@@ -24,7 +24,7 @@
 - **Run:**
 ```bash
 export MCP_URL=$GW_URL/frontdoor/mcp
-./mcp.py admin list
+./scripts/mcp.py admin list
 ```
 - **See:** the full set of sixteen tools. No restrictions apply to this identity.
 
@@ -33,7 +33,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev list
+./scripts/mcp.py eng-dev list
 ```
 - **See:** thirteen tools, with read mail access. Send mail and merge actions are hidden.
 
@@ -42,7 +42,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py sales-dev list
+./scripts/mcp.py sales-dev list
 ```
 - **See:** nine tools, without any mail access. Code repositories remain strictly read only.
 
@@ -51,7 +51,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py auditor list
+./scripts/mcp.py auditor list
 ```
 - **See:** 5 tools. Code read-only, no mail server at all.
 
@@ -60,7 +60,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py sales-dev call workiq_send_mail \
+./scripts/mcp.py sales-dev call workiq_send_mail \
   '{"to":"x@example.com","subject":"s","body":"b"}'   # refused
 ```
 - **See:** HTTP 400 `unknown resource`. For sales-dev the tool does not exist.
@@ -70,7 +70,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call github_merge_pull_request \
+./scripts/mcp.py eng-dev call github_merge_pull_request \
   '{"repo":"data-pipeline","number":1}'   # refused
 ```
 - **See:** the same refusal. eng-dev can open PRs, not merge them.
@@ -80,7 +80,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call github_create_issue \
+./scripts/mcp.py eng-dev call github_create_issue \
   '{"repo":"data-pipeline","title":"Flaky test"}'
 ```
 - **See:** `CREATED`. Writes the policy allows go through.
@@ -88,13 +88,13 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 **8. Same thing in the UI**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
+- **Run:** `./scripts/inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **Click:** **Tools** > List
 - **See:** 9 tools, no mail.
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** Ctrl-C, then `./inspector.sh eng-dev http://localhost:8081/frontdoor/mcp`
+- **Run:** Ctrl-C, then `./scripts/inspector.sh eng-dev http://localhost:8081/frontdoor/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **Click:** **Tools** > List

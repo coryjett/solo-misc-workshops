@@ -18,9 +18,9 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEMO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # Source environment if available
-if [ -f "$DEMO_ROOT/env.sh" ]; then
+if [ -f "$DEMO_ROOT/scripts/env.sh" ]; then
   # shellcheck disable=SC1091
-  . "$DEMO_ROOT/env.sh" >/dev/null 2>&1
+  . "$DEMO_ROOT/scripts/env.sh" >/dev/null 2>&1
 fi
 
 # Bold text for the command echo (empty if tput is unavailable)

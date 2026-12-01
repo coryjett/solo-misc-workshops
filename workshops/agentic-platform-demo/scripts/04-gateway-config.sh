@@ -2,7 +2,7 @@
 # Applies the gateway configuration in gateway/ (endpoint, MCP federation, identity, tool authz, guardrails, OBO,
 # LLM models, prompt guards, logs, traces), rendered with env.sh settings. Also loads LLM provider keys as secrets.
 set -euo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"; . "$DIR/env.sh"; K="kubectl --context $KCTX"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"; . "$DIR/scripts/env.sh"; K="kubectl --context $KCTX"
 load_openai_key; load_local_llm_key
 $K create namespace "$TOOLS_NS" --dry-run=client -o yaml | $K apply -f - >/dev/null
 $K -n agentgateway-system create secret generic local-llm-key --from-literal=Authorization="Bearer ${LOCAL_LLM_KEY:-none}" --dry-run=client -o yaml | $K apply -f - >/dev/null

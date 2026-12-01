@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tiny OpenAI-compatible chat client for the demo (any app pointed at the gateway works the same way).
-  ./chat.py <user|none> <model> "<prompt>"
+  ./scripts/chat.py <user|none> <model> "<prompt>"
 Gets a Keycloak token for <user> (password = username), calls localhost:8081/v1/chat/completions, prints who answered."""
 import json, os, sys, time, urllib.request, urllib.parse, urllib.error
 

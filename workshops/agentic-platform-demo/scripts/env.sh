@@ -1,8 +1,8 @@
-# Source me:  . ./env.sh
+# Source me:  . ./scripts/env.sh
 # Shared settings for the agentic platform demo (agentregistry Enterprise + agentgateway Enterprise + kagent). Safe to source repeatedly.
 # Never echoes secrets.
 
-export DEMO_DIR="${DEMO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)}"
+export DEMO_DIR="${DEMO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)}"
 # Machine-specific settings (license path, model endpoints and keys) live in local.env, which is gitignored.
 # Copy local.env.example to local.env and fill it in.
 [ -f "$DEMO_DIR/local.env" ] && . "$DEMO_DIR/local.env"
@@ -127,7 +127,7 @@ if [ -z "${ENV_QUIET:-}" ]; then
   if curl -s -o /dev/null -m 3 "${OIDC_ISSUER}/.well-known/openid-configuration"; then
     as_user admin >/dev/null 2>&1 && echo "arctl -> $ARCTL_API_BASE_URL as admin. as_user <name> to switch. UI: $ARE_UI_URL"
   else
-    echo "Keycloak not reachable at $KC_URL yet; run ./up.sh"
+    echo "Keycloak not reachable at $KC_URL yet; run ./scripts/up.sh"
   fi
 fi
 

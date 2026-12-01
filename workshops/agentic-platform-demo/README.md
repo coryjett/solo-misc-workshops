@@ -112,13 +112,13 @@ Open-source tools beside the platform. Drafts, not rehearsed.
 Requirements: Docker with enough memory for a single-node cluster running the full stack, `kind`, `kubectl`, `helm`, `python3`, `npx` (for MCP Inspector), a Solo Enterprise license, and an OpenAI-compatible model endpoint for the LLM modules.
 
 ```bash
-cp local.env.example local.env        # fill in the license path and model endpoints (gitignored)
-./up.sh                               # builds everything, about 15 minutes
-./verify.sh && ./verify-gateway.sh    # both must end ALL-PASS
-./reset.sh                            # back to the demo's starting state
+cp local.env.example local.env                       # fill in the license path and model endpoints (gitignored)
+./scripts/up.sh                                      # builds everything, about 15 minutes
+./scripts/verify.sh && ./scripts/verify-gateway.sh   # both must end ALL-PASS
+./scripts/reset.sh                                   # back to the demo's starting state
 ```
 
-Before each demo, run module **S0** (pre-flight). Between back-to-back demos, run `./reset.sh` (about 40 seconds). `./down.sh` removes the cluster.
+Before each demo, run module **S0** (pre-flight). Between back-to-back demos, run `./scripts/reset.sh` (about 40 seconds). `./scripts/down.sh` removes the cluster.
 
 ## Rehearse a module
 
@@ -141,5 +141,7 @@ Copy [`modules/WALKTHROUGH-TEMPLATE.md`](modules/WALKTHROUGH-TEMPLATE.md), pick 
 | `catalog/`, `policies/` | Registry catalog and team access policies |
 | `tools/` | Stand-in MCP servers, REST API and A2A agents (one image) |
 | `deploy/` | Solo Enterprise for kagent install and the lab agent, wired to the gateway |
-| `00-*.sh` to `04-*.sh` | Build steps run by `up.sh` |
-| `env.sh` | Shared settings and helpers; reads `local.env` |
+| `scripts/` | `up.sh`, `down.sh`, `reset.sh`, the build steps `00-*.sh` to `04-*.sh`, checks (`verify*.sh`), `env.sh` (shared settings; reads `local.env`) and helpers (`chat.py`, `mcp.py`, `inspector.sh`, `logs.sh`, `who-sees-what.sh`) |
+| `config/` | Helm values for the registry and gateway, and the Keycloak realm |
+| `docs/` | Slides and the environment diagram |
+| `decks/` | Module deck and runbook |

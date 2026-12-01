@@ -65,7 +65,7 @@ kubectl --context kind-agentic-demo -n kagent delete agent my-assistant --ignore
 kubectl --context kind-agentic-demo -n kagent delete agenttemplate my-assistant --ignore-not-found
 ```
 - Deletes only the agent and template built in this module; platform-assistant and its chats stay.
-- Safe mid-demo. Do not use `./reset.sh` between modules: it clears every user's chats and recreates the agents.
+- Safe mid-demo. Do not use `./scripts/reset.sh` between modules: it clears every user's chats and recreates the agents.
 
 <!-- nav:start -->
 [All modules](README.md) · [Agents](README.md#agents) · Previous: [K6](K6-kagent-sandbox-and-egress.md) · Next: [K8](K8-kagent-tracing.md)

@@ -127,7 +127,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 ## Chaining rules
 
 1. Start with **S0** (pre-flight). After that, modules can run in any order: each one sets up what it needs.
-2. **A1, R3, R4, K6 and K7 change state** (allow a call, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
+2. **A1, R3, R4, K6 and K7 change state** (allow a call, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./scripts/reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
 3. Keep a demo to about 40 minutes of modules; leave the rest for questions.
 4. Show refusals in Terminal 2 (the live log), not in the UI.
 5. Do it in the CLI, then show the same fact in the UI (each module ends with a **Same thing in the UI** beat).
@@ -150,10 +150,10 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 
 | Symptom | Fix |
 |---|---|
-| 401 everywhere | Keycloak restarted: `./01-keycloak.sh`, retry |
+| 401 everywhere | Keycloak restarted: `./scripts/01-keycloak.sh`, retry |
 | Agent call hangs | `kubectl --context kind-agentic-demo -n demo-tools rollout restart deploy agent-a agent-b agent-c` |
-| Wrong tool counts | `./04-gateway-config.sh` |
-| Node NotReady after a Docker restart | `./down.sh && ./up.sh` (about 15 min), then S0 |
+| Wrong tool counts | `./scripts/04-gateway-config.sh` |
+| Node NotReady after a Docker restart | `./scripts/down.sh && ./scripts/up.sh` (about 15 min), then S0 |
 
 ## Gateway labs from the enterprise agentgateway workshop
 
@@ -209,4 +209,4 @@ Present from the shared deck, not a customer copy: `https://coryjett.github.io/s
 
 ## Lab setup
 
-Copy `local.env.example` to `local.env` (gitignored) and fill in the license path and model endpoints, then `./up.sh` (about 15 minutes). `./down.sh` removes the cluster.
+Copy `local.env.example` to `local.env` (gitignored) and fill in the license path and model endpoints, then `./scripts/up.sh` (about 15 minutes). `./scripts/down.sh` removes the cluster.

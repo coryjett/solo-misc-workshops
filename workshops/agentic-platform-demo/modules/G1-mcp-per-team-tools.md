@@ -27,7 +27,7 @@
 - **Run:**
 ```bash
 export MCP_URL=$GW_URL/mcp
-./mcp.py eng-dev list
+./scripts/mcp.py eng-dev list
 ```
 - **See:** tools from REST APIs alongside native MCP servers. The gateway generates schemas directly from OpenAPI specs.
 
@@ -36,7 +36,7 @@ export MCP_URL=$GW_URL/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py eng-dev call opsapi_get_site_hours '{"path":{"site_id":"site-112"}}'
+./scripts/mcp.py eng-dev call opsapi_get_site_hours '{"path":{"site_id":"site-112"}}'
 ```
 - **See:** the REST API responds to an MCP tool call. URL parameters go under `path`: the gateway built that schema from the spec.
 
@@ -45,14 +45,14 @@ export MCP_URL=$GW_URL/mcp
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./mcp.py none list   # 401
+./scripts/mcp.py none list   # 401
 ```
 - **See:** `401`. No identity, no tools.
 
 **4. Same thing in the UI**
 
 - **Go to:** Terminal 1 (lab folder).
-- **Run:** `./inspector.sh eng-dev http://localhost:8081/mcp`
+- **Run:** `./scripts/inspector.sh eng-dev http://localhost:8081/mcp`
 - **Go to:** MCP Inspector (http://127.0.0.1:6274).
 - **Click:** **Connect**
 - **Point:** **Tools** > `opsapi_get_site_hours`: the generated schema.

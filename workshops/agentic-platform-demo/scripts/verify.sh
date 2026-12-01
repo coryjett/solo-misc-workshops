@@ -2,8 +2,8 @@
 # End-to-end check: UI, browser-style OIDC login (PKCE, real Keycloak form post), arctl as admin,
 # approval workflow (non-admin submit -> pending -> admin approve), audit events. Cleans up after itself.
 set -uo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"
-ENV_QUIET=1 . "$DIR/env.sh"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_QUIET=1 . "$DIR/scripts/env.sh"
 FAILED=0; pass() { echo "PASS  $*"; }; fail() { echo "FAIL  $*"; FAILED=1; }
 TEST=verify-approval-probe
 

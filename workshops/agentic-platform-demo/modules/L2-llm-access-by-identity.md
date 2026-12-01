@@ -23,7 +23,7 @@
 - **Go to:** Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./chat.py eng-dev gpt-4.1-mini 'hi'
+./scripts/chat.py eng-dev gpt-4.1-mini 'hi'
 ```
 - **See:** `model_authorization_denied`. eng-dev may not use it.
 
@@ -32,7 +32,7 @@
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./chat.py admin gpt-4.1-mini 'In one sentence, what is the Model Context Protocol (MCP)?'
+./scripts/chat.py admin gpt-4.1-mini 'In one sentence, what is the Model Context Protocol (MCP)?'
 ```
 - **See:** an answer. The admin's group allows it.
 
