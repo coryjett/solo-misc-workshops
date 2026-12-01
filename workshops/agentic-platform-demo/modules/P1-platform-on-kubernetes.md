@@ -20,38 +20,49 @@
 
 **1. List the platform pods**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system get pods
 ```
-- Controller, the `mcp-gateway` proxy, UI, ext-auth, rate limiter.
+- **See:** controller, the `mcp-gateway` proxy, UI, ext-auth, rate limiter.
 
 **2. List Gateways and routes**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo get gateway,httproute -A
 ```
-- Standard Gateway API objects, one route per path.
+- **See:** standard Gateway API objects, one route per path.
 
 **3. List backends and policies**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 kubectl --context kind-agentic-demo -n agentgateway-system get \
   enterpriseagentgatewaybackends,enterpriseagentgatewaypolicies
 ```
-- The gateway's own resources: what it routes to, and the rules.
+- **See:** the gateway's own resources: what it routes to, and the rules.
 
 **4. Same thing in the UI**
 
 - **Go to:** Solo UI (http://localhost:8082).
-- Solo UI http://localhost:8082 **Gateways**: `mcp-gateway`, its routes and destinations.
-- **Routes**: every path you just listed with kubectl.
-- **Policies**: the same objects, all Active.
-- Say: same objects, two views. CLI for automation, UI for operators.
+- **Point:** **Gateways**: `mcp-gateway`, its routes and destinations.
+- **Point:** **Routes**: every path you just listed with kubectl.
+- **See:** **Policies**: the same objects, all Active. Same objects, two views.
+- Say: CLI for automation, UI for operators.
 
-Editor:
-- `gateway/00-gateway.yaml`: the Gateway.
-- `gateway/50-frontdoor-mcp.yaml`: a backend, its route and policies.
+**5. The Gateway**
+
+- **Go to:** your editor: `gateway/00-gateway.yaml`.
+- **See:** the Gateway.
+
+**6. A backend and its policies**
+
+- **Go to:** your editor: `gateway/50-frontdoor-mcp.yaml`.
+- **See:** a backend, its route and policies.
 
 ## Say
 

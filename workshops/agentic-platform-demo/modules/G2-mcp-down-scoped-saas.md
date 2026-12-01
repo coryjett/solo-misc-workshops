@@ -20,72 +20,94 @@
 
 **1. List admin's tools**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 export MCP_URL=$GW_URL/frontdoor/mcp
 ./mcp.py admin list
 ```
-- Admin sees full set of sixteen tools.
-- No restrictions apply to this identity.
+- **See:** the full set of sixteen tools. No restrictions apply to this identity.
 
 **2. List eng-dev's tools**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev list
 ```
-- Engineer sees thirteen tools with read mail access.
-- Send mail and merge actions are hidden.
+- **See:** thirteen tools, with read mail access. Send mail and merge actions are hidden.
 
 **3. List sales-dev's tools**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py sales-dev list
 ```
-- Sales sees nine tools without any mail access.
-- Code repositories remain strictly read only.
+- **See:** nine tools, without any mail access. Code repositories remain strictly read only.
 
 **4. List the auditor's tools**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py auditor list
 ```
-- 5 tools: code read-only, no mail server at all.
+- **See:** 5 tools. Code read-only, no mail server at all.
 
 **5. Try send_mail as sales-dev**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py sales-dev call workiq_send_mail \
   '{"to":"x@example.com","subject":"s","body":"b"}'   # refused
 ```
-- HTTP 400 `unknown resource`: for sales-dev the tool does not exist.
+- **See:** HTTP 400 `unknown resource`. For sales-dev the tool does not exist.
 
 **6. Try a merge as eng-dev**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call github_merge_pull_request \
   '{"repo":"data-pipeline","number":1}'   # refused
 ```
-- Same refusal: eng-dev can open PRs, not merge them.
+- **See:** the same refusal. eng-dev can open PRs, not merge them.
 
 **7. Create an issue as eng-dev**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call github_create_issue \
   '{"repo":"data-pipeline","title":"Flaky test"}'
 ```
-- `CREATED`: writes the policy allows go through.
+- **See:** `CREATED`. Writes the policy allows go through.
 
 **8. Same thing in the UI**
 
-- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
-- MCP Inspector: `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
-- **Tools** > List: 9 tools, no mail.
-- Ctrl-C, then `./inspector.sh eng-dev http://localhost:8081/frontdoor/mcp`: 13 tools.
-- Solo UI **Policies**: `frontdoor-mcp-tool-authz`.
-- Solo UI **Tracing** (5m): the `tools/call` rows for create_issue.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **Click:** **Tools** > List
+- **See:** 9 tools, no mail.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** Ctrl-C, then `./inspector.sh eng-dev http://localhost:8081/frontdoor/mcp`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **Click:** **Tools** > List
+- **See:** 13 tools.
+- **Go to:** Solo UI (http://localhost:8082).
+- **Point:** **Policies**: `frontdoor-mcp-tool-authz`.
+- **Point:** **Tracing** (5m).
+- **See:** the `tools/call` rows for create_issue. Step 7's call, logged by the gateway.
 
-Editor:
-- `gateway/50-frontdoor-mcp.yaml`: four CEL lines on group, server and tool name.
+**9. The policy file**
+
+- **Go to:** your editor: `gateway/50-frontdoor-mcp.yaml`.
+- **See:** four CEL lines on group, server and tool name.
 
 ## Say
 

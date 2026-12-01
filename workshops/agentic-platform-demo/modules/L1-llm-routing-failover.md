@@ -18,22 +18,26 @@
 
 ## Steps
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+**1. Ask the auto model**
 
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./chat.py eng-dev auto 'In one sentence, what is an API gateway?'
 ```
-- "auto" answers from the self-hosted model, in about 5 seconds.
-- The first line names the model that answered.
+- **See:** "auto" answers from the self-hosted model, in about 5 seconds. The first line names the model that answered.
 
-**Then in the UI**
+**2. Then in the UI**
 
 - **Go to:** Solo UI (http://localhost:8082).
-- Solo UI **Dashboard**: token usage by model.
-- Solo UI **Tracing** (5m): the `POST /v1/chat/completions` row and the model that answered.
+- **Point:** **Dashboard**: token usage by model.
+- **Point:** **Tracing** (5m).
+- **See:** the `POST /v1/chat/completions` row and the model that answered.
 
-Editor:
-- `gateway/40-models.yaml`: `auto` = self-hosted first, cloud second.
+**3. The routing config**
+
+- **Go to:** your editor: `gateway/40-models.yaml`.
+- **See:** `auto` = self-hosted first, cloud second.
 - Health eviction on 5xx and 429.
 
 ## Say

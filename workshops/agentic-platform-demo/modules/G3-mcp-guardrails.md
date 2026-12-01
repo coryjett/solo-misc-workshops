@@ -20,32 +20,38 @@
 
 **1. Look up a customer**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 export MCP_URL=$GW_URL/mcp
 ./mcp.py eng-dev call records_lookup_customer '{"customer_id":"C-1001"}'
 ```
-- Sensitive fields like DOB and phone are redacted.
-- Masking occurs before data reaches the client.
+- **See:** sensitive fields like DOB and phone are redacted. Masking occurs before data reaches the client.
 
 **2. Try a delete**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call records_delete_customer_record '{"customer_id":"C-1001"}'
 ```
-- Delete operation returns policy violation error.
-- Destructive tools remain unavailable for this user.
+- **See:** a policy violation error. Destructive tools remain unavailable for this user.
 
 **3. Same thing in the UI**
 
-- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
-- MCP Inspector: `./inspector.sh eng-dev http://localhost:8081/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
-- Run `records_lookup_customer` with `customer_id` `C-1001` (or `C-1002`).
-- Point at the masked fields.
-- Solo UI **Policies**: `mcp-guardrails`.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./inspector.sh eng-dev http://localhost:8081/mcp`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **Type:** `customer_id` `C-1001` (or `C-1002`), then run `records_lookup_customer`.
+- **Point:** the masked fields.
+- **Go to:** Solo UI (http://localhost:8082).
+- **See:** `mcp-guardrails` under **Policies**. The policy behind steps 1 and 2.
 
-Editor:
-- `gateway/22-guardrails.yaml`.
+**4. The policy file**
+
+- **Go to:** your editor: `gateway/22-guardrails.yaml`.
+- **See:** the delete block and the DOB and phone masking from steps 1 and 2.
 
 ## Say
 

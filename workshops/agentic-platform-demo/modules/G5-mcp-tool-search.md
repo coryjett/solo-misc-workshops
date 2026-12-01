@@ -23,74 +23,89 @@
 
 **1. List tools in search mode**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 export MCP_URL=$GW_URL/search/mcp
 ./mcp.py eng-dev list
 ```
-- Two tools only: `get_tool` and `invoke_tool`.
+- **See:** two tools only: `get_tool` and `invoke_tool`.
 
 **2. Same user on /mcp**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 MCP_URL=$GW_URL/mcp ./mcp.py eng-dev list
 ```
-- Standard endpoint lists all six available tools.
-- Search mode hides unused tool definitions.
+- **See:** all six available tools on the standard endpoint. Search mode hides unused tool definitions.
 
 **3. Look up one tool**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call get_tool '{"name":"records_lookup_customer"}'
 ```
-- Gateway returns detailed schema for one tool.
-- Agents can discover capabilities on demand.
+- **See:** the detailed schema for one tool. Agents can discover capabilities on demand.
 
 **4. Search with a partial name**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py sales-dev call get_tool '{"name":"customer"}'
 ```
-- Miss response lists only permitted tools.
-- Agent recovers without guessing invalid names.
+- **See:** the miss response lists only permitted tools. The agent recovers without guessing invalid names.
 
 **5. Call a tool through invoke_tool**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call invoke_tool \
   '{"name":"records_lookup_customer","arguments":{"customer_id":"C-1001"}}'
 ```
-- Tool invocation returns redacted personal data.
-- Policy filters output before delivery.
+- **See:** redacted personal data. Policy filters output before delivery.
 
 **6. Try a delete through invoke_tool**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py eng-dev call invoke_tool \
   '{"name":"records_delete_customer_record","arguments":{"customer_id":"C-1001"}}'   # blocked
 ```
-- Delete attempt is blocked by policy rules.
-- Unauthorized actions are strictly prevented.
+- **See:** the delete attempt is blocked by policy rules. Unauthorized actions are strictly prevented.
 
 **7. Invoke a records tool as sales-dev**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./mcp.py sales-dev call invoke_tool \
   '{"name":"records_lookup_customer","arguments":{"customer_id":"C-1001"}}'   # refused
 ```
-- HTTP 400 `unknown resource`: not sales-dev's tool.
+- **See:** HTTP 400 `unknown resource`. Not sales-dev's tool.
 
 **8. Same thing in the UI**
 
-- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
-- MCP Inspector: `./inspector.sh eng-dev http://localhost:8081/search/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
-- **Tools** > List: two tools.
-- Run `get_tool` with `name` `records_lookup_customer`.
-- Solo UI **Tracing** (5m): `get_tool` and `invoke_tool` rows.
-- Solo UI **Policies**: `tool-search-authz`, `tool-search-guardrails`.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./inspector.sh eng-dev http://localhost:8081/search/mcp`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **Click:** **Tools** > List
+- **See:** two tools.
+- **Type:** `name` `records_lookup_customer`, then run `get_tool`.
+- **Go to:** Solo UI (http://localhost:8082).
+- **Point:** **Policies**: `tool-search-authz`, `tool-search-guardrails`.
+- **Point:** **Tracing** (5m).
+- **See:** `get_tool` and `invoke_tool` rows. The calls from the steps above.
 
-Editor:
-- `gateway/44-tool-search.yaml`: `toolMode: Search` on the backend.
+**9. The config**
+
+- **Go to:** your editor: `gateway/44-tool-search.yaml`.
+- **See:** `toolMode: Search` on the backend.
 - Same team rules as G1, same guardrails as G3, same on-behalf-of as G4.
 
 ## Say

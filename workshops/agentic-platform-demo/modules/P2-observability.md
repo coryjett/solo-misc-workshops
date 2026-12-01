@@ -18,25 +18,45 @@
 
 ## Steps
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+**1. Send fresh traffic**
 
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./modules/traffic.sh
 ```
-- Fresh MCP, A2A and LLM traffic. Skip it if you just ran other modules.
+- **See:** fresh MCP, A2A and LLM traffic.
+- Skip it if you just ran other modules.
 
-- **Go to:** Terminal 2 (the live log from S0): one line per hop: `protocol=a2a|mcp|llm`, method, outcome, user, groups, trace id.
+**2. The live log**
 
-- **Go to:** Solo UI (http://localhost:8082):
-1. **Routes:** every agent and tool server is a governed route, with p95 latency.
-2. **Tracing** > time range **5m**:
-   - MCP rows: `initialize`, `tools/list`, `tools/call`.
-   - LLM: `POST /v1/chat/completions`.
-   - A2A: `POST /a2a/agent-a/*`.
-   - Open one row: payload and trace id.
-3. **Dashboard:** tool requests, token usage by model, totals.
+- **Go to:** Terminal 2 (live log).
+- **See:** one line per hop: `protocol=a2a|mcp|llm`, method, outcome, user, groups, trace id.
+- This is the live log from S0.
 
-- Look for: rows for the traffic you just generated.
+**3. Routes**
+
+- **Go to:** Solo UI (http://localhost:8082).
+- **Click:** **Routes**
+- **See:** every agent and tool server is a governed route, with p95 latency.
+
+**4. Tracing**
+
+- **Go to:** stay in the Solo UI (http://localhost:8082).
+- **Click:** **Tracing**
+- **Pick:** time range: `5m`
+- **See:** rows for the traffic you just generated.
+- MCP rows: `initialize`, `tools/list`, `tools/call`.
+- LLM: `POST /v1/chat/completions`.
+- A2A: `POST /a2a/agent-a/*`.
+- **Click:** one row.
+- **See:** its payload and trace id.
+
+**5. Dashboard**
+
+- **Go to:** stay in the Solo UI (http://localhost:8082).
+- **Click:** **Dashboard**
+- **See:** tool requests, token usage by model, totals.
 
 ## Say
 

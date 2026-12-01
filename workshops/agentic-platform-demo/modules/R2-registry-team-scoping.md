@@ -18,11 +18,17 @@
 
 ## Steps
 
-- **Go to:** registry UI (http://localhost:12121/are/) as `eng-dev`.
-- **Catalog** shows engineering and shared items only, no sales items.
-- **Go to (optional):** terminal: `./who-sees-what.sh`
+**1. eng-dev's catalog**
 
-- Look for: no sales agents in eng-dev's catalog.
+- **Go to:** registry UI (http://localhost:12121/are/) as `eng-dev`.
+- **Click:** **Catalog**
+- **See:** engineering and shared items only, no sales items. No sales agents in eng-dev's catalog.
+
+**2. Every persona at once (optional)**
+
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./who-sees-what.sh`
+- **See:** for each persona (admin, auditor, eng-dev, sales-dev), the agents, MCP servers, models, skills and prompts it can see.
 
 ## Say
 

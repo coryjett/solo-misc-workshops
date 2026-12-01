@@ -23,31 +23,37 @@
 
 **1. Spend eng-dev's budget**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 for i in 1 2 3 4; do llm_call eng-dev budget budget "What does an API gateway do?"; done
 ```
-- `x-ratelimit-remaining` drains with each call, then `429 Too Many Requests`.
+- **See:** `x-ratelimit-remaining` drains with each call, then `429 Too Many Requests`.
 - `llm_call` is a plain chat completion to `/budget/v1/chat/completions` (see `env.sh`).
 - A new minute mid-loop sends remaining back to 100: that is the window resetting.
 - The limiter counts its own estimate of input tokens, not the model's reported usage.
 
 **2. Same question as sales-dev**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 llm_call sales-dev budget budget "What does an API gateway do?"
 ```
-- `200 OK` with a full budget: every user has their own counter.
+- **See:** `200 OK` with a full budget. Every user has their own counter.
 
 **3. Same thing in the UI**
 
 - **Go to:** Solo UI (http://localhost:8082).
-- Solo UI **Tracing** (5m): `POST /budget/...` rows, 200s then 429s.
-- Solo UI **Dashboard**: token usage by model.
-- Solo UI **Policies**: `llm-budget-per-user`.
+- **Point:** **Dashboard**: token usage by model.
+- **Point:** **Policies**: `llm-budget-per-user`.
+- **Point:** **Tracing** (5m).
+- **See:** `POST /budget/...` rows, 200s then 429s. Steps 1 and 2, as the gateway saw them.
 
-Editor:
-- `gateway/43-token-budget.yaml`: 100 input tokens per minute, keyed on `jwt.sub`.
+**4. The budget config**
+
+- **Go to:** your editor: `gateway/43-token-budget.yaml`.
+- **See:** 100 input tokens per minute, keyed on `jwt.sub`.
 - Attached to the `/budget` route only; same prompt guards as L3.
 
 ## Say

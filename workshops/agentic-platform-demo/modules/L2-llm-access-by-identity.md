@@ -20,27 +20,33 @@
 
 **1. Ask for the premium model as eng-dev**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./chat.py eng-dev gpt-4.1-mini 'hi'
 ```
-- `model_authorization_denied`: eng-dev may not use it.
+- **See:** `model_authorization_denied`. eng-dev may not use it.
 
 **2. Same model as admin**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./chat.py admin gpt-4.1-mini 'In one sentence, what is the Model Context Protocol (MCP)?'
 ```
-- An answer: the admin's group allows it.
+- **See:** an answer. The admin's group allows it.
 
 **3. Same thing in the UI**
 
-- **Go to:** Solo UI (http://localhost:8082), then Terminal 2 (the live log).
-- Solo UI **Dashboard**: admin's gpt-4.1-mini call shows; the refused one does not.
-- Show the 403 in Terminal 2.
+- **Go to:** Solo UI (http://localhost:8082).
+- **See:** **Dashboard** shows admin's gpt-4.1-mini call; the refused one does not.
+- **Go to:** Terminal 2 (live log).
+- **See:** the 403 from step 1.
 
-Editor:
-- `gateway/41-llm-identity.yaml`.
+**4. The identity config**
+
+- **Go to:** your editor: `gateway/41-llm-identity.yaml`.
+- **See:** every request through the gateway (MCP and LLM) must carry a valid IdP token.
 
 ## Say
 

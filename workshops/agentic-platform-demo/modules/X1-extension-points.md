@@ -18,9 +18,11 @@
 
 ## Steps
 
-Three hooks, from lightest to heaviest:
-1. **Callout router** (virtual model): the gateway calls your HTTP service to choose the model, with a fallback model and a response cache.
-2. **Conditional virtual model:** CEL on the request picks the target:
+**1. Three hooks, from lightest to heaviest**
+
+- **Go to:** this card (talk track plus config).
+- **Point:** **Callout router** (virtual model): the gateway calls your HTTP service to choose the model, with a fallback model and a response cache.
+- **Point:** **Conditional virtual model:** CEL on the request picks the target:
 ```yaml
 virtualModel:
   conditional:
@@ -29,13 +31,14 @@ virtualModel:
         modelRef: {name: cloud-model}
       - modelRef: {name: local-model}                        # default: last target, no when
 ```
-3. **ext_proc / ext_authz:** your gRPC or HTTP service sees the request and can set headers, rewrite, allow or deny; results can be cached with a TTL.
+- **Point:** **ext_proc / ext_authz:** your gRPC or HTTP service sees the request and can set headers, rewrite, allow or deny; results can be cached with a TTL.
+- **See:** three hooks, lightest to heaviest. The gateway calls your service instead of you forking the gateway.
 
-**Then in the UI**
+**2. Then in the UI**
 
 - **Go to:** Solo UI (http://localhost:8082).
-- Solo UI **Composable MCP**: the no-code path for APIs.
-- The callout and ext_proc hooks are config only: show the YAML.
+- **Point:** **Composable MCP**: the no-code path for APIs.
+- **See:** no UI for the callout and ext_proc hooks. They are config only: show the YAML.
 
 ## Say
 

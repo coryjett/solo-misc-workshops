@@ -20,14 +20,25 @@
 
 ## Steps
 
-- **Go to:** registry UI (http://localhost:12121/are/) as `eng-dev`.
-- **Catalog** > **Administrative Requests**: `release-readiness-checker 2.0.0` pending, Withdraw only.
-- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
-- **Administrative Requests** > open it: the diff of what changes.
-- **Approve**.
-- Open 2.0.0 > **Agent Composition**: the new `data-masking-mcp` dependency.
+**1. The pending request as eng-dev**
 
-- Look for: 1.0.0 stays live until the approval.
+- **Go to:** registry UI (http://localhost:12121/are/) as `eng-dev`.
+- **Click:** **Catalog** > **Administrative Requests**
+- **See:** `release-readiness-checker 2.0.0` pending, Withdraw only.
+
+**2. Review it as admin**
+
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **Administrative Requests**, then open the request.
+- **See:** the diff of what changes.
+- 1.0.0 stays live until the approval.
+
+**3. Approve it**
+
+- **Go to:** stay in the registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **Approve**
+- **Click:** 2.0.0 > **Agent Composition**
+- **See:** the new `data-masking-mcp` dependency.
 
 ## Say
 

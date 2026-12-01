@@ -18,12 +18,24 @@
 
 ## Steps
 
-- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
-1. **Catalog**: search `team:engineering`, then `data:restricted`.
-2. Open **incident-triage** > **Agent Composition**: prompt, skill pinned to a commit, MCP servers.
-3. Open **data-masking-mcp** > **Used by Agents**: the blast radius.
+**1. Search the catalog**
 
-- Look for: engineering and restricted-data items, the dependency view.
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **Catalog**
+- **Type:** `team:engineering` in the search, then `data:restricted`.
+- **See:** engineering and restricted-data items.
+
+**2. What an agent is made of**
+
+- **Go to:** stay in the registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **incident-triage** > **Agent Composition**
+- **See:** prompt, skill pinned to a commit, MCP servers.
+
+**3. Who depends on a tool server**
+
+- **Go to:** stay in the registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **data-masking-mcp** > **Used by Agents**
+- **See:** the dependency view: the blast radius.
 
 ## Say
 

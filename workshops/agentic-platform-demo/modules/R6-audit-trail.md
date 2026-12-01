@@ -23,21 +23,31 @@
 
 **1. Send fresh traffic**
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 ./modules/traffic.sh
 ```
-- Tool calls, including a customer lookup, for the trail.
+- **See:** tool calls, including a customer lookup, for the trail.
 
 **2. Show the latest registry events**
 
+- **Go to:** stay in Terminal 1 (lab folder).
+- **Run:**
 ```bash
 are_audit 15
 ```
-- Rows for submit and approve, with who did it.
+- **See:** rows for submit and approve, with who did it.
 - Publish rows too if R4 ran.
 
-Solo UI: **Tracing** > 15m > search `lookup_customer` > open a `tools/call` row: end user, tool, route.
+**3. Find the lookup in the trace**
+
+- **Go to:** Solo UI (http://localhost:8082).
+- **Click:** **Tracing**
+- **Pick:** time range: `15m`
+- **Type:** `lookup_customer` in the search.
+- **Click:** a `tools/call` row.
+- **See:** end user, tool, route.
 
 ## Say
 

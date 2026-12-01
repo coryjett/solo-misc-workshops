@@ -18,22 +18,26 @@
 
 ## Steps
 
-- **Go to:** terminal (lab folder, `. ./env.sh` loaded).
+**1. Ask the tool who is calling**
 
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
 ```bash
 export MCP_URL=$GW_URL/frontdoor/mcp
 ./mcp.py sales-dev call workiq_whoami '{}'
 ```
+- **See:** the caller is sales-dev, `token issued by enterprise-agentgateway...:7777`. The token comes from the gateway's token service, not the IdP.
 
-- The caller is sales-dev.
-- `token issued by enterprise-agentgateway...:7777`: the gateway's token service, not the IdP.
+**2. Then in the UI**
 
-**Then in the UI**
-
-- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274, then Solo UI (http://localhost:8082).
-- MCP Inspector: `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`. Then open http://127.0.0.1:6274 and click **Connect**.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./inspector.sh sales-dev http://localhost:8081/frontdoor/mcp`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
 - Run `workiq_whoami` (no arguments).
-- Solo UI **Policies**: `frontdoor-mcp-obo`.
+- **See:** the same answer as step 1: caller sales-dev, token issued by the gateway's token service.
+- **Go to:** Solo UI (http://localhost:8082).
+- **See:** `frontdoor-mcp-obo` under **Policies**. The on-behalf-of policy.
 
 ## Say
 

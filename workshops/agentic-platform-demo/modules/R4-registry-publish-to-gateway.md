@@ -20,19 +20,44 @@
 
 ## Steps
 
-- **Go to:** terminal: `pbcopy < catalog/gateway/access-rule.txt`
-- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
-- **Catalog** > **customer-records-mcp** > **Deploy**.
-- Runtime `mcp-gateway`, Deployment Name `customer-records-mcp`, Path Suffix `/records`.
-- **+ Add Policy**: MCP Authorization, Allow, Match Expressions: paste.
-- **Deploy MCP Server**.
-- **Go to:** Solo UI (http://localhost:8082): **Routes** (new `/registry/records` route), **Policies** (`registry-backends-platform` now Active).
-- **Go to:** terminal to start MCP Inspector, then the browser at http://127.0.0.1:6274.
-- `./inspector.sh eng-dev http://localhost:8081/registry/records`. Then open http://127.0.0.1:6274 and click **Connect**.
-- 3 tools. Run `lookup_customer` with `customer_id` `C-1001`: DOB and phone masked.
-- Ctrl-C, then `./inspector.sh sales-dev http://localhost:8081/registry/records`: 0 tools.
+**1. Copy the access rule**
 
-- Look for: a new route and backend; eng-dev gets 3 tools, sales-dev 0.
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `pbcopy < catalog/gateway/access-rule.txt`
+- **See:** no output. The access rule is now on the clipboard for step 2.
+
+**2. Deploy from the registry**
+
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
+- **Click:** **Catalog** > **customer-records-mcp** > **Deploy**
+- **Pick:** Runtime: `mcp-gateway`
+- **Type:** Deployment Name `customer-records-mcp`
+- **Type:** Path Suffix `/records`
+- **Click:** **+ Add Policy**
+- **Pick:** MCP Authorization, Allow
+- **Type:** Match Expressions: paste.
+- **Click:** **Deploy MCP Server**
+- **Go to:** Solo UI (http://localhost:8082).
+- **Point:** **Routes**: the new `/registry/records` route.
+- **See:** **Policies**: `registry-backends-platform` now Active. A new route and backend.
+
+**3. eng-dev's tools**
+
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** `./inspector.sh eng-dev http://localhost:8081/registry/records`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **See:** 3 tools.
+- **Type:** `customer_id` `C-1001`, then run `lookup_customer`.
+- **See:** DOB and phone masked.
+
+**4. sales-dev's tools**
+
+- **Go to:** Terminal 1 (lab folder).
+- **Run:** Ctrl-C, then `./inspector.sh sales-dev http://localhost:8081/registry/records`
+- **Go to:** MCP Inspector (http://127.0.0.1:6274).
+- **Click:** **Connect**
+- **See:** 0 tools. eng-dev gets 3 tools, sales-dev 0.
 
 ## Say
 
