@@ -82,6 +82,7 @@ article h2{ font:500 30px/1.2 'Figtree', Arial, sans-serif; color:var(--fg-1); m
 <!-- /build:runbook -->
 
 <script>
+marked.use({ renderer: { html: () => '' } });
 const ids = Object.keys(CARDS);
 function parseChain() {
   const h = decodeURIComponent(location.hash.slice(1)).toUpperCase();
@@ -113,9 +114,12 @@ function select(n) {
   document.getElementById('title').textContent = c.title;
   document.getElementById('card').href = cardHref(c.file);
   const body = document.getElementById('body');
+  // Cards are our own markdown, but render defensively: raw HTML is dropped, and links keep only http(s) or relative targets.
   body.innerHTML = marked.parse(c.md);
+  body.querySelectorAll('a').forEach(a => { const u = (a.getAttribute('href') || '').replace(/[\s\x00-\x1f]/g, '');
+    if (/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^https?:/i.test(u)) a.removeAttribute('href'); else if (/^https?:/i.test(u)) { a.target = '_blank'; a.rel = 'noopener'; } });
   // Card links point at sibling .md files; send them to the published cards.
-  body.querySelectorAll('a[href$=".md"], a[href*=".md#"]').forEach(a => { const h = a.getAttribute('href'); if (!/^[a-z]+:/.test(h)) { a.href = cardHref(h); a.target = '_blank'; } });
+  body.querySelectorAll('a[href$=".md"], a[href*=".md#"]').forEach(a => { const h = a.getAttribute('href'); if (h && !/^[a-z][a-z0-9+.-]*:/i.test(h)) { a.href = cardHref(h); a.target = '_blank'; a.rel = 'noopener'; } });
   body.querySelectorAll('pre').forEach(pre => { const b = document.createElement('button'); b.textContent = 'Copy';
     b.onclick = () => { const t = pre.querySelector('code').innerText; const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); };
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => sel(pre)); else sel(pre); };
