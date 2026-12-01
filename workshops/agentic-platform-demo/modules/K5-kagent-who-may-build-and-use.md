@@ -31,9 +31,8 @@ grep -n -A3 'principals' deploy/kagent-lab.yaml
 
 **2. auditor (are-readers), optional**
 
-Skip it to keep fewer windows: step 3 alone shows build vs use.
-
 - **Go to:** kagent UI (http://localhost:8084) as `auditor`, private window: left menu **Agents**, **platform-assistant**.
+- Skip it to keep fewer windows: step 3 alone shows build vs use.
 - **Click:** **New chat**
 - **See:** "Could not start this conversation · Not authorized".
 

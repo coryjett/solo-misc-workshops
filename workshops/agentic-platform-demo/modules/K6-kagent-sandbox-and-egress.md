@@ -27,6 +27,7 @@
 
 **2. Try the internet**
 
+- **Go to:** stay in the kagent UI as `admin`, on **platform-assistant**.
 - **Click:** **New chat**
 - **Type:** `Check connectivity from your sandbox with bash: for h in example.com www.google.com; do wget -q --spider https://$h && echo "$h reachable" || echo "$h unreachable"; done`
 - **See:** `example.com unreachable`, `www.google.com unreachable`. No egress by default.
@@ -43,7 +44,8 @@
 
 - **Go to:** left menu **Agents**, **platform-assistant**, **Edit agent** (direct: http://localhost:8084/agents/kagent/platform-assistant/edit).
 - **Pick:** **Egress policies**: `allow-example-com`
-- **Click:** **Save agent**, then wait for the agent to show **Ready**.
+- **Click:** **Save agent**
+- **See:** the agent back to **Ready** in a few seconds.
 
 **5. Try again**
 

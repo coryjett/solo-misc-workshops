@@ -23,6 +23,7 @@
 
 - **Go to:** kagent UI (http://localhost:8084) as `admin`: left menu **Agents**.
 - **Point:** the Overview diagram. A template plus a harness make an agent; each chat is a sandboxed session.
+- **See:** **platform-assistant** in the list, **Ready**.
 
 **2. Create the template**
 

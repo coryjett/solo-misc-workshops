@@ -32,6 +32,7 @@ curl -s \
 
 **2. Try agent-b's card as a user**
 
+- **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
@@ -41,6 +42,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 **3. Send a task to agent-a**
 
+- **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
 a2a_send sales-dev agent-a "Check the status of order 4512"
@@ -74,6 +76,7 @@ agent-a was called by: are-cli (sales-dev)
 
 **4. Let agent-b call agent-c**
 
+- **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
 kubectl --context kind-agentic-demo apply -f modules/files/a1-allow-b-to-c.yaml

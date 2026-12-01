@@ -31,6 +31,7 @@
 - **Point:** the Overview diagram. A template (what it does) plus a harness (where it runs) make an agent; each chat runs as a sandboxed session.
 - **Click:** **platform-assistant**
 - **Point:** right panel, **Model** `kagent/via-gateway`, **Tools** `kagent/governed-tools: records_...`, `inventory_...`, `opsapi_...`, `records_delete_customer_record`.
+- **See:** the model and every tool point at the gateway, not at the systems directly.
 
 **3. Show where those point**
 

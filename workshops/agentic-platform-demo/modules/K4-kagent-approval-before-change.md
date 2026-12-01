@@ -36,6 +36,7 @@ grep -n -B3 'requireApproval' deploy/kagent-lab.yaml
 
 **3. Reject with a reason**
 
+- **Go to:** stay in the step 2 chat, at the yellow approval box.
 - **Click:** **Reject**
 - **Type:** `Not without a change ticket`
 - **Click:** **Send rejection**
