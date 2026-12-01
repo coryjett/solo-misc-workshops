@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md). kagent UI at http://localhost:8084.
 
+**Where:** kagent UI, http://localhost:8084, as `eng-dev`. Left menu **Agents**.
+
 ## Steps
 
 **1. Sign in as eng-dev**

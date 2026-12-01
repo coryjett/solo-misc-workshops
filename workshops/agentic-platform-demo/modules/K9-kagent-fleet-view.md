@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md), a few chats from earlier modules. Signed in as `admin`.
 
+**Where:** kagent UI, http://localhost:8084, as `admin`. Left menu **Dashboard**, then **Substrate**.
+
 ## Steps
 
 **1. Dashboard**

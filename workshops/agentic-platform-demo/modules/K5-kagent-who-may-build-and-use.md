@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md).
 
+**Where:** Step 1 is the terminal. Then kagent UI, http://localhost:8084: `auditor` in a private window (step 2, optional), `eng-dev` (step 3). Left menu **Agents**.
+
 ## Steps
 
 **1. Show the policies**

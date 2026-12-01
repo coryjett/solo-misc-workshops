@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). Sign in as `admin` / `admin`.
 
+**Where:** kagent UI, http://localhost:8084, as `admin`. Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new). Egress policies: left menu **Policies**.
+
 ## Steps
 
 **1. Which sandbox is this?**

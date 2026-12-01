@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md). Sign in to http://localhost:8084 as `admin` / `admin`.
 
+**Where:** kagent UI, http://localhost:8084, as `admin`. Left menu **Agents**, then **Create**.
+
 ## Steps
 
 **1. The model**

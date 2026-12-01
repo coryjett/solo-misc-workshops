@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). Signed in as `eng-dev`.
 
+**Where:** kagent UI, http://localhost:8084, as `eng-dev`. Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new).
+
 ## Steps
 
 **1. Look up a customer**

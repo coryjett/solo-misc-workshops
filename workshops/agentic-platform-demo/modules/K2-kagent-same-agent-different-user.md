@@ -16,6 +16,8 @@
 
 **Needs:** [S0](S0-preflight.md), [K1](K1-kagent-agents-on-the-platform.md). A private browser window per user, or one window plus the terminal (step 2, terminal option).
 
+**Where:** kagent UI, http://localhost:8084: `eng-dev`, and `sales-dev` in a private window (or the terminal option). Chats: **Agents** (left menu), **platform-assistant**, then **New chat** in its panel (direct: http://localhost:8084/agents/kagent/platform-assistant/new).
+
 ## Steps
 
 **1. eng-dev looks up a customer**
