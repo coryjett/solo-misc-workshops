@@ -414,6 +414,9 @@ def main():
         else:
             lines_t.append("About {0} minutes. Start with S0, then run in order.".format(min_display))
         lines_t.append("")
+        deck_chain = '-'.join(m for m in ids if m in table_map and m != 'S0')
+        lines_t.append("**Present it:** [deck for this chain](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#{0}), intro slides then one slide per module. Walk it as you demo.".format(deck_chain))
+        lines_t.append("")
         lines_t.append("| Step | Module | Min |")
         lines_t.append("|---|---|---|")
         for step_num, mid in enumerate(ids, 1):

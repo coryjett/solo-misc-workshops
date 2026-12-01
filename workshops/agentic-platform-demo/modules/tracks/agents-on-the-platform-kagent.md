@@ -5,6 +5,8 @@
 
 About 38 minutes. Start with S0, then run in order.
 
+**Present it:** [deck for this chain](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html#K1-K7-K2-K3-K4-K5-K6-K8-K9), intro slides then one slide per module. Walk it as you demo.
+
 | Step | Module | Min |
 |---|---|---|
 | 1 | [S0 · Pre-flight (do before every demo)](../S0-preflight.md) | - |
