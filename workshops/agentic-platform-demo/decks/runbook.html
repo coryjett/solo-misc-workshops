@@ -52,11 +52,15 @@ article h2{ font:500 30px/1.2 'Figtree', Arial, sans-serif; color:var(--fg-1); m
 #body table{ border-collapse:collapse; display:block; overflow-x:auto; font-size:15px; }
 #body th, #body td{ border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
 .k-label{ display:inline-block; min-width:64px; font:700 12px 'DM Mono', monospace; letter-spacing:0.06em; text-transform:uppercase; padding:2px 8px; border-radius:6px; margin-right:6px; vertical-align:1px; }
-li.k-go > .k-label{ background:rgba(32,183,243,0.16); color:var(--blue); }
-li.k-type > .k-label{ background:rgba(164,109,255,0.18); color:var(--accent); }
-li.k-see > .k-label{ background:rgba(74,222,128,0.14); color:var(--ok); }
-li.k-do > .k-label{ background:var(--bg-3); color:var(--fg-1); }
-#body li.k-go, #body li.k-type, #body li.k-see, #body li.k-do{ list-style:none; margin-left:-22px; padding:3px 0; }
+/* Solid chips, one hue per action, dark text so they read apart at a glance. */
+.k-label{ color:#0b0e18; }
+li.k-go > .k-label{ background:#38bdf8; }
+li.k-type > .k-label{ background:#b48cff; }
+li.k-click > .k-label{ background:#fbbf24; }
+li.k-run > .k-label{ background:#2dd4bf; }
+li.k-point > .k-label{ background:#9aa3b8; }
+li.k-see > .k-label{ background:#4ade80; }
+#body li.k-go, #body li.k-type, #body li.k-see, #body li.k-click, #body li.k-run, #body li.k-point{ list-style:none; margin-left:-22px; padding:3px 0; }
 li.k-type code{ font-size:15px; }
 .why{ color:var(--fg-3); }
 .icopy{ margin-left:8px; padding:1px 8px; font-size:12px; vertical-align:1px; }
@@ -174,7 +178,7 @@ function select(n) {
     pre.append(b); });
   // Action labels at a glance: Go to (where), Type (what to enter, with copy), See (what should happen, reason dimmed).
   body.querySelectorAll('li').forEach(li => { const st = li.firstElementChild; if (!st || st.tagName !== 'STRONG' || li.firstChild !== st) return;
-    const k = st.textContent.toLowerCase(), cls = k.startsWith('go to') ? 'k-go' : k.includes('type') ? 'k-type' : k.startsWith('see') ? 'k-see' : /^(click|point|pick|run)/.test(k) ? 'k-do' : '';
+    const k = st.textContent.toLowerCase(), cls = k.startsWith('go to') ? 'k-go' : k.includes('type') ? 'k-type' : k.startsWith('see') ? 'k-see' : /^(click|pick)/.test(k) ? 'k-click' : k.startsWith('run') ? 'k-run' : k.startsWith('point') ? 'k-point' : '';
     if (!cls) return; li.classList.add(cls); st.className = 'k-label'; st.textContent = st.textContent.replace(/:$/, '');
     if (cls === 'k-type') { const c = li.querySelector('code'); if (c) { const b = document.createElement('button'); b.className = 'icopy'; b.textContent = 'Copy';
       b.onclick = () => { const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); };
