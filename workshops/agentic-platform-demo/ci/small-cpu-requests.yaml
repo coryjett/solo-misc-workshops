@@ -1,0 +1,42 @@
+# CI only (small runners): every new Pod's containers request 10m CPU instead of their chart defaults,
+# so the whole lab schedules on a 4-CPU machine. Limits and memory are untouched; this only changes the
+# scheduler's reservation. Applied by ci/e2e.sh right after the cluster exists, before anything installs.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata: { name: lab-small-cpu-requests }
+spec:
+  matchConstraints:
+    resourceRules:
+      - { apiGroups: [""], apiVersions: ["v1"], operations: ["CREATE"], resources: ["pods"] }
+  failurePolicy: Ignore
+  reinvocationPolicy: IfNeeded
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              containers: object.spec.containers.map(c, Object.spec.containers{
+                name: c.name,
+                resources: Object.spec.containers.resources{ requests: {"cpu": "10m"} }
+              })
+            }
+          }
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          has(object.spec.initContainers) ?
+          Object{
+            spec: Object.spec{
+              initContainers: object.spec.initContainers.map(c, Object.spec.initContainers{
+                name: c.name,
+                resources: Object.spec.initContainers.resources{ requests: {"cpu": "10m"} }
+              })
+            }
+          } : Object{}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata: { name: lab-small-cpu-requests }
+spec:
+  policyName: lab-small-cpu-requests

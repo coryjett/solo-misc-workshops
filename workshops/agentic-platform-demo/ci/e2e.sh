@@ -39,6 +39,10 @@ diagnose() {  # what the cluster looks like when something failed (no secrets pr
   helm --kube-context "$KCTX" list -A --all
   echo "::endgroup::"
 }
+# Hosted runners have 4 CPUs and the lab's charts request about that much, so pods sit Pending.
+# Create the cluster first, then shrink CPU requests (CI only; limits unchanged), then build the rest.
+small_cpu() { ./scripts/00-cluster.sh && kubectl --context "$KCTX" apply -f ci/small-cpu-requests.yaml; }
+step "cluster with small CPU requests" small_cpu
 step "up.sh (build the lab)" ./up.sh || { fails=$((fails+1)); diagnose; }
 if kubectl --context "$KCTX" get ns >/dev/null 2>&1; then
   step "verify.sh" ./verify.sh
