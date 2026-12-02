@@ -30,13 +30,14 @@
 
 - **Go to:** registry UI (http://localhost:12121/are/) as `admin`.
 - **Click:** **Catalog** > **customer-records-mcp** > **Deploy**
-- **Pick:** Runtime: `mcp-gateway`
-- **Type:** Deployment Name `customer-records-mcp`
+- **Pick:** Runtime: `mcp-gateway` (already selected)
+- **Type:** Deployment Name `customer-records-mcp` (replace the generated name; Cleanup deletes this name)
 - **Type:** Path Suffix `/records`
 - **Click:** **+ Add Policy**
-- **Pick:** MCP Authorization, Allow
-- **Type:** Match Expressions: paste.
+- **Pick:** Policy Type **MCP Authorization**, Action **Allow** (the defaults)
+- **Type:** Match Expressions (CEL): paste.
 - **Click:** **Deploy MCP Server**
+- **See:** the **Instances** page lists `customer-records-mcp`.
 - **Go to:** Solo UI (http://localhost:8082).
 - **Point:** **Routes**: the new `/registry/records` route.
 - **See:** **Policies**: `registry-backends-platform` now Active. A new route and backend.

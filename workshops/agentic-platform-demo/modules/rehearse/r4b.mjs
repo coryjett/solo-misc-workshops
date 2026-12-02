@@ -1,0 +1,22 @@
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+const RULE = readFileSync('../../catalog/gateway/access-rule.txt', 'utf8').trim();
+const UI = 'http://localhost:12121/are/';
+const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const out = (...a) => console.log(...a);
+const p = await (await b.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
+await p.goto(UI, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(3000);
+if (/keycloak/.test(p.url())) { await p.fill('#username', 'admin'); await p.fill('#password', 'admin'); await p.click('#kc-login'); await p.waitForTimeout(4000); }
+await p.goto(UI + 'catalog/mcp-server/customer-records-mcp/1.0.0/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(3000);
+await p.getByRole('button', { name: 'Deploy', exact: true }).first().click(); await p.waitForTimeout(2000);
+const d = p.locator('[role=dialog]').first();
+const ins = d.locator('input'); await ins.nth(0).fill('customer-records-mcp'); await ins.nth(1).fill('/records');
+await d.getByRole('button', { name: '+ Add Policy' }).click(); await p.waitForTimeout(1500);
+out('after add policy:', (await d.innerText()).replace(/\n+/g, ' | ').split('agentgateway Policies')[1]?.slice(0, 500));
+out('controls:', JSON.stringify(await d.locator('input,textarea,[role=combobox],select').evaluateAll(es => es.map(e => ({ tag: e.tagName, role: e.getAttribute('role'), ph: e.getAttribute('placeholder'), txt: (e.textContent||'').trim().slice(0,30) })))));
+await d.locator('input[placeholder^="mcp.tool.name"]').fill(RULE);
+await d.getByRole('button', { name: 'Deploy MCP Server' }).click(); await p.waitForTimeout(5000);
+out('after deploy url:', p.url(), '| dialog open:', await p.locator('[role=dialog]').count());
+out('page:', (await p.locator('main').innerText()).replace(/\n+/g, ' | ').slice(0, 300));
+await p.screenshot({ path: 'shots/reg/r4-deployed.png' });
+await b.close();
