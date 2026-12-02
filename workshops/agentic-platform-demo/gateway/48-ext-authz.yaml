@@ -28,10 +28,27 @@ data:
     default user := "anonymous"
     user := claims.preferred_username
     rpc := input.parsed_body
-    is_call if rpc.method == "tools/call"
+    is_post if req.method == "POST"
+    # Fail closed: a POST must carry a complete JSON-RPC body OPA can read.
+    truncated if input.truncated_body
+    truncated if req.headers["x-envoy-auth-partial-body"] == "true"
+    readable if {
+      is_object(rpc)
+      is_string(rpc.method)
+      not truncated
+    }
+    is_call if {
+      readable
+      rpc.method == "tools/call"
+    }
 
     default allow := false
-    allow if not is_call                       # handshake, tools/list, session GET/DELETE
+    allow if not is_post                       # session GET/DELETE
+    allow if {                                 # handshake, tools/list
+      is_post
+      readable
+      not is_call
+    }
     allow if {
       is_call
       some g in claims.groups
@@ -41,6 +58,10 @@ data:
     blocked_arg if rpc.params.arguments.customer_id in blocked_customers
 
     reason := "allowed" if allow
+    reason := "denied by OPA: the request body could not be read in full" if {
+      is_post
+      not readable
+    }
     reason := sprintf("denied by OPA: customer %s is restricted", [rpc.params.arguments.customer_id]) if blocked_arg
     reason := sprintf("denied by OPA: no group of %s may call tools here", [user]) if {
       is_call

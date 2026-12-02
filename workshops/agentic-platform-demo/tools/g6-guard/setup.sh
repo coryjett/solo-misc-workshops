@@ -5,7 +5,7 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$DIR/env.sh" >/dev/null 2>&1
 K="kubectl --context $KCTX"
-IMG=agw-demo-g6-guard:3
+IMG=agw-demo-g6-guard:4
 docker image inspect "$IMG" >/dev/null 2>&1 || docker build -q -t "$IMG" "$DIR/tools/g6-guard" >/dev/null
 if ! docker exec "${CLUSTER}-control-plane" ctr -n k8s.io images ls -q | grep -q "$IMG"; then
   docker save "$IMG" | docker exec -i "${CLUSTER}-control-plane" ctr -n k8s.io images import --all-platforms - >/dev/null

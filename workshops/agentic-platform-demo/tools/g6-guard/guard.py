@@ -83,7 +83,7 @@ class Guard(rpc.ExtMcpServicer):
         if bad:
             return deny(f"guard: unreadable site_id in the arguments of {tool}", user, tool)
         # Fail closed: tools that act on a site must name one the guard can check.
-        if not sites and tool in RULES.get("site_tools", ["check_stock", "low_stock", "get_site_hours", "get_on_call_staff"]):
+        if not sites and any(tool == t or tool.endswith("_" + t) for t in RULES.get("site_tools", ["check_stock", "low_stock", "get_site_hours", "get_on_call_staff"])):
             return deny(f"guard: {tool} needs a site_id the guard can check", user, tool)
         site = None
         for site in map(str, sites):
