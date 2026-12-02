@@ -117,6 +117,19 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <p class="lead">Run agents on Kubernetes and put every model, tool and agent call behind one gateway, with identity and policy on each one.</p>
 <aside>Today: how to run agents on Kubernetes with every model, tool and agent call behind one gateway, with identity and policy on each, then a live demo on a lab you could rebuild yourself.</aside>
 </section>
+<section id="registry-overview" data-topics="registry" data-title="agentregistry: one catalog">
+<p class="eyebrow">agentregistry Enterprise</p>
+<h2>One catalog for agents, tools and models</h2>
+<div class="grid3">
+<div class="card"><p class="k">Catalog</p><h3>Everything in one place</h3><p>Agents, MCP servers, skills and models, with owner, team, data class and what depends on what.</p></div>
+<div class="card"><p class="k">Access</p><h3>Teams see their own</h3><p>Catalog access by IdP group: each team sees its items plus shared platform items.</p></div>
+<div class="card"><p class="k">Approvals</p><h3>Request and approve</h3><p>Developers request changes; an approver sees the diff before anything goes live.</p></div>
+<div class="card"><p class="k">Publishing</p><h3>Self-service publishing</h3><p>An approved MCP server becomes a governed gateway route, with platform policy attached.</p></div>
+<div class="card"><p class="k">Audit</p><h3>Every decision named</h3><p>Submit, approve and publish events, tied to the calls that followed.</p></div>
+<div class="card"><p class="k">Automation</p><h3>CLI and API</h3><p>arctl and the registry API apply catalog entries from files, so pipelines can feed the catalog.</p></div>
+</div>
+<aside>Catalog first, enforcement second: the registry knows what exists, who owns it and who approved it; agentgateway enforces access at runtime.</aside>
+</section>
 <section id="gw-how" data-topics="agentgateway" data-title="agentgateway: identity and policy on every call" class="alt">
 <p class="eyebrow">How it works</p>
 <h2>Identity and policy on every call</h2>
@@ -479,12 +492,12 @@ const DIAGRAM_PARENTS = ["mcpbox:mcp-", "agbox:ag-", "mdlbox:mdl-", "gw:r-", "gw
 <!-- /build:modules -->
 <script>
 const MODULES = {"S0": "Pre-flight (do before every demo)", "P1": "What it looks like on Kubernetes (containers, control plane, data plane)", "P2": "Observability: one view of MCP, A2A and LLM traffic", "G1": "One MCP endpoint for many systems, including a REST API as tools", "G2": "Down-scoped SaaS tools (mail and code-hosting stand-ins)", "G3": "Guardrails on tool calls: block destructive tools, mask PII", "G4": "Token flow: on-behalf-of, the backend never sees the user's token", "G5": "Tool search: hundreds of tools without filling the context", "A1": "A2A: who can call whom", "K1": "Agents on the platform: kagent behind the gateway", "K2": "Same agent, different user, different tools", "K3": "Gateway policy follows the agent: PII masking and prompt guard", "K4": "A person approves before the agent changes anything", "K5": "Who may build agents, who may only use them", "K6": "Sandboxed agents: no outbound access until a policy allows it", "K7": "Build an agent in the UI", "K8": "Follow an agent's work: tracing and analytics", "K9": "The agent fleet: dashboard and Substrate", "L1": "LLM routing and failover (virtual models)", "L2": "Model access by identity", "L3": "Prompt-injection guard and prompt masking", "L4": "Token budgets per user", "X1": "Extension points: plug your own logic into routing and policy", "R1": "What exists: the catalog", "R2": "Who sees what in the catalog", "R3": "A change request and its approval", "R4": "Publish an MCP server to the gateway, self-service", "R6": "The audit trail", "D1": "agentdesktop: the AI tools on the developer's laptop, governed (draft)", "D2": "agentshield: who can reach what, beside the gateway (draft)", "D3": "agentevals: score agents from their OpenTelemetry traces (draft)"};
-const TOPICS = [["agentgateway", "agentgateway", "identity and policy on every call, your policy engine, data and actions"], ["kagent", "kagent", "overview, core resources, controls, multi-team platform"], ["substrate", "Agent Substrate", "sandboxes, suspend and resume, checkpoints"], ["demo", "Demo environment", "architecture of the environment used in the demo"]];
+const TOPICS = [["agentgateway", "agentgateway", "identity and policy on every call, your policy engine, data and actions"], ["kagent", "kagent", "overview, core resources, controls, multi-team platform"], ["substrate", "Agent Substrate", "sandboxes, suspend and resume, checkpoints"], ["registry", "agentregistry", "catalog, team access, approvals, publishing, audit"], ["demo", "Demo environment", "architecture of the environment used in the demo"]];
 let all = [...document.querySelectorAll('#stage > section')]; const stage = document.getElementById('stage');
 const notes = document.getElementById('notes'), count = document.getElementById('count'), picker = document.getElementById('picker');
 let shown = all, i = 0;
 // Topics each module belongs to (used only when the link lists modules without topics).
-const MODULE_TOPICS = { K: ['kagent'], G: ['agentgateway'], L: ['agentgateway'], A: ['agentgateway'], X: ['agentgateway'], P: ['agentgateway'], R: [], D: [] };
+const MODULE_TOPICS = { K: ['kagent'], G: ['agentgateway'], L: ['agentgateway'], A: ['agentgateway'], X: ['agentgateway'], P: ['agentgateway'], R: ['registry'], D: [] };
 const EXTRA = { K6: ['substrate'], K9: ['substrate'] };
 const ALIASES = { agw: 'agentgateway', gateway: 'agentgateway', ate: 'substrate', lab: 'demo', architecture: 'demo' };
 function derive(chain) {
