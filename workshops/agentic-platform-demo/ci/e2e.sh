@@ -27,7 +27,19 @@ step() {  # name, command...
 : > "$REPORT.steps"
 . ./env.sh >/dev/null 2>&1
 echo "Versions: agentgateway $AGW_VERSION, kagent $KAGENT_VERSION, agentregistry $ARE_VERSION, node $KIND_NODE_IMAGE"
-step "up.sh (build the lab)" ./up.sh || { fails=$((fails+1)); }
+diagnose() {  # what the cluster looks like when something failed (no secrets printed)
+  echo "::group::diagnostics"
+  echo "machine: $(nproc) CPUs, $(free -g | awk '/Mem:/{print $2" GB RAM, "$7" GB available"}')"
+  kubectl --context "$KCTX" describe nodes | sed -n '/Allocated resources/,/Events/p'
+  kubectl --context "$KCTX" get pods -A -o wide
+  for p in $(kubectl --context "$KCTX" get pods -A --no-headers | awk '$4!="Running" && $4!="Completed"{print $1"/"$2}'); do
+    echo "--- $p"; kubectl --context "$KCTX" -n "${p%%/*}" describe pod "${p##*/}" | sed -n '/Conditions/,$p' | tail -25
+  done
+  kubectl --context "$KCTX" get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -40
+  helm --kube-context "$KCTX" list -A --all
+  echo "::endgroup::"
+}
+step "up.sh (build the lab)" ./up.sh || { fails=$((fails+1)); diagnose; }
 if kubectl --context "$KCTX" get ns >/dev/null 2>&1; then
   step "verify.sh" ./verify.sh
   step "verify-gateway.sh" ./verify-gateway.sh
@@ -35,6 +47,7 @@ if kubectl --context "$KCTX" get ns >/dev/null 2>&1; then
   step "modules and rehearsals" ci/run-all-modules.sh "$REPORT.modules"
   step "reset.sh after modules" ./reset.sh
   step "verify.sh after reset" ./verify.sh
+  [ $fails -eq 0 ] || diagnose
 fi
 {
   echo "# Lab test: agentgateway $AGW_VERSION, kagent $KAGENT_VERSION, agentregistry $ARE_VERSION"
