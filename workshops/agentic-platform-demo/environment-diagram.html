@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Agent Platform Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -19,7 +20,7 @@
   --cp:#1d1f33; --cpb:#8f93ec; --dp:#152825; --dpb:#5cc0b0; --ext:#2a2318; --extb:#d2a65a;
   --chip:#20242e; --line:#7b8396; --accent:#ff7a3d; --accentfg:#14161c; --accentbg:#2c1d14; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,sans-serif;margin:0}
-main{max-width:1260px;margin:0 auto;padding-block:28px 40px;padding-inline:16px}
+main{max-width:1680px;margin:0 auto;padding-block:28px 40px;padding-inline:16px}
 h1{font-size:24px;font-weight:600;margin:0 0 4px;text-wrap:balance}
 .sub{color:var(--muted);margin:0 0 18px;max-width:84ch}
 .seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--rule);border-radius:10px;background:var(--card);margin-bottom:14px}
@@ -27,16 +28,16 @@ h1{font-size:24px;font-weight:600;margin:0 0 4px;text-wrap:balance}
 .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-.layout.tour{grid-template-columns:minmax(0,1fr) minmax(260px,330px)}
+.layout.tour{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
 @media (max-width:980px){.layout.tour{grid-template-columns:minmax(0,1fr)}}
 figure{margin:0;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px;min-width:0}
 .scroll{overflow-x:auto}
 svg{display:block;width:100%;min-width:900px;height:auto}
-svg text{fill:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:13px}
-svg .t{font-weight:600;font-size:15px}
-svg .m{fill:var(--muted);font-size:11.5px}
-svg .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
-svg .lab{fill:var(--muted);font-size:11.5px}
+svg text{fill:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:14px}
+svg .t{font-weight:600;font-size:16px}
+svg .m{fill:var(--muted);font-size:12.5px}
+svg .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+svg .lab{fill:var(--muted);font-size:12.5px}
 .cluster{fill:var(--cluster);stroke:var(--clusterb);stroke-width:1.5;stroke-dasharray:6 4}
 .cp{fill:var(--cp);stroke:var(--cpb);stroke-width:1.5}
 .dp{fill:var(--dp);stroke:var(--dpb);stroke-width:1.5}
