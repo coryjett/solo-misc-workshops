@@ -1,0 +1,217 @@
+# X2: your policy engine decides. A stock OPA server (openpolicyagent/opa, envoy ext_authz gRPC plugin) is
+# the policy decision point for its own route localhost:8081/pdp/mcp, so no other module is ever affected.
+# Same three systems and the same team rules, guardrails and On-Behalf-Of as /mcp, so the route is not a bypass.
+# The gateway sends every request on the route (headers plus the JSON-RPC body) to OPA over ext_authz and
+# fails closed if OPA does not answer. The Rego lives in ConfigMap x2-opa-policy: change it and the decision
+# changes with no gateway change. Contains ${TOOLS_NS} and ${OIDC_ISSUER}: apply with
+#   render gateway/48-ext-authz.yaml | kubectl --context $KCTX apply -f -     (render is in env.sh; or envsubst)
+# tools/x2-opa/setup.sh pulls the image, imports it into the kind node and applies this file.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: x2-opa-policy, namespace: agentgateway-system }
+data:
+  policy.rego: |
+    package x2.authz
+    import rego.v1
+
+    # Teams whose members may call tools on /pdp/mcp. Edit this list to change the decision.
+    allowed_groups := {"team-engineering", "are-admins"}
+
+    # Argument values no caller may send, whatever their group.
+    blocked_customers := {"C-1002"}
+
+    req := input.attributes.request.http
+    claims := c if {
+      startswith(req.headers.authorization, "Bearer ")
+      [_, c, _] := io.jwt.decode(substring(req.headers.authorization, 7, -1))
+    }
+    default user := "anonymous"
+    user := claims.preferred_username
+    rpc := input.parsed_body
+    is_call if rpc.method == "tools/call"
+
+    default allow := false
+    allow if not is_call                       # handshake, tools/list, session GET/DELETE
+    allow if {
+      is_call
+      some g in claims.groups
+      g in allowed_groups
+      not blocked_arg
+    }
+    blocked_arg if rpc.params.arguments.customer_id in blocked_customers
+
+    reason := "allowed" if allow
+    reason := sprintf("denied by OPA: customer %s is restricted", [rpc.params.arguments.customer_id]) if blocked_arg
+    reason := sprintf("denied by OPA: no group of %s may call tools here", [user]) if {
+      is_call
+      not blocked_arg
+      not allow
+    }
+
+    result := {
+      "allowed": allow,
+      "http_status": 403,
+      "body": reason,
+      "headers": {"x-x2-pdp": "opa", "x-x2-user": user},
+    }
+  log-mask.rego: |
+    package system.log
+    import rego.v1
+    # Keep bearer tokens out of the decision log.
+    mask contains "/input/attributes/request/http/headers/authorization"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: x2-opa, namespace: agentgateway-system, labels: { app: x2-opa } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: x2-opa } }
+  template:
+    metadata: { labels: { app: x2-opa } }
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.10.1-envoy-static
+          imagePullPolicy: IfNotPresent
+          args:
+            - run
+            - --server
+            - --addr=localhost:8181
+            - --diagnostic-addr=0.0.0.0:8282
+            - --set=plugins.envoy_ext_authz_grpc.addr=:9191
+            - --set=plugins.envoy_ext_authz_grpc.path=x2/authz/result
+            - --set=decision_logs.console=true
+            - --log-format=json
+            - --skip-version-check
+            - /policy/policy.rego
+            - /policy/log-mask.rego
+          ports: [ { containerPort: 9191, name: grpc } ]
+          volumeMounts: [ { name: policy, mountPath: /policy, readOnly: true } ]
+          readinessProbe: { httpGet: { path: "/health?plugins", port: 8282 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+      volumes:
+        - name: policy
+          configMap: { name: x2-opa-policy }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: x2-opa, namespace: agentgateway-system }
+spec:
+  selector: { app: x2-opa }
+  ports: [ { name: grpc, port: 9191, targetPort: 9191, appProtocol: kubernetes.io/h2c } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: x2-pdp-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: x2-pdp-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /pdp/mcp } } ]
+      backendRefs: [ { name: x2-pdp-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# The PDP hook: every request on /pdp/mcp goes to OPA with its body; no answer means deny.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x2-pdp-extauth, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: x2-pdp-mcp } ]
+  traffic:
+    extAuth:
+      backendRef: { name: x2-opa, port: 9191 }
+      grpc: {}
+      forwardBody: { maxSize: 8192 }
+      failureMode: FailClosed
+---
+# JWT as on /mcp (keeps the token for On-Behalf-Of).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x2-pdp-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: x2-pdp-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              cacheDuration: 5m
+              jwksPath: /realms/agentregistry-enterprise/protocol/openid-connect/certs
+---
+# Same team rules as /mcp (G1). OPA decides on top of these, never instead of them.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x2-pdp-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x2-pdp-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+# Same data guardrails as /mcp (G3).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x2-pdp-guardrails, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x2-pdp-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# On-Behalf-Of, as on /mcp (G4).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x2-pdp-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x2-pdp-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

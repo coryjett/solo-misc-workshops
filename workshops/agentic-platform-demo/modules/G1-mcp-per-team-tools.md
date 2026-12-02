@@ -1,7 +1,7 @@
 # G1 · One MCP endpoint for many systems
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [P2](P2-observability.md) · Next: [G2](G2-mcp-down-scoped-saas.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [P3](P3-load-and-failure.md) · Next: [G2](G2-mcp-down-scoped-saas.md)
 <!-- nav:end -->
 
 **Area:** MCP · **Time:** 3 min
@@ -88,5 +88,5 @@ export MCP_URL=$GW_URL/mcp
 None: this module only reads or calls things; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [P2](P2-observability.md) · Next: [G2](G2-mcp-down-scoped-saas.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [P3](P3-load-and-failure.md) · Next: [G2](G2-mcp-down-scoped-saas.md)
 <!-- nav:end -->

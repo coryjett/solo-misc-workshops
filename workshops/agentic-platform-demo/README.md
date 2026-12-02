@@ -44,7 +44,9 @@ How the platform runs on Kubernetes, how to see everything it carries, and where
 
 - [P1 · What it looks like on Kubernetes (containers, control plane, data plane)](modules/P1-platform-on-kubernetes.md) _(5 min)_
 - [P2 · Observability: one view of MCP, A2A and LLM traffic](modules/P2-observability.md) _(5 min)_
+- [P3 · Under load: latency the gateway adds, and behaviour when a backend fails](modules/P3-load-and-failure.md) _(5 min)_
 - [X1 · Extension points: plug your own logic into routing and policy](modules/X1-extension-points.md) _(5 min)_
+- [X2 · Your policy engine decides: OPA over ext_authz](modules/X2-ext-authz-policy-engine.md) _(6 min)_
 
 ### MCP
 
@@ -92,6 +94,7 @@ One endpoint for models: routing and failover, access by identity, prompt guards
 - [L3 · Prompt-injection guard and prompt masking](modules/L3-llm-prompt-guard.md) _(3 min)_
 - [L4 · Token budgets per user](modules/L4-llm-token-budgets.md) _(4 min)_
 - [L5 · What it costs: rate card, dollar budgets, usage export](modules/L5-llm-cost-and-budgets.md) _(5 min)_
+- [L7 · Tell callers apart behind a key: API keys and virtual keys](modules/L7-llm-api-keys.md) _(4 min)_
 
 ### Registry
 

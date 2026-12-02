@@ -66,21 +66,29 @@ class Guard(rpc.ExtMcpServicer):
         allowed = RULES.get("users", {}).get(user)
         if allowed is None:
             return deny(f"guard: no rules for caller '{user}'", user, tool)
-        # site_id may sit at the top level or nested (OpenAPI tools put arguments under path/query/body):
-        # check every site_id in the arguments; any site outside the caller's regions is refused.
-        sites = []
+        # site_id may sit at the top level or nested (OpenAPI tools put arguments under path/query/body),
+        # and may be a list. Collect every value; a site_id that is not a string, number or list of them is refused.
+        sites, bad = [], []
         def walk(v):
             if isinstance(v, dict):
                 for k, x in v.items():
-                    if k == "site_id" and isinstance(x, (str, int)): sites.append(str(x))
-                    else: walk(x)
+                    if k == "site_id":
+                        for y in (x if isinstance(x, list) else [x]):
+                            (sites if isinstance(y, (str, int)) else bad).append(y)
+                    else:
+                        walk(x)
             elif isinstance(v, list):
                 for x in v: walk(x)
         walk(args)
-        site = sites[0] if sites else None
-        for site in sites:
+        if bad:
+            return deny(f"guard: unreadable site_id in the arguments of {tool}", user, tool)
+        # Fail closed: tools that act on a site must name one the guard can check.
+        if not sites and tool in RULES.get("site_tools", ["check_stock", "low_stock", "get_site_hours", "get_on_call_staff"]):
+            return deny(f"guard: {tool} needs a site_id the guard can check", user, tool)
+        site = None
+        for site in map(str, sites):
             region = next((r for r, ss in RULES.get("regions", {}).items() if site in ss), None)
-            if region not in allowed:
+            if region is None or region not in allowed:
                 return deny(f"guard: {site} is in region {region or 'unknown'}; {user} may only query {', '.join(allowed)}. "
                             f"Request access: {RULES.get('approval_url', '')}?user={user}&site={site}", user, tool)
         log(msg="allow", user=user, tool=tool, site=site)

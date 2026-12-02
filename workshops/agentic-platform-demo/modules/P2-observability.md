@@ -1,7 +1,7 @@
 # P2 · Observability: one view of MCP, A2A and LLM traffic
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [P1](P1-platform-on-kubernetes.md) · Next: [G1](G1-mcp-per-team-tools.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [P1](P1-platform-on-kubernetes.md) · Next: [P3](P3-load-and-failure.md)
 <!-- nav:end -->
 
 **Area:** Platform · **Time:** 5 min
@@ -71,5 +71,5 @@
 None: this module only reads or calls things; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [P1](P1-platform-on-kubernetes.md) · Next: [G1](G1-mcp-per-team-tools.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [P1](P1-platform-on-kubernetes.md) · Next: [P3](P3-load-and-failure.md)
 <!-- nav:end -->

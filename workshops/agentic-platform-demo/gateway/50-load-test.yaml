@@ -1,0 +1,71 @@
+# P3: load and failure on a route of its own (localhost:8081/p3/...), so no other module is ever loaded or broken.
+# p3-ops-api is a private copy of the ops-api stand-in (plain REST, same image). P3 scales THIS copy to 0 to
+# show how the gateway answers when a backend fails; the shared ops-api behind /mcp is never touched.
+# Same JWT check as /mcp, so the measured path includes token validation. Never point load at /v1 (the LLM).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: p3-ops-api, namespace: ${TOOLS_NS}, labels: { app: p3-ops-api } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: p3-ops-api } }
+  template:
+    metadata: { labels: { app: p3-ops-api } }
+    spec:
+      containers:
+        - name: ops-api
+          image: ${TOOLS_IMAGE}
+          imagePullPolicy: Never
+          command: [ uvicorn, ops_api:app, --host, 0.0.0.0, --port, "8000" ]
+          env: [ { name: TOOLS_NS, value: "${TOOLS_NS}" } ]
+          ports: [ { name: http, containerPort: 8000 } ]
+          readinessProbe: { tcpSocket: { port: 8000 }, periodSeconds: 3 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: p3-ops-api, namespace: ${TOOLS_NS} }
+spec:
+  selector: { app: p3-ops-api }
+  ports: [ { name: http, port: 8000, targetPort: 8000 } ]
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: { name: p3-route-to-ops-api, namespace: ${TOOLS_NS} }
+spec:
+  from: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: agentgateway-system } ]
+  to: [ { group: "", kind: Service, name: p3-ops-api } ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: p3-load, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /p3/ } } ]
+      filters:
+        - type: URLRewrite
+          urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: / } }
+      backendRefs: [ { name: p3-ops-api, namespace: ${TOOLS_NS}, port: 8000 } ]
+---
+# Who are you? Same issuer and audience as /mcp (20-identity.yaml).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: p3-load-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: p3-load } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/${KC_REALM}/protocol/openid-connect/certs
+              cacheDuration: 5m
+    # Same audience as the ops API tools on /mcp: engineering, sales and admins (not read-only roles).
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "'team-engineering' in jwt.groups || 'team-sales' in jwt.groups || 'are-admins' in jwt.groups || 'team-governance' in jwt.groups"

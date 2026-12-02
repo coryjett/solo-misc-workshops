@@ -1,7 +1,7 @@
 # L5 · What it costs: rate card, dollar budgets, usage export
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L4](L4-llm-token-budgets.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L4](L4-llm-token-budgets.md) · Next: [L7](L7-llm-api-keys.md)
 <!-- nav:end -->
 
 **Area:** LLM · **Time:** 5 min
@@ -93,5 +93,5 @@ kubectl --context "$KCTX" -n agentgateway-system get enterpriseagentgatewaybudge
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L4](L4-llm-token-budgets.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L4](L4-llm-token-budgets.md) · Next: [L7](L7-llm-api-keys.md)
 <!-- nav:end -->

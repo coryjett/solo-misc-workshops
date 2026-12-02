@@ -1,7 +1,7 @@
 # R0 · agentregistry open source: build, publish, discover
 
 <!-- nav:start -->
-[All modules](README.md) · [Registry](README.md#registry) · Previous: [X1](X1-extension-points.md) · Next: [R1](R1-registry-catalog.md)
+[All modules](README.md) · [Registry](README.md#registry) · Previous: [X2](X2-ext-authz-policy-engine.md) · Next: [R1](R1-registry-catalog.md)
 <!-- nav:end -->
 
 **Area:** Registry · **Time:** 6 min
@@ -82,5 +82,5 @@ rm -rf /tmp/arctl-demo
 - Removes the published skill and the scaffolded project.
 
 <!-- nav:start -->
-[All modules](README.md) · [Registry](README.md#registry) · Previous: [X1](X1-extension-points.md) · Next: [R1](R1-registry-catalog.md)
+[All modules](README.md) · [Registry](README.md#registry) · Previous: [X2](X2-ext-authz-policy-engine.md) · Next: [R1](R1-registry-catalog.md)
 <!-- nav:end -->

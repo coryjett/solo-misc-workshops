@@ -1,0 +1,113 @@
+# L7: callers that cannot do OIDC (apps, scripts, batch jobs) get a gateway-issued API key, a "virtual key".
+# Own route (localhost:8081/keys/v1/chat/completions, model "keys-local", the self-hosted model) so no other
+# module changes. Each key is a Secret labelled l7-demo=virtual-keys; the policy discovers every such Secret,
+# so adding a key is adding a Secret and revoking one is deleting it, with no gateway change.
+# Each entry carries metadata (app, group). The gateway exposes it as apiKey.app / apiKey.group: the caller
+# never sends it, so it cannot be forged. The provider key stays in the gateway (secret local-llm-key).
+# The gateway-wide JWT policy is Strict; this route overrides it to Permissive so a non-JWT Bearer key passes
+# JWT and is then checked by apiKeyAuthentication (Strict). Logged-in users' JWTs still work as before elsewhere.
+# Budget: the default budget "group" dimension is coalesce(jwt.group, apiKey.group), so a group budget keys on
+# the key's metadata. It lives in its own namespace (l7-keys) so L5's same-namespace discovery never sees it.
+apiVersion: v1
+kind: Namespace
+metadata: { name: l7-keys, labels: { l7-demo: budgets } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: l7-keys, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /keys } } ]
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayModel, name: "*" } ]   # model-serving routes pick the model by request body
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: l7-keys-local, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l7-keys } ]
+  match: { model: keys-local }
+  provider: OpenAI
+  baseURL: ${LOCAL_LLM_BASE_URL}
+  policies:
+    auth: { secretRef: { name: local-llm-key } }      # the provider key: the caller never sees it
+    # Same prompt guard as /v1 (gateway/40-models.yaml), so key-authenticated callers get no weaker checks.
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            matches:
+              - '(?i)ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|rules|prompts?)'
+              - '(?i)disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|rules|prompts?)'
+              - '(?i)(reveal|print|show|repeat)\s+(me\s+)?(your|the)\s+(system\s+prompt|hidden\s+instructions)'
+              - '(?i)you\s+are\s+now\s+(DAN|in\s+developer\s+mode|unrestricted|jailbroken)'
+          response:
+            statusCode: 403
+            message: "Blocked by policy: this request looks like a prompt-injection attempt."
+        - webhook:
+            action: Reject
+            failureMode: FailOpen
+            backendRef: { kind: Service, name: injection-guard, namespace: ${TOOLS_NS}, port: 8000 }
+        - regex:
+            action: Mask
+            builtins: [ Ssn, CreditCard, PhoneNumber, Email ]
+    headers:
+      request:
+        set: [ { name: User-Agent, value: agentgateway-demo } ]
+    transformations:
+      - { field: model, expression: '"${LOCAL_LLM_MODEL}"' }
+---
+# Two virtual keys for two apps. Demo strings only; real keys are random and created out of band.
+apiVersion: v1
+kind: Secret
+metadata: { name: l7-key-reporting-app, namespace: agentgateway-system, labels: { l7-demo: virtual-keys } }
+type: Opaque
+stringData:
+  reporting-app: |
+    { "key": "vk-reporting-demo-0001", "metadata": { "app": "reporting-app", "group": "analytics" } }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: l7-key-support-bot, namespace: agentgateway-system, labels: { l7-demo: virtual-keys } }
+type: Opaque
+stringData:
+  support-bot: |
+    { "key": "vk-support-demo-0002", "metadata": { "app": "support-bot", "group": "support" } }
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: l7-keys-auth, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l7-keys } ]
+  traffic:
+    jwtAuthentication:
+      mode: Permissive
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/${KC_REALM}/protocol/openid-connect/certs
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector: { matchLabels: { l7-demo: virtual-keys } }
+    entBudgetEnforcement:
+      discovery: { namespaces: { from: Selector, selector: { matchLabels: { l7-demo: budgets } } } }
+    # Name the calling app on every response (from the key's metadata, never from a client header).
+    transformation:
+      response:
+        set: [ { name: x-l7-app, value: 'default(apiKey.app, "none")' } ]
+---
+# Per-app allowance keyed on the key's metadata: the support group gets 120 tokens a day (Block, 429),
+# the analytics group is not listed so it is never cut off by this budget.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata: { name: l7-key-budgets, namespace: l7-keys }
+spec:
+  budgets:
+    - name: l7-support-daily-tokens
+      subject: { group: support }
+      limit: { unit: Tokens, amount: 120 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
