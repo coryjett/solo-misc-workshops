@@ -1,0 +1,70 @@
+# Full lab test on a fresh GitHub-hosted machine: build the lab, verify it, run every module with its
+# cleanup and the browser rehearsals. Nightly on the pinned versions; run it by hand (or from the weekly
+# upgrade check) with candidate versions before bumping the pins in env.sh.
+# Secrets: SOLO_LICENSE_KEY, OPENAI_API_KEY. Nothing runs on a presenter's laptop.
+name: agentic-demo e2e
+on:
+  schedule: [ { cron: "0 7 * * *" } ]   # 07:00 UTC daily
+  workflow_dispatch:
+    inputs:
+      agw_version: { description: "agentgateway Enterprise (e.g. v2026.11.1); empty = pinned", required: false, default: "" }
+      kagent_version: { description: "Solo Enterprise for kagent (e.g. 2026.11.2); empty = pinned", required: false, default: "" }
+      are_version: { description: "agentregistry Enterprise (e.g. 2026.11.0); empty = pinned", required: false, default: "" }
+      kind_node_image: { description: "kind node image; empty = pinned", required: false, default: "" }
+  workflow_call:
+    inputs:
+      agw_version: { type: string, default: "" }
+      kagent_version: { type: string, default: "" }
+      are_version: { type: string, default: "" }
+      kind_node_image: { type: string, default: "" }
+    secrets:
+      SOLO_LICENSE_KEY: { required: true }
+      OPENAI_API_KEY: { required: true }
+permissions: { contents: read }
+concurrency:
+  group: "agentic-demo-e2e-${{ github.ref }}-${{ inputs.agw_version }}-${{ inputs.kagent_version }}-${{ inputs.are_version }}"
+  cancel-in-progress: false
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults: { run: { working-directory: workshops/agentic-platform-demo } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        working-directory: /
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Tools (kind, helm, kubectl, browser)
+        run: |
+          kind version || { curl -sLo /tmp/kind https://kind.sigs.k8s.io/dl/latest/kind-linux-amd64 && sudo install /tmp/kind /usr/local/bin/kind; }
+          helm version --short; kubectl version --client
+          sudo apt-get -qq install -y gettext-base jq >/dev/null
+          npm install --prefix modules/rehearse --no-audit --no-fund
+          npm install --prefix ci --no-audit --no-fund
+          npx --prefix ci playwright install --with-deps chromium
+          # Keycloak's issuer is keycloak.localhost; make it resolve to loopback like on a Mac.
+          echo "127.0.0.1 keycloak.localhost" | sudo tee -a /etc/hosts
+      - name: Lab test
+        env:
+          SOLO_LICENSE_KEY: ${{ secrets.SOLO_LICENSE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AGW_VERSION: ${{ inputs.agw_version }}
+          KAGENT_VERSION: ${{ inputs.kagent_version }}
+          ARE_VERSION: ${{ inputs.are_version }}
+          KIND_NODE_IMAGE: ${{ inputs.kind_node_image }}
+          REPORT: ${{ github.workspace }}/ci-report.md
+        run: |
+          # Empty inputs mean "use the pins in env.sh".
+          for v in AGW_VERSION KAGENT_VERSION ARE_VERSION KIND_NODE_IMAGE; do [ -n "${!v}" ] || unset $v; done
+          ci/e2e.sh
+      - name: Report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-test-${{ github.run_id }}
+          path: |
+            ci-report.md
+            workshops/agentic-platform-demo/modules/rehearse/shots/
+          if-no-files-found: ignore

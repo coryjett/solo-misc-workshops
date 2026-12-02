@@ -1,0 +1,31 @@
+# Fast checks on every change to the agentic platform demo: cards, links, syntax, generated pages,
+# and the deck, runbook and diagram rendering for every suggested chain. No cluster, no secrets needed.
+name: agentic-demo content
+on:
+  push:
+    paths: [ "workshops/agentic-platform-demo/**", ".github/workflows/agentic-demo-*.yml" ]
+  pull_request:
+    paths: [ "workshops/agentic-platform-demo/**", ".github/workflows/agentic-demo-*.yml" ]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: workshops/agentic-platform-demo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Tools
+        run: |
+          pip install --quiet pyyaml
+          npm install --prefix ci --no-audit --no-fund
+          npx --prefix ci playwright install --with-deps chromium
+      - name: Cards, links, syntax, generated pages
+        env: { CUSTOMER_NAMES: "${{ secrets.CUSTOMER_NAMES }}" }
+        run: python3 ci/check-content.py
+      - name: Deck, runbook and diagram render
+        run: node ci/render-check.mjs

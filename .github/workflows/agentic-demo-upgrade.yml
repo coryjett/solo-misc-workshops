@@ -1,0 +1,57 @@
+# Weekly upgrade check: find the newest released agentgateway, kagent and agentregistry versions,
+# run the full lab test with them, and open an issue if anything breaks. Bump the pins in env.sh
+# once it passes.
+name: agentic-demo upgrade check
+on:
+  schedule: [ { cron: "0 9 * * 1" } ]   # Mondays 09:00 UTC
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      agw: ${{ steps.v.outputs.AGW_VERSION }}
+      kagent: ${{ steps.v.outputs.KAGENT_VERSION }}
+      are: ${{ steps.v.outputs.ARE_VERSION }}
+      changed: ${{ steps.v.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        working-directory: workshops/agentic-platform-demo
+        run: |
+          python3 ci/latest-versions.py | tee -a "$GITHUB_OUTPUT"
+          eval "$(python3 ci/latest-versions.py)"
+          new="$AGW_VERSION $KAGENT_VERSION $ARE_VERSION"
+          unset AGW_VERSION KAGENT_VERSION ARE_VERSION
+          pinned="$(bash -c 'ENV_QUIET=1 . ./env.sh >/dev/null 2>&1; echo "$AGW_VERSION $KAGENT_VERSION $ARE_VERSION"')"
+          echo "pinned: $pinned  latest: $new"
+          [ "$new" = "$pinned" ] && echo changed=false >> "$GITHUB_OUTPUT" || echo changed=true >> "$GITHUB_OUTPUT"
+  test:
+    needs: resolve
+    if: needs.resolve.outputs.changed == 'true'
+    uses: ./.github/workflows/agentic-demo-e2e.yml
+    with:
+      agw_version: ${{ needs.resolve.outputs.agw }}
+      kagent_version: ${{ needs.resolve.outputs.kagent }}
+      are_version: ${{ needs.resolve.outputs.are }}
+    secrets:
+      SOLO_LICENSE_KEY: ${{ secrets.SOLO_LICENSE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  report:
+    needs: [ resolve, test ]
+    if: always() && needs.resolve.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test.result }}
+          VERSIONS: "agentgateway ${{ needs.resolve.outputs.agw }}, kagent ${{ needs.resolve.outputs.kagent }}, agentregistry ${{ needs.resolve.outputs.are }}"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" = "success" ]; then
+            echo "Upgrade check passed for $VERSIONS: safe to bump the pins in workshops/agentic-platform-demo/env.sh."
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "agentic demo breaks on $VERSIONS" \
+              --body "The weekly upgrade check failed with $VERSIONS. Report and screenshots: $RUN"
+          fi

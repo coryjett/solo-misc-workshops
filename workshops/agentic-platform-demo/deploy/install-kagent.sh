@@ -6,7 +6,7 @@
 # gates) and Keycloak from 01-keycloak.sh. Idempotent: a second run only re-applies the overlay.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"; ENV_QUIET=1 . "$DIR/env.sh"
-V=2026.11.2 NS=kagent
+V="$KAGENT_VERSION" NS=kagent
 CHART=oci://us-docker.pkg.dev/solo-public/kagent-enterprise-helm/charts/kagent-enterprise
 K="kubectl --context $KCTX"
 

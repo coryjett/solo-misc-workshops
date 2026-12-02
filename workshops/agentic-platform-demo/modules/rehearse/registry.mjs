@@ -1,0 +1,85 @@
+// Browser rehearsal of the registry modules R1-R4 against the lab registry UI (http://localhost:12121/are/),
+// signing in through Keycloak. Run after ./reset.sh (R3 needs its staged request):
+//   cd modules/rehearse && npm i && node registry.mjs        screenshots in shots/
+// R3 approves and R4 deploys; both are undone with their card's Cleanup at the end.
+import { chromium } from 'playwright-core';
+import { execSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+mkdirSync('shots', { recursive: true });
+const UI = 'http://localhost:12121/are/';
+const LAB = new URL('../..', import.meta.url).pathname;
+const sh = (c) => execSync(c, { cwd: LAB, shell: '/bin/bash', stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const results = [];
+const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
+
+async function as(user) {
+  const p = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
+  await p.goto(UI, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(3000);
+  if (/keycloak/.test(p.url())) { await p.fill('#username', user); await p.fill('#password', user); await p.click('#kc-login'); await p.waitForTimeout(4000); }
+  p.catalog = async () => { await p.getByRole('link', { name: 'Catalog', exact: true }).first().click(); await p.waitForTimeout(2500); };
+  p.main = async () => p.locator('main').innerText();
+  p.requests = async () => { await p.getByText('Administrative Requests', { exact: true }).click(); await p.waitForTimeout(1500); };
+  return p;
+}
+
+// R1: search, what an agent is made of, who depends on a tool server (admin)
+const adm = await as('admin');
+await adm.catalog();
+await adm.getByPlaceholder(/search/i).first().fill('team:engineering'); await adm.waitForTimeout(1200);
+check('R1 search team:engineering', /anomaly-detector/.test(await adm.main()));
+await adm.getByPlaceholder(/search/i).first().fill(''); await adm.waitForTimeout(800);
+await adm.getByText('incident-triage', { exact: true }).last().click({ force: true }); await adm.waitForTimeout(2500);
+await adm.getByText('Agent Composition', { exact: true }).first().click(); await adm.waitForTimeout(1500);
+const comp = await adm.main();
+check('R1 agent composition (prompt, skill, MCP servers)', /prompt/i.test(comp) && /skill/i.test(comp) && /mcp/i.test(comp));
+await adm.screenshot({ path: 'shots/r1-composition.png' });
+await adm.goto(UI + 'catalog/mcp-server/data-masking-mcp/1.0.0/', { waitUntil: 'domcontentloaded' }); await adm.waitForTimeout(2500);
+await adm.getByText('Used by Agents', { exact: true }).first().click(); await adm.waitForTimeout(1200);
+check('R1 used by agents', /incident-triage/.test(await adm.main()));
+
+// R2: eng-dev sees engineering and shared items, no sales items
+const eng = await as('eng-dev');
+await eng.catalog();
+const ec = await eng.main();
+check('R2 eng-dev sees engineering items', /team:engineering/.test(ec));
+check('R2 eng-dev sees no sales items', !/team:sales/.test(ec));
+
+// R3: eng-dev can only withdraw; admin approves through the confirm dialog; 2.0.0 gains data-masking-mcp
+await eng.requests();
+const engReq = (await eng.main()).replace(/\n+/g, ' ');
+check('R3 request pending for eng-dev', /release-readiness-checker \| ?2\.0\.0|release-readiness-checker\s+2\.0\.0/.test(engReq) || /release-readiness-checker/.test(engReq) && /2\.0\.0/.test(engReq));
+check('R3 eng-dev has Withdraw, no Approve', await eng.getByRole('button', { name: 'Withdraw', exact: true }).count() > 0 && await eng.getByRole('button', { name: 'Approve', exact: true }).count() === 0);
+await adm.catalog(); await adm.requests();
+await adm.getByRole('button', { name: 'Approve', exact: true }).first().click(); await adm.waitForTimeout(1500);
+const dlg = adm.locator('[role=dialog],[role=alertdialog]');
+check('R3 confirm dialog', /will be approved/.test(await dlg.first().innerText().catch(() => '')));
+await dlg.first().getByRole('button', { name: 'Approve', exact: true }).click(); await adm.waitForTimeout(3000);
+check('R3 approved: 2.0.0 live', /release-readiness-checker\s+2\.0\.0/.test(sh('. ./env.sh >/dev/null 2>&1; as_user admin >/dev/null; arctl get agents')));
+await adm.catalog();
+await adm.getByText('release-readiness-checker', { exact: true }).last().click({ force: true }); await adm.waitForTimeout(2500);
+await adm.getByText('Agent Composition', { exact: true }).first().click(); await adm.waitForTimeout(1500);
+check('R3 2.0.0 depends on data-masking-mcp', /\/2\.0\.0\//.test(adm.url()) && /data-masking-mcp/.test(await adm.main()));
+await adm.screenshot({ path: 'shots/r3-approved.png' });
+sh('./modules/run-module.sh R3 --cleanup');
+
+// R4: deploy customer-records-mcp to the gateway from the UI; eng-dev gets its tools, sales-dev none
+await adm.goto(UI + 'catalog/mcp-server/customer-records-mcp/1.0.0/', { waitUntil: 'domcontentloaded' }); await adm.waitForTimeout(3000);
+await adm.getByRole('button', { name: 'Deploy', exact: true }).first().click(); await adm.waitForTimeout(2000);
+const d = adm.locator('[role=dialog]').first();
+await d.locator('input').nth(0).fill('customer-records-mcp'); await d.locator('input').nth(1).fill('/records');
+await d.getByRole('button', { name: '+ Add Policy' }).click(); await adm.waitForTimeout(1200);
+await d.locator('input[placeholder^="mcp.tool.name"]').fill(sh('cat catalog/gateway/access-rule.txt').trim());
+await d.getByRole('button', { name: 'Deploy MCP Server' }).click(); await adm.waitForTimeout(5000);
+check('R4 deploy lands on Instances', /instances/.test(adm.url()) && /customer-records-mcp/.test(await adm.main()));
+let tools = '';
+for (let i = 0; i < 10 && !/eng-dev: 3 tools/.test(tools); i++) { await adm.waitForTimeout(3000); tools = sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py eng-dev list 2>&1 || true'); }
+check('R4 eng-dev gets 3 tools', /eng-dev: 3 tools/.test(tools), tools.split('\n')[0]);
+check('R4 sales-dev gets 0 tools', /sales-dev: 0 tools/.test(sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py sales-dev list 2>&1 || true')));
+sh('./modules/run-module.sh R4 --cleanup');
+
+await browser.close();
+console.log(results.join('\n'));
+const failed = results.filter(r => r.startsWith('FAIL')).length;
+console.log(failed ? `RESULT: ${failed} FAILED` : 'RESULT: ALL PASS');
+process.exit(failed ? 1 : 0);

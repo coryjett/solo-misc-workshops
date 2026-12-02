@@ -8,11 +8,11 @@ export DEMO_DIR="${DEMO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)}"
 [ -f "$DEMO_DIR/local.env" ] && . "$DEMO_DIR/local.env"
 export CLUSTER=agentic-demo
 export KCTX="kind-${CLUSTER}"
-export KIND_NODE_IMAGE="kindest/node:v1.36.1"   # 1.36+ for Agent Substrate (kagent 1.x)
+export KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-kindest/node:v1.36.1}"   # 1.36+ for Agent Substrate (kagent 1.x)
 
-export ARE_VERSION=2026.9.0          # helm chart version (no leading v)
-export ARE_IMAGE_TAG=v2026.9.0       # server image tag
-export ARCTL_VERSION=v2026.9.0
+export ARE_VERSION="${ARE_VERSION:-2026.9.0}"         # helm chart version (no leading v)
+export ARE_IMAGE_TAG="${ARE_IMAGE_TAG:-v${ARE_VERSION}}"      # server image tag
+export ARCTL_VERSION="${ARCTL_VERSION:-v${ARE_VERSION}}"
 
 # Host ports (kind extraPortMappings -> NodePorts). Change here and rerun 00-02 if one is taken.
 export KC_HOST_PORT=8090      KC_NODE_PORT=30090
@@ -21,7 +21,9 @@ export MCP_HOST_PORT=31313    MCP_NODE_PORT=31313
 export GW_HOST_PORT=8081      GW_NODE_PORT=30081    # agentgateway proxy (MCP + LLM endpoint)
 export UI_HOST_PORT=8082      UI_NODE_PORT=30082    # Solo Enterprise UI
 export KAGENT_HOST_PORT=8084  KAGENT_NODE_PORT=30084 # Solo Enterprise for kagent UI
-export AGW_VERSION=v2026.11.1
+export AGW_VERSION="${AGW_VERSION:-v2026.11.1}"
+export KAGENT_VERSION="${KAGENT_VERSION:-2026.11.2}"   # Solo Enterprise for kagent (no leading v)
+# Every *_VERSION above can be overridden from the environment (CI runs candidate versions this way).
 export TOOLS_NS=demo-tools
 export TOOLS_IMAGE=agw-demo-tools:1
 export GW_URL="http://localhost:${GW_HOST_PORT}"

@@ -15,6 +15,11 @@ Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistr
 - **Topics:** `agentgateway`, `kagent`, `substrate`, `registry`, `demo`. A chain alone (`#K1-K4`) picks them.
 - **Keys:** arrows move, T topics, N notes, R opens the runbook.
 
+**Testing** (GitHub Actions, nothing runs on a laptop)
+- **Every push:** `ci/check-content.py` (card format, links, syntax, generated pages current) and `ci/render-check.mjs` (deck, runbook and diagram for every suggested chain).
+- **Nightly:** `ci/e2e.sh` builds the lab on a fresh runner, runs verify, every module with its Cleanup, and the browser rehearsals ([agentic-demo e2e](../../.github/workflows/agentic-demo-e2e.yml)).
+- **Before an upgrade:** run that workflow by hand with candidate versions; the weekly [upgrade check](../../.github/workflows/agentic-demo-upgrade.yml) does it with the newest releases and opens an issue on failure. Version pins live in `env.sh`.
+
 ## What's in the lab
 
 | Piece | What it shows |
