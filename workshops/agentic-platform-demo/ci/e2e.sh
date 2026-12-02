@@ -13,7 +13,7 @@ printf '%s' "$SOLO_LICENSE_KEY" > "$TMP/solo-license.txt"
 cat > local.env <<ENV
 LICENSE_SOURCE=$TMP/solo-license.txt
 export LOCAL_LLM_BASE_URL=https://api.openai.com/v1
-export LOCAL_LLM_MODEL=${CI_LOCAL_MODEL:-gpt-4.1-nano}
+export LOCAL_LLM_MODEL=${CI_LOCAL_MODEL:-gpt-4.1-mini}
 export LOCAL_LLM_KEY=\$OPENAI_API_KEY
 ENV
 REPORT="${REPORT:-$DIR/ci-report.md}"

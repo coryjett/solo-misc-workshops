@@ -14,9 +14,10 @@ for f in modules/[A-Z][0-9]-*.md; do
   [ "$id" = "S0" ] && continue
   grep -q '^\*\*Status:\*\* draft' "$f" && { row "$id" "skipped" "draft card"; continue; }
   out="$(./modules/run-module.sh "$id" 2>&1)"; rc=$?
-  summary="$(echo "$out" | grep -E "^${id}: [0-9]+ commands" | tail -1)"
+  summary="$(echo "$out" | grep -oE "${id}: [0-9]+ commands, [0-9]+ non-zero exits" | tail -1)"
   if echo "$summary" | grep -qE ' 0 non-zero exits' && [ $rc -eq 0 ]; then res="pass"; else res="FAIL"; fails=$((fails+1)); fi
-  if grep -q '^## Cleanup' "$f" && sed -n '/^## Cleanup/,$p' "$f" | grep -q '```bash'; then
+  # UI-only cards run no commands here (their browser rehearsal does the steps and its own cleanup).
+  if ! echo "$summary" | grep -q ' 0 commands' && grep -q '^## Cleanup' "$f" && sed -n '/^## Cleanup/,$p' "$f" | grep -q '```bash'; then
     cout="$(./modules/run-module.sh "$id" --cleanup 2>&1)"
     echo "$cout" | grep -qE ' 0 non-zero exits' || { res="$res, cleanup FAIL"; fails=$((fails+1)); }
   fi
