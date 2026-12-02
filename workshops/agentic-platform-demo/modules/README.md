@@ -39,6 +39,8 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 | [G3](G3-mcp-guardrails.md) | MCP | Guardrails on tool calls: block destructive tools, mask PII | 4 |
 | [G4](G4-token-flow-obo.md) | Identity | Token flow: on-behalf-of, the backend never sees the user's token | 4 |
 | [G5](G5-mcp-tool-search.md) | MCP | Tool search: hundreds of tools without filling the context | 5 |
+| [G6](G6-mcp-guardrail-service.md) | MCP | Your guardrail service: a third-party check on every tool call | 6 |
+| [G7](G7-mcp-tool-rate-limits.md) | MCP | Rate-limit one tool, not the endpoint | 4 |
 | [A1](A1-a2a-who-calls-whom.md) | A2A | A2A: who can call whom | 8 |
 | [K1](K1-kagent-agents-on-the-platform.md) | Agents | Agents on the platform: kagent behind the gateway | 5 |
 | [K2](K2-kagent-same-agent-different-user.md) | Agents | Same agent, different user, different tools | 4 |
@@ -53,6 +55,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 | [L2](L2-llm-access-by-identity.md) | LLM | Model access by identity | 3 |
 | [L3](L3-llm-prompt-guard.md) | LLM | Prompt-injection guard and prompt masking | 3 |
 | [L4](L4-llm-token-budgets.md) | LLM | Token budgets per user | 4 |
+| [L5](L5-llm-cost-and-budgets.md) | LLM | What it costs: rate card, dollar budgets, usage export | 5 |
 | [X1](X1-extension-points.md) | Platform | Extension points: plug your own logic into routing and policy | 5 |
 | [R0](R0-registry-open-source-workflow.md) | Registry | agentregistry open source: build, publish, discover | 6 |
 | [R1](R1-registry-catalog.md) | Registry | What exists: the catalog | 5 |
@@ -78,6 +81,8 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 - [G2 · Down-scoped SaaS tools (mail and code-hosting stand-ins)](G2-mcp-down-scoped-saas.md) _(8 min)_
 - [G3 · Guardrails on tool calls: block destructive tools, mask PII](G3-mcp-guardrails.md) _(4 min)_
 - [G5 · Tool search: hundreds of tools without filling the context](G5-mcp-tool-search.md) _(5 min)_
+- [G6 · Your guardrail service: a third-party check on every tool call](G6-mcp-guardrail-service.md) _(6 min)_
+- [G7 · Rate-limit one tool, not the endpoint](G7-mcp-tool-rate-limits.md) _(4 min)_
 
 ### Identity
 - [G4 · Token flow: on-behalf-of, the backend never sees the user's token](G4-token-flow-obo.md) _(4 min)_
@@ -101,6 +106,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 - [L2 · Model access by identity](L2-llm-access-by-identity.md) _(3 min)_
 - [L3 · Prompt-injection guard and prompt masking](L3-llm-prompt-guard.md) _(3 min)_
 - [L4 · Token budgets per user](L4-llm-token-budgets.md) _(4 min)_
+- [L5 · What it costs: rate card, dollar budgets, usage export](L5-llm-cost-and-budgets.md) _(5 min)_
 
 ### Registry
 - [R0 · agentregistry open source: build, publish, discover](R0-registry-open-source-workflow.md) _(6 min)_

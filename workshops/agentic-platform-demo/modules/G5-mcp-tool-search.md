@@ -1,7 +1,7 @@
 # G5 · Tool search: hundreds of tools without filling the context
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G4](G4-token-flow-obo.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G4](G4-token-flow-obo.md) · Next: [G6](G6-mcp-guardrail-service.md)
 <!-- nav:end -->
 
 **Area:** MCP · **Time:** 5 min
@@ -125,5 +125,5 @@ MCP_URL=$GW_URL/mcp ./scripts/mcp.py eng-dev list
 None: the config is part of the lab; the module only lists, looks up and calls tools (the delete is blocked).
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G4](G4-token-flow-obo.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G4](G4-token-flow-obo.md) · Next: [G6](G6-mcp-guardrail-service.md)
 <!-- nav:end -->

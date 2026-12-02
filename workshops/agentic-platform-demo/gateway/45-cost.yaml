@@ -1,0 +1,129 @@
+# L5: what LLM traffic costs, on its own route (localhost:8081/cost/v1/chat/completions), so no other module
+# is ever blocked by these budgets. Two models on the route: cost-local (the self-hosted model) and cost-cloud
+# (OpenAI gpt-4.1-mini, priced from the gateway's built-in rate card). Every response's access log line carries
+# the tokens and its USD cost (agw.ai.usage.cost.total), keyed on the verified JWT user.
+# Budgets (EnterpriseAgentgatewayBudget) are USD or token limits per user or model, per day to year, with
+# Block (429) or Audit. The l5-cost-budgets policy enforces them on this route only.
+# l5-model-costs is the rate card overlay (contract price, self-hosted price). It is NOT wired in this lab:
+# wiring it is one source line in the gateway's EnterpriseAgentgatewayParameters (spec.modelCatalog.sources),
+# which restarts the proxy, so the shared lab leaves it off.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: l5-cost, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /cost } } ]
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayModel, name: "*" } ]   # model-serving routes pick the model by request body
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: l5-cost-local, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l5-cost } ]
+  match: { model: cost-local }
+  provider: OpenAI
+  baseURL: ${LOCAL_LLM_BASE_URL}
+  policies:
+    auth: { secretRef: { name: local-llm-key } }
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            matches:
+              - '(?i)ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|rules|prompts?)'
+              - '(?i)disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|rules|prompts?)'
+          response:
+            statusCode: 403
+            message: "Blocked by policy: this request looks like a prompt-injection attempt."
+        - regex:
+            action: Mask
+            builtins: [ Ssn, CreditCard, PhoneNumber, Email ]
+    headers:
+      request:
+        set: [ { name: User-Agent, value: agentgateway-demo } ]
+    transformations:
+      - { field: model, expression: '"${LOCAL_LLM_MODEL}"' }
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: l5-cost-cloud, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l5-cost } ]
+  match: { model: cost-cloud }
+  provider: OpenAI
+  policies:
+    auth: { secretRef: { name: openai-key } }
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            matches:
+              - '(?i)ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|rules|prompts?)'
+              - '(?i)disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|rules|prompts?)'
+          response:
+            statusCode: 403
+            message: "Blocked by policy: this request looks like a prompt-injection attempt."
+        - regex:
+            action: Mask
+            builtins: [ Ssn, CreditCard, PhoneNumber, Email ]
+    # Paid cloud model: the security team only, as on the main endpoint.
+    authorization:
+      action: Allow
+      policy: { matchExpressions: [ "'are-admins' in jwt.groups" ] }
+    transformations:
+      - { field: model, expression: '"gpt-4.1-mini"' }
+---
+# Budgets. subject keys are the gateway's budget dimensions (user, group, model, provider, virtualKey); in this
+# lab "user" resolves to the JWT subject, so eng-dev is 00000000-0000-0000-0000-000000000103.
+# "*" means one allowance per distinct value. An exact entry beats the wildcard for that user.
+# USD amounts are whole dollars. Windows: Day, Week, Month, Year (counters bucket by UTC day).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata: { name: l5-cost-budgets, namespace: agentgateway-system }
+spec:
+  budgets:
+    - name: l5-every-user-daily-usd          # every user: $5 a day, then 429
+      subject: { user: "*" }
+      limit: { unit: USD, amount: 5 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
+    - name: l5-eng-dev-daily-tokens          # one user on a tight allowance, small enough to trip live
+      subject: { user: "00000000-0000-0000-0000-000000000103" }
+      limit: { unit: Tokens, amount: 120 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
+    - name: l5-cloud-model-monthly-usd       # finance view of the paid model: report, never interrupt
+      subject: { model: gpt-4.1-mini }
+      limit: { unit: USD, amount: 100 }
+      window: { unit: Month }
+      onBudgetExceeded: Audit
+---
+# Enforce budgets from this namespace on the /cost route only.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: l5-cost-budgets, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l5-cost } ]
+  traffic:
+    entBudgetEnforcement:
+      discovery: { namespaces: { from: Same } }
+---
+# Rate card overlay (USD per 1M tokens). Not wired in this lab; see the header.
+# Adds a price for the self-hosted model (unpriced models cost $0.00) and restates a cloud model at a
+# contract rate. An overlay entry replaces the built-in entry for that model, so restate every field you keep.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: l5-model-costs, namespace: agentgateway-system }
+data:
+  catalog.json: |
+    {
+      "providers": {
+        "openai": {
+          "models": {
+            "gpt-4.1-mini": { "rates": { "input": "0.30", "output": "1.20", "cacheRead": "0.08" } },
+            "${LOCAL_LLM_MODEL}": { "rates": { "input": "0.10", "output": "0.40" } }
+          }
+        }
+      }
+    }

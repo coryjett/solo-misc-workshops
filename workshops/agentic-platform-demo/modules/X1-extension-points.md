@@ -1,7 +1,7 @@
 # X1 · Extension points: plug your own logic into routing and policy
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [L4](L4-llm-token-budgets.md) · Next: [R0](R0-registry-open-source-workflow.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [R0](R0-registry-open-source-workflow.md)
 <!-- nav:end -->
 
 **Area:** Platform · **Time:** 5 min
@@ -53,5 +53,5 @@ virtualModel:
 None: this module only reads or calls things; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [L4](L4-llm-token-budgets.md) · Next: [R0](R0-registry-open-source-workflow.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [R0](R0-registry-open-source-workflow.md)
 <!-- nav:end -->

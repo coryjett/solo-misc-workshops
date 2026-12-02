@@ -2,7 +2,8 @@
 import re, sys
 
 def g(line, key):
-    m = re.search(re.escape(key) + r'=("[^"]*"|\S+)', line)
+    # Whole field names only: `user=` must not match inside `agentgateway.user=`.
+    m = re.search(r'(?:^|\s)' + re.escape(key) + r'=("[^"]*"|\S+)', line)
     return m.group(1).strip('"') if m else ""
 
 for line in sys.stdin:

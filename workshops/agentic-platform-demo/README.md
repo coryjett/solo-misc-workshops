@@ -54,6 +54,8 @@ One governed front door for tools: federation, per-user tool access, guardrails 
 - [G2 · Down-scoped SaaS tools (mail and code-hosting stand-ins)](modules/G2-mcp-down-scoped-saas.md) _(8 min)_
 - [G3 · Guardrails on tool calls: block destructive tools, mask PII](modules/G3-mcp-guardrails.md) _(4 min)_
 - [G5 · Tool search: hundreds of tools without filling the context](modules/G5-mcp-tool-search.md) _(5 min)_
+- [G6 · Your guardrail service: a third-party check on every tool call](modules/G6-mcp-guardrail-service.md) _(6 min)_
+- [G7 · Rate-limit one tool, not the endpoint](modules/G7-mcp-tool-rate-limits.md) _(4 min)_
 
 ### Identity
 
@@ -89,6 +91,7 @@ One endpoint for models: routing and failover, access by identity, prompt guards
 - [L2 · Model access by identity](modules/L2-llm-access-by-identity.md) _(3 min)_
 - [L3 · Prompt-injection guard and prompt masking](modules/L3-llm-prompt-guard.md) _(3 min)_
 - [L4 · Token budgets per user](modules/L4-llm-token-budgets.md) _(4 min)_
+- [L5 · What it costs: rate card, dollar budgets, usage export](modules/L5-llm-cost-and-budgets.md) _(5 min)_
 
 ### Registry
 

@@ -1,7 +1,7 @@
 # L4 · Token budgets per user
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L3](L3-llm-prompt-guard.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L3](L3-llm-prompt-guard.md) · Next: [L5](L5-llm-cost-and-budgets.md)
 <!-- nav:end -->
 
 **Area:** LLM · **Time:** 4 min
@@ -75,5 +75,5 @@ llm_call sales-dev budget budget "What does an API gateway do?"
 None: the config is part of the lab and the module only sends requests. Budget counters reset each minute.
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L3](L3-llm-prompt-guard.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L3](L3-llm-prompt-guard.md) · Next: [L5](L5-llm-cost-and-budgets.md)
 <!-- nav:end -->

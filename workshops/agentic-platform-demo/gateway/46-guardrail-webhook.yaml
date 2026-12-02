@@ -1,0 +1,168 @@
+# G6: your own guardrail service on every tool call, at localhost:8081/guard/mcp. The same three systems as /mcp,
+# but each tools/call goes to g6-guard (tools/g6-guard/guard.py, an ExtMCP gRPC policy server) twice:
+#   before the tool runs   (refuse a site_id outside the caller's region, refuse switched-off tools)
+#   after the tool returns (redact phone numbers in the result)
+# Rules live in the ConfigMap g6-guard-rules; the service re-reads it every 2s, so a rule change needs no gateway change.
+# failureMode FailClosed: guard down means no tool calls on this route. Separate path: /mcp is untouched.
+# Image: agw-demo-g6-guard:1, built from tools/g6-guard and imported into the kind node by modules/G6 step 1.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: g6-guard-rules, namespace: agentgateway-system }
+data:
+  rules.json: |
+    {
+      "regions": { "east": ["site-112"], "west": ["site-205"] },
+      "users": { "admin": ["east", "west"], "eng-dev": ["east"], "sales-dev": ["east"] },
+      "blocked_tools": ["delete_customer_record"],
+      "redact": [ { "name": "PHONE", "regex": "\\b\\d{3}-\\d{3}-\\d{4}\\b" } ],
+      "approval_url": "https://approvals.example.internal/request"
+    }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: g6-guard, namespace: agentgateway-system }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: g6-guard-read-rules, namespace: agentgateway-system }
+rules:
+  - { apiGroups: [""], resources: [configmaps], resourceNames: [g6-guard-rules], verbs: [get] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: g6-guard-read-rules, namespace: agentgateway-system }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: g6-guard-read-rules }
+subjects: [ { kind: ServiceAccount, name: g6-guard, namespace: agentgateway-system } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: g6-guard, namespace: agentgateway-system, labels: { app: g6-guard } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: g6-guard } }
+  template:
+    metadata: { labels: { app: g6-guard } }
+    spec:
+      serviceAccountName: g6-guard
+      containers:
+        - name: guard
+          image: agw-demo-g6-guard:1
+          imagePullPolicy: Never
+          ports: [ { containerPort: 9001 } ]
+          readinessProbe: { tcpSocket: { port: 9001 }, periodSeconds: 2 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: g6-guard, namespace: agentgateway-system }
+spec:
+  selector: { app: g6-guard }
+  ports: [ { name: grpc, port: 9001, targetPort: 9001, appProtocol: kubernetes.io/h2c } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: g6-guard-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: g6-guard-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /guard/mcp } } ]
+      backendRefs: [ { name: g6-guard-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# Same IdP check as /mcp: the guard is told who is calling (from the verified token), never trusts the client.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g6-guard-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: g6-guard-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/${KC_REALM}/protocol/openid-connect/certs
+              cacheDuration: 5m
+---
+# The callout: tools/call Full = ask the guard before the tool runs AND after it returns.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g6-guard-callout, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g6-guard-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          # Same destructive-tool block as /mcp (G3), so this route is not a way around it.
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Full }
+            remote:
+              backendRef: { name: g6-guard, port: 9001 }
+              failureMode: FailClosed
+              metadata: { user: jwt.preferred_username }
+          # Same masking as /mcp (G3), after the guard: anything the guard leaves is still masked.
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# Same per-team tool rules and on-behalf-of token as /mcp (G1, G4), so /guard/mcp is an extra layer, not a bypass.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g6-guard-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g6-guard-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g6-guard-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g6-guard-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

@@ -1,0 +1,139 @@
+# G7: rate limit ONE tool, not the endpoint, in layers, on its own route (localhost:8081/rl/mcp) so no
+# other module is ever rate limited. Same three systems and the same team rules as /mcp (G1).
+# opsapi_get_site_hours gets two limits at once, both counted per minute in the rate limit service:
+#   per user  (verified jwt.sub)                3 calls
+#   per group (the caller's are-* role group)   5 calls, shared by everyone in that group
+# Every limit is checked on each call and the tighter one wins. Every other tool, and initialize /
+# tools/list, never matches a descriptor, so it is never counted. The tool name is read from the
+# JSON-RPC body with CEL, as in the workshop's MCP tool rate limiting lab.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: g7-rl-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: g7-rl-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /rl/mcp } } ]
+      backendRefs: [ { name: g7-rl-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# Layer 1: per user, per tool. One RateLimitConfig per layer: v2026.11.1 merges every rateLimits entry of
+# one config into a single descriptor, so two layers inside one config never match.
+apiVersion: ratelimit.solo.io/v1alpha1
+kind: RateLimitConfig
+metadata: { name: g7-tool-per-user, namespace: agentgateway-system }
+spec:
+  raw:
+    descriptors:
+      - key: g7_tool
+        value: opsapi_get_site_hours
+        descriptors:
+          - key: g7_user
+            rateLimit: { unit: MINUTE, requestsPerUnit: 3 }
+    rateLimits:
+      - type: REQUEST
+        actions:
+          - cel: { key: g7_tool, expression: 'json(request.body).with(body, body.method == "tools/call" ? string(body.params.name) : "none")' }
+          - cel: { key: g7_user, expression: 'jwt.sub' }
+---
+# Layer 2: per group, per tool. Looser, but shared by everyone in the caller's are-* role group.
+apiVersion: ratelimit.solo.io/v1alpha1
+kind: RateLimitConfig
+metadata: { name: g7-tool-per-group, namespace: agentgateway-system }
+spec:
+  raw:
+    descriptors:
+      - key: g7_tool
+        value: opsapi_get_site_hours
+        descriptors:
+          - key: g7_group
+            rateLimit: { unit: MINUTE, requestsPerUnit: 5 }
+    rateLimits:
+      - type: REQUEST
+        actions:
+          - cel: { key: g7_tool, expression: 'json(request.body).with(body, body.method == "tools/call" ? string(body.params.name) : "none")' }
+          - cel: { key: g7_group, expression: 'jwt.groups.exists(g, g.startsWith("are-")) ? jwt.groups.filter(g, g.startsWith("are-"))[0] : "none"' }
+---
+# Both layers on the G7 route only. Each config is checked on every call; the tighter one wins.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g7-tool-rate-limits, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: g7-rl-mcp } ]
+  traffic:
+    entRateLimit:
+      global:
+        rateLimitConfigRefs: [ { name: g7-tool-per-user }, { name: g7-tool-per-group } ]
+---
+# Same team rules as /mcp (G1), so this route is not a way around them.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g7-rl-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g7-rl-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+# Same data guardrails as /mcp (G3).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g7-rl-guardrails, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g7-rl-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# On-Behalf-Of, as on /mcp (G4).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g7-rl-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g7-rl-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

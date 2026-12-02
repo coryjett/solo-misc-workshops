@@ -89,3 +89,6 @@ $K create namespace agentgateway-system --dry-run=client -o yaml | $K apply -f -
 $K -n agentgateway-system create configmap opsapi-openapi --from-literal=schema="$SPEC" --dry-run=client -o yaml | $K apply -f - >/dev/null
 $K -n "$TOOLS_NS" get pods
 echo TOOLS-READY
+# G6's guardrail service image (its objects are applied with the rest of gateway/ by 04-gateway-config.sh).
+docker build -q -t agw-demo-g6-guard:1 "$DIR/tools/g6-guard" >/dev/null
+docker save agw-demo-g6-guard:1 | docker exec -i "${CLUSTER}-control-plane" ctr -n k8s.io images import --all-platforms - >/dev/null
