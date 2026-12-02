@@ -94,6 +94,7 @@ One endpoint for models: routing and failover, access by identity, prompt guards
 
 The catalog of agents, MCP servers and models: ownership, team scoping, approvals, publishing and audit.
 
+- [R0 · agentregistry open source: build, publish, discover](modules/R0-registry-open-source-workflow.md) _(6 min)_
 - [R1 · What exists: the catalog](modules/R1-registry-catalog.md) _(5 min)_
 - [R2 · Who sees what in the catalog](modules/R2-registry-team-scoping.md) _(3 min)_
 - [R3 · A change request and its approval](modules/R3-registry-approval.md) _(6 min)_

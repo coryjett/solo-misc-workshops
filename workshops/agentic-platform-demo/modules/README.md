@@ -54,6 +54,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 | [L3](L3-llm-prompt-guard.md) | LLM | Prompt-injection guard and prompt masking | 3 |
 | [L4](L4-llm-token-budgets.md) | LLM | Token budgets per user | 4 |
 | [X1](X1-extension-points.md) | Platform | Extension points: plug your own logic into routing and policy | 5 |
+| [R0](R0-registry-open-source-workflow.md) | Registry | agentregistry open source: build, publish, discover | 6 |
 | [R1](R1-registry-catalog.md) | Registry | What exists: the catalog | 5 |
 | [R2](R2-registry-team-scoping.md) | Registry | Who sees what in the catalog | 3 |
 | [R3](R3-registry-approval.md) | Registry | A change request and its approval | 6 |
@@ -102,6 +103,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 - [L4 · Token budgets per user](L4-llm-token-budgets.md) _(4 min)_
 
 ### Registry
+- [R0 · agentregistry open source: build, publish, discover](R0-registry-open-source-workflow.md) _(6 min)_
 - [R1 · What exists: the catalog](R1-registry-catalog.md) _(5 min)_
 - [R2 · Who sees what in the catalog](R2-registry-team-scoping.md) _(3 min)_
 - [R3 · A change request and its approval](R3-registry-approval.md) _(6 min)_

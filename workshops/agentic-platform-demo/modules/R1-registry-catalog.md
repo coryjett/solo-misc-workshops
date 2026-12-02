@@ -1,7 +1,7 @@
 # R1 · What exists: the catalog
 
 <!-- nav:start -->
-[All modules](README.md) · [Registry](README.md#registry) · Previous: [X1](X1-extension-points.md) · Next: [R2](R2-registry-team-scoping.md)
+[All modules](README.md) · [Registry](README.md#registry) · Previous: [R0](R0-registry-open-source-workflow.md) · Next: [R2](R2-registry-team-scoping.md)
 <!-- nav:end -->
 
 **Area:** Registry · **Time:** 6 min
@@ -46,5 +46,5 @@
 None: this module only reads or calls things; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [Registry](README.md#registry) · Previous: [X1](X1-extension-points.md) · Next: [R2](R2-registry-team-scoping.md)
+[All modules](README.md) · [Registry](README.md#registry) · Previous: [R0](R0-registry-open-source-workflow.md) · Next: [R2](R2-registry-team-scoping.md)
 <!-- nav:end -->
