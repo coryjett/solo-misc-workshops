@@ -4,7 +4,7 @@
 #   after the tool returns (redact phone numbers in the result)
 # Rules live in the ConfigMap g6-guard-rules; the service re-reads it every 2s, so a rule change needs no gateway change.
 # failureMode FailClosed: guard down means no tool calls on this route. Separate path: /mcp is untouched.
-# Image: agw-demo-g6-guard:1, built from tools/g6-guard and imported into the kind node by modules/G6 step 1.
+# Image: agw-demo-g6-guard:2, built from tools/g6-guard and imported into the kind node by modules/G6 step 1.
 apiVersion: v1
 kind: ConfigMap
 metadata: { name: g6-guard-rules, namespace: agentgateway-system }
@@ -46,7 +46,7 @@ spec:
       serviceAccountName: g6-guard
       containers:
         - name: guard
-          image: agw-demo-g6-guard:1
+          image: agw-demo-g6-guard:2
           imagePullPolicy: Never
           ports: [ { containerPort: 9001 } ]
           readinessProbe: { tcpSocket: { port: 9001 }, periodSeconds: 2 }

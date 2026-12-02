@@ -66,9 +66,20 @@ class Guard(rpc.ExtMcpServicer):
         allowed = RULES.get("users", {}).get(user)
         if allowed is None:
             return deny(f"guard: no rules for caller '{user}'", user, tool)
-        site = args.get("site_id")
-        if site is not None:
-            region = next((r for r, sites in RULES.get("regions", {}).items() if site in sites), None)
+        # site_id may sit at the top level or nested (OpenAPI tools put arguments under path/query/body):
+        # check every site_id in the arguments; any site outside the caller's regions is refused.
+        sites = []
+        def walk(v):
+            if isinstance(v, dict):
+                for k, x in v.items():
+                    if k == "site_id" and isinstance(x, (str, int)): sites.append(str(x))
+                    else: walk(x)
+            elif isinstance(v, list):
+                for x in v: walk(x)
+        walk(args)
+        site = sites[0] if sites else None
+        for site in sites:
+            region = next((r for r, ss in RULES.get("regions", {}).items() if site in ss), None)
             if region not in allowed:
                 return deny(f"guard: {site} is in region {region or 'unknown'}; {user} may only query {', '.join(allowed)}. "
                             f"Request access: {RULES.get('approval_url', '')}?user={user}&site={site}", user, tool)

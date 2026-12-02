@@ -100,6 +100,7 @@ kubectl --context $KCTX -n agentgateway-system logs deploy/mcp-gateway --since=3
 
 ## Don't claim
 
+- Limits are keyed on the tool name in the JSON-RPC request body. A body the gateway cannot parse as one JSON object (for example a JSON-RPC batch, which current MCP clients do not send) is not counted against a tool limit.
 - An HTTP 429 on MCP: a tool-level denial is HTTP 200 with a JSON-RPC error (the LLM route in L4 does return 429).
 - That the denied call's log line names the tool (it names the user and `reason=RateLimit`; the tool name is empty).
 - That `./scripts/logs.sh` (Terminal 2) shows the denials: it only prints tools/list and tools/call lines, and a denied call is logged without an MCP method.
