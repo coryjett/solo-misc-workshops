@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { pick } from './lib.mjs';
 mkdirSync('shots', { recursive: true });
 const UI = 'http://localhost:8084', CTX = 'kind-agentic-demo';
-const k = (c) => execSync(`kubectl --context ${CTX} ${c}`).toString().trim();
+const k = (c) => execSync(`kubectl --context ${CTX} ${c}`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim();
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
