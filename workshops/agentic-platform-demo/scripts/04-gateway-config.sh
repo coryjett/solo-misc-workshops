@@ -29,6 +29,9 @@ $K -n agentgateway-system create secret tls mcp-gateway-tls --cert="$DIR/.secret
 # X3's Cedar policy: the .cedar file is the one source, loaded as ConfigMap x3-cedar-policy (gateway/53-cedar.yaml mounts it).
 $K -n agentgateway-system create configmap x3-cedar-policy --from-file=policy.cedar="$DIR/tools/x3-cedar/policy.cedar" \
   --dry-run=client -o yaml | $K apply -f - >/dev/null
+# G8: the stand-in workload identity provider's key and JWKS (made once in .secrets/), inlined into gateway/54-*.
+"$DIR/tools/g8-dual/keys.sh" >/dev/null
+export G8_JWKS="$(cat "$DIR/.secrets/g8-workload-jwks.json")"
 for f in "$DIR"/gateway/*.yaml; do render "$f"; echo "---"; done | $K apply -f - >/dev/null
 $K -n agentgateway-system rollout status deploy/mcp-gateway --timeout=180s >/dev/null
 $K -n "$TOOLS_NS" rollout status deploy/injection-guard --timeout=180s >/dev/null

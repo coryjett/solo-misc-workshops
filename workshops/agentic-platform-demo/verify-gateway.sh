@@ -78,6 +78,39 @@ check "sales-dev's user token has no may_act"    "may_act  (none)" "$R"
 check "sales-dev (no may_act): STS refuses"      "does not contain may_act" "$R"
 check "agent not in may_act: STS refuses"        "does not match may_act" "$("$G9" eng-dev ops-agent 2>&1)"
 rm -f "$DIR/.secrets/g9.jwt"
+echo "## two credentials (/dual/mcp): introspected user token + workload JWT, same team rules, guardrails, OBO"
+g8() { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=60); print(r.stdout+r.stderr)' "$DIR/tools/g8-dual/g8.py" "$@" 2>&1; }
+G8FAIL=$FAIL
+g8 forget >/dev/null
+check "/dual: no credentials -> 401"            "HTTP 401" "$(g8 none list)"
+check "/dual: user token only -> 401"           "HTTP 401" "$(g8 user list)"
+check "/dual: workload token only -> 403 (ext-auth)" "HTTP 403" "$(g8 workload list)"
+check "/dual: workload JWT as the Bearer -> 401" "HTTP 401" "$(g8 swapped list)"
+check "/dual: both, eng-dev gets records tools"  "records_lookup_customer" "$(g8 both list)"
+check "/dual: both, sales-dev gets 4 tools"     "4 tools" "$(G8_USER=sales-dev g8 both list)"
+W="$(g8 both call records_whoami '{}')"
+check "/dual: backend gets x-user-id from introspection" "x-user-id header: eng-dev" "$W"
+check "/dual: workload token removed before the backend" "workload token header: not received" "$W"
+check "/dual: OBO token for the user"           "agentgateway-system.svc.cluster.local:7777" "$W"
+check "/dual: client's own x-user-id overwritten" "x-user-id header: eng-dev" "$(G8_FORGE_USER=admin g8 both call records_whoami '{}')"
+check "/dual: active user token with no user name -> 403" "HTTP 403" "$(g8 nameless list)"
+echo "      refused by: $(kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since=1m 2>/dev/null | grep 'route=agentgateway-system/g8-dual-mcp' | grep 'http.status=403' | tail -1 | grep -oE 'reason=[A-Za-z]+' || echo '(no log line)')"
+check "/dual: PII masked"                       "[DOB REDACTED]" "$(g8 both call records_lookup_customer '{"customer_id":"C-1001"}')"
+check "/dual: destructive tool blocked"         "destructive tools are not available" "$(g8 both call records_delete_customer_record '{"customer_id":"C-1001"}')"
+g8 login eng-dev >/dev/null
+check "/dual: signed-in session accepted"       "x-user-id header: eng-dev" "$(g8 both call records_whoami '{}')"
+g8 logout >/dev/null
+check "/dual: same token after sign-out -> 403" "HTTP 403" "$(g8 both call records_whoami '{}')"
+check "/mcp still accepts that token (local JWT check)" "eng-dev (sub" "$(G8_URL=$MCP_URL g8 user call records_whoami '{}')"
+g8 forget >/dev/null
+if [ "$FAIL" != "$G8FAIL" ]; then   # diagnostics for a failed /dual check (no tokens printed)
+  echo "      whoami on /dual: $(echo "$W" | tr '\n' ' ' | cut -c1-300)"
+  kubectl --context "$KCTX" -n agentgateway-system get enterpriseagentgatewaypolicy -o name | grep g8- | while read -r p; do
+    echo "      $p: $(kubectl --context "$KCTX" -n agentgateway-system get "$p" -o jsonpath='{.status}' | cut -c1-400)"; done
+  kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since=3m 2>/dev/null | grep 'g8-dual' | tail -8 | cut -c1-600 | sed 's/^/      /'
+  EA="$(kubectl --context "$KCTX" -n agentgateway-system get pods -o name | grep ext-auth | head -1)"
+  [ -n "$EA" ] && kubectl --context "$KCTX" -n agentgateway-system logs "$EA" --all-containers --since=3m --tail=15 2>/dev/null | cut -c1-400 | sed 's/^/      /'
+fi
 
 echo "## A2A: users reach agent-a only; only agent-a calls agent-b and agent-c"
 UT=$(are_token sales-dev)

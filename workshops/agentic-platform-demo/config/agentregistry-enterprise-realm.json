@@ -231,7 +231,8 @@
             "full.path": "false",
             "id.token.claim": "true",
             "access.token.claim": "true",
-            "userinfo.token.claim": "true"
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
           }
         },
         {
@@ -438,6 +439,31 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "g8-introspect",
+      "name": "G8 gateway token introspection (no sign-in flows)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "g8-introspect-demo-secret-not-for-prod",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": []
+    },
+    {
+      "clientId": "g8-nameless",
+      "name": "G8 negative test: user tokens with no user name or groups claims",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": [],
+      "redirectUris": [],
+      "webOrigins": []
     }
   ],
   "components": {

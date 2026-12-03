@@ -44,7 +44,17 @@ def delete_customer_record(customer_id: str) -> str:
 @mcp.tool()
 def whoami(ctx: Context) -> str:
     """Report which user identity reached the records system."""
-    return f"Records system sees caller: {_caller(ctx)}"
+    out = f"Records system sees caller: {_caller(ctx)}"
+    try:
+        h = ctx.request_context.request.headers
+    except Exception:
+        return out
+    # G8 (two credentials on one route): show the user id the gateway passed on, and whether the
+    # workload credential leaked through. Other routes send neither header, so their answer is unchanged.
+    if "x-user-id" in h or "x-workload-token" in h:
+        out += f"\nx-user-id header: {h.get('x-user-id', '(none)')}"
+        out += "\nworkload token header: " + ("RECEIVED (should have been removed)" if "x-workload-token" in h else "not received")
+    return out
 
 if __name__ == "__main__":
     mcp.run(transport="streamable-http")

@@ -64,6 +64,7 @@ One governed front door for tools: federation, per-user tool access, guardrails 
 - [G5 · Tool search: hundreds of tools without filling the context](modules/G5-mcp-tool-search.md) _(5 min)_
 - [G6 · Your guardrail service: a third-party check on every tool call](modules/G6-mcp-guardrail-service.md) _(6 min)_
 - [G7 · Rate-limit one tool, not the endpoint](modules/G7-mcp-tool-rate-limits.md) _(4 min)_
+- [G8 · Two credentials on one MCP route: a user token and a workload token](modules/G8-two-credentials.md) _(5 min)_
 
 ### Identity
 
