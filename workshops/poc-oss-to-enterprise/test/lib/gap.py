@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads probe output (<epoch-ms> <status> per line) and reports the interruption: failed attempts,
 the longest run of failures (last success before it to first success after it), and the statuses seen."""
-import sys, collections
+import os, sys, collections
 rows = [l.split() for l in sys.stdin if l.strip() and l.split()[0].isdigit()]
 rows = [(int(t), s) for t, s in rows]
 fails = [r for r in rows if r[1] != "200"]
@@ -16,7 +16,10 @@ for t, s in rows:
     elif cur_start is None:
         cur_start = t
 open_ended = cur_start is not None
+patch = int(os.environ.get("PATCH_MS", "0") or 0)
+where = f" gap_from_patch=+{(best[1] or 0) - patch}ms..+{best[2] - patch}ms" if patch and best[2] else ""
+window = f" window={(rows[-1][0] - rows[0][0]) // 1000}s" if rows else ""
 seen = collections.Counter(s for _, s in fails)
 print(f"attempts={len(rows)} failed={len(fails)} longest_gap_ms={best[0]}"
-      + (" STILL-FAILING-AT-END" if open_ended else "")
+      + where + window + (" STILL-FAILING-AT-END" if open_ended else "")
       + " statuses=" + ",".join(f"{k}x{v}" for k, v in seen.most_common()))

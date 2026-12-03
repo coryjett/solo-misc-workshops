@@ -25,15 +25,28 @@ K() { kubectl --context "$KCTX" "$@"; }
 H() { helm --kube-context "$KCTX" "$@"; }
 
 # ---------- report helpers ----------
+# Everything that reaches the log, the report, the step summary or an artifact goes through redact:
+# the secret values (read from the environment, never from argv) become ***.
+redact() {
+  python3 -c '
+import os, sys
+data = sys.stdin.read()
+for k in ("SOLO_LICENSE_KEY", "OPENAI_API_KEY"):
+    v = os.environ.get(k, "").strip()
+    if len(v) >= 8: data = data.replace(v, "***")
+sys.stdout.write(data)'
+}
 : > "$WORK/checks"; : > "$WORK/notes"; fails=0
 rec() {  # rec <check> <pass|FAIL|info> <detail>
-  printf '| %s | %s | %s |\n' "$1" "$2" "$(printf '%s' "${3:-}" | tr '\n|' ' /' | cut -c1-400)" >> "$WORK/checks"
-  [ "$2" = FAIL ] && fails=$((fails+1)); echo ">>> [$2] $1: ${3:-}"
+  local d; d="$(printf '%s' "${3:-}" | redact | tr '\n|' ' /' | cut -c1-400)"
+  printf '| %s | %s | %s |\n' "$1" "$2" "$d" >> "$WORK/checks"
+  [ "$2" = FAIL ] && fails=$((fails+1)); echo ">>> [$2] $1: $d"
 }
-note() { printf '%s\n' "$*" >> "$WORK/notes"; echo ">>> NOTE: $*"; }
+note() { printf '%s\n' "$*" | redact | tee -a "$WORK/notes" | sed 's/^/>>> NOTE: /'; }
 step() {  # step <name> <cmd...>: run, record pass/FAIL with the last lines of output on failure
   local name="$1"; shift; echo "::group::$name"
-  "$@" > "$WORK/step.log" 2>&1; local rc=$?; cat "$WORK/step.log"; echo "::endgroup::"
+  "$@" > "$WORK/step.raw" 2>&1; local rc=$?; redact < "$WORK/step.raw" > "$WORK/step.log"; rm -f "$WORK/step.raw"
+  cat "$WORK/step.log"; echo "::endgroup::"
   if [ $rc -eq 0 ]; then rec "$name" pass ""; else rec "$name" FAIL "exit $rc: $(tail -5 "$WORK/step.log")"; fi
   return $rc
 }
@@ -195,11 +208,17 @@ run_agw() {
   local t0; t0=$(date +%s%3N)
   if step "cutover B: patch gatewayClassName to enterprise-agentgateway" \
        kubectl --context "$KCTX" -n agentgateway-system patch gateway mcp-gw --type merge -p '{"spec":{"gatewayClassName":"enterprise-agentgateway"}}'; then
+    # Wait for the Enterprise controller to take the Gateway and finish rolling the proxy, then keep
+    # probing 20 s of steady state, so the probe window covers the whole handover.
+    local end=$((SECONDS+300))
+    until [ "$(K -n agentgateway-system get gateway mcp-gw -o jsonpath='{.status.conditions[?(@.type=="Programmed")].observedGeneration}')" = \
+            "$(K -n agentgateway-system get gateway mcp-gw -o jsonpath='{.metadata.generation}')" ] || [ $SECONDS -ge $end ]; do sleep 1; done
+    K -n agentgateway-system rollout status deploy/mcp-gw --timeout=300s
     local rb; rb="$(wait_check "$GW_URL" 300)"; local ok=$?; local t1; t1=$(date +%s%3N)
-    rec "cutover B: time from patch until checks pass again" info "$(( (t1-t0)/1000 ))s"
-    sleep 15   # let the probe see steady state after recovery
+    rec "cutover B: time from patch until rollout done and checks pass" info "$(( (t1-t0)/1000 ))s"
+    sleep 20
     K -n poc-tools logs probe > "$WORK/probe-B.log" 2>&1
-    local gap; gap="$(python3 "$DIR/lib/gap.py" < "$WORK/probe-B.log")"
+    local gap; gap="$(PATCH_MS=$t0 python3 "$DIR/lib/gap.py" < "$WORK/probe-B.log")"
     INTERRUPTION_B="$gap"
     rec "cutover B: measured interruption (MCP initialize every 100 ms, in-cluster, via Service mcp-gw)" info "$gap"
     [ $ok -eq 0 ] || diagnose cutover-b
@@ -234,11 +253,16 @@ run_agw() {
 # Phase 3: kagent OSS 1.0.x to Solo Enterprise for kagent
 # =====================================================================================================
 cli() {  # cli <oss|ent>: download the kagent CLI and check its published sha256
-  local which="$1" url bin="$WORK/kagent-$1"
+  local which="$1" url want bin="$WORK/kagent-$1"
   if [ "$which" = oss ]; then url="https://github.com/kagent-dev/kagent/releases/download/v$OSS_KAGENT_VERSION/kagent-linux-amd64"
-  else url="https://storage.googleapis.com/enterprise-kagent-binaries/v$ENT_KAGENT_VERSION/kagent-linux-amd64"; fi
-  curl -sfLo "$bin" "$url" && local want; want="$(curl -sfL "$url.sha256" | awk '{print $1}')" &&
-  [ "$(sha256sum "$bin" | awk '{print $1}')" = "$want" ] && chmod +x "$bin" && "$bin" version 2>&1 | head -3
+    want="${OSS_KAGENT_SHA256:-}"; [ "$OSS_KAGENT_VERSION" = 1.0.1 ] && want=f188182aaf445e5707ab8d3458f394fa30f875cc1786ec4f12a30b9fa0a8d77f
+  else url="https://storage.googleapis.com/enterprise-kagent-binaries/v$ENT_KAGENT_VERSION/kagent-linux-amd64"
+    want="${ENT_KAGENT_SHA256:-}"; [ "$ENT_KAGENT_VERSION" = 2026.11.2 ] && want=df07ce4e8f644ca4cb510ad1d1fa3775bd3a79dedc2ff0031eef607cb99c2feb; fi
+  # The expected sha256 is pinned here per version (a sum fetched from the same host proves nothing).
+  [ -n "$want" ] || { echo "no pinned sha256 for kagent-$which; set ${which^^}_KAGENT_SHA256"; return 1; }
+  curl -sfLo "$bin" "$url" &&
+  [ "$(sha256sum "$bin" | awk '{print $1}')" = "$want" ] || { echo "kagent-$which checksum mismatch"; rm -f "$bin"; return 1; }
+  chmod +x "$bin" && "$bin" version 2>&1 | head -3
 }
 kagent_oss_install() {
   printf 'install:\n  defaultModelProvider: OpenAI\n' > "$WORK/kagent-oss.yaml"
@@ -251,7 +275,9 @@ kagent_secret() {
   local rc=$?; rm -f "$WORK/openai"; return $rc
 }
 kagent_apply() {
-  HARNESS="$(K -n kagent get harness -o jsonpath='{.items[0].metadata.name}')"
+  # The kagent (ADK) runtime harness; the Claude/Codex harnesses reject an OpenAI ModelConfig.
+  K -n kagent get harness -o name
+  HARNESS="$(K -n kagent get harness -o name | sed 's|.*/||' | grep -x kagent-default || K -n kagent get harness -o name | sed 's|.*/||' | grep -m1 kagent)"
   [ -n "$HARNESS" ] || { echo "no Harness in namespace kagent"; return 1; }
   echo "harness: $HARNESS"; HARNESS="$HARNESS" envsubst '${HARNESS}' < "$DIR/manifests/kagent-oss.yaml" | K apply -f -
 }
@@ -277,6 +303,7 @@ kagent_ent_install() {
 }
 
 run_kagent() {
+  printf 'install:\n  defaultModelProvider: OpenAI\n' > "$WORK/kagent-ent.yaml"
   step "OSS kagent CLI v$OSS_KAGENT_VERSION (checksum verified)" cli oss || return 1
   step "Enterprise kagent CLI $ENT_KAGENT_VERSION (checksum verified)" cli ent || return 1
   K config use-context "$KCTX" >/dev/null   # the kagent CLI has no context flag; this is the CI cluster
@@ -284,6 +311,7 @@ run_kagent() {
   rec "OSS releases" info "$(H list -A -o json | python3 -c 'import json,sys; print(" ".join(r["name"]+"@"+r["namespace"]+"="+r["chart"] for r in json.load(sys.stdin)))')"
   rec "OSS kagent API versions" info "$(K get crd agents.api.kagent.dev -o jsonpath='{range .spec.versions[*]}{.name}(served={.served},storage={.storage}) {end}')"
   step "OSS: ModelConfig (gpt-4.1-mini) + RemoteMCPServer + AgentTemplate + Agent applied" kagent_oss_objects || { diagnose kagent-oss-apply; return 1; }
+  rec "OSS harnesses" info "$(K -n kagent get harness --no-headers 2>&1 | awk '{print $1}' | tr '\n' ' ')"
   if step "OSS: Agent poc-assistant Ready" agent_ready 300; then :; else
     K -n kagent get agent poc-assistant -o yaml | yq '.status' ; diagnose agent-oss; fi
 
@@ -291,6 +319,7 @@ run_kagent() {
   KAGENT_LICENSE_KEY="$SOLO_LICENSE_KEY" AGENTGATEWAY_LICENSE_KEY="$SOLO_LICENSE_KEY" \
     "$WORK/kagent-ent" --config "$WORK/kagent-ent.yaml" install > "$WORK/refuse.log" 2>&1 </dev/null &
   local pid=$!; ( sleep 120; kill $pid 2>/dev/null ) & wait $pid; local rc=$?
+  redact < "$WORK/refuse.log" > "$WORK/refuse.red" && mv "$WORK/refuse.red" "$WORK/refuse.log"
   if [ $rc -ne 0 ] && grep -qi "uninstall" "$WORK/refuse.log"; then rec "Enterprise install refuses over OSS releases" pass "$(grep -i uninstall "$WORK/refuse.log" | head -2)"
   else rec "Enterprise install refuses over OSS releases" FAIL "exit $rc: $(tail -3 "$WORK/refuse.log")"; fi
 
