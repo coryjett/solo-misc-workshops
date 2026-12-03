@@ -108,7 +108,9 @@ if after != before:
 names = [n.strip() for n in os.environ.get("CUSTOMER_NAMES", "").split(",") if n.strip()]
 if names:
     pat = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b", re.I)
-    for f in subprocess.run(["git", "ls-files", "."], capture_output=True, text=True).stdout.split():
+    repo = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    for f in subprocess.run(["git", "ls-files"], capture_output=True, text=True, cwd=repo).stdout.split():  # the whole repo, not just this lab
+        f = os.path.join(repo, f)
         if f.endswith((".png", ".jpg", ".ico", ".tgz")) or "node_modules" in f:
             continue
         try:

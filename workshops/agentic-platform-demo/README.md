@@ -1,6 +1,6 @@
 # Agentic Platform Demo
 
-Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistry Enterprise, Solo Enterprise for kagent) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
+Demo kit for the Solo.io agentic platform (agentgateway Enterprise, Solo Enterprise for kagent, agentregistry) on one local Kubernetes cluster. Industry-neutral: a demo is a chain of 3 to 8 minute modules picked for the audience.
 
 **Build a demo**
 - **Easiest:** in Claude Code, from this repo: `prep a demo for <customer> on <date>, they care about <topic>` ([create-demo](../../.claude/skills/create-demo/SKILL.md)).
@@ -25,7 +25,7 @@ Demo kit for the Solo.io agentic platform (agentgateway Enterprise, agentregistr
 | Piece | What it shows |
 |---|---|
 | agentgateway Enterprise | One gateway for MCP, A2A and LLM traffic: identity, per-tool authorization, guardrails, on-behalf-of tokens, model routing and failover, access logs and traces |
-| agentregistry Enterprise | A catalog of agents, MCP servers and models with owners and data classes, team-scoped access, approvals, publishing to the gateway, audit |
+| agentregistry | An open-source catalog of agents, MCP servers, skills and prompts (R0). The lab runs the Enterprise build, which adds owners and data classes, team-scoped access, approvals, publishing to the gateway and audit (R1 to R6) |
 | Solo Enterprise for kagent | Agents on Agent Substrate (gVisor sandboxes) that call models and tools through the gateway as the signed-in user; UI at http://localhost:8084 |
 | Solo Enterprise UI | Routes, policies, tracing and dashboards for everything the gateway carries |
 | Keycloak | The identity provider (stand-in for Entra ID, Okta or Ping) |

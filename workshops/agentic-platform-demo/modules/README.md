@@ -1,6 +1,6 @@
 # Agentic platform demo: modules
 
-Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentgateway Enterprise, kagent, Keycloak as the IdP). Pick the modules that match the audience and chain them. Every command in a module was tested on this lab.
+Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo Enterprise for kagent, agentregistry, Keycloak as the IdP). Pick the modules that match the audience and chain them. Every command in a module was tested on this lab.
 
 ## Contents
 
@@ -195,9 +195,8 @@ These agentic workshops run on their own environments. Reach for one when the au
 
 | Module | Use when | Needs | Where |
 | :--- | :--- | :--- | :--- |
+| POC guide: open source to Enterprise | a customer runs the POC themselves: migrate open source agentgateway and kagent, Entra ID, then agents, observability and cost, over four weeks | their own cluster and IdP | [workshops/poc-oss-to-enterprise](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/poc-oss-to-enterprise) |
 | Standalone gateway (VM / binary) | no Kubernetes, VMs or edge | agentgateway binary, no cluster | [workshops/agw-standalone-demo](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/agw-standalone-demo) |
-| On-behalf-of token exchange | OBO with the built-in STS, or an external STS with opaque tokens | any cluster, Keycloak | [workshops/obo-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/obo-token-exchange), [flow13-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/flow13-token-exchange) |
-| Okta token exchange | the IdP is Okta and a downstream (data platform) needs its own audience and scope | Okta tenant | [workshops/okta-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/okta-token-exchange) |
 
 ### Reference material (to send, not to demo)
 

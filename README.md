@@ -1,66 +1,43 @@
 # solo-misc-workshops
 
-Workshops, walkthroughs, and reference materials for Solo.io products.
+Demos, workshops and reference material for Solo.io's agentic platform: Solo Enterprise for agentgateway, Solo Enterprise for kagent, and agentregistry.
 
-## Contents
+**Start here:** the [agentic platform lab](workshops/agentic-platform-demo/). Every demo is a short chain of its modules.
 
-### Agentic Platform Demo (modular)
+## Agentic platform lab
 
-One lab (agentregistry Enterprise, agentgateway Enterprise, kagent, Keycloak) and 20 bite-size, industry-neutral demo modules (MCP, A2A, LLM routing and guardrails, identity and token exchange, Kubernetes deployment, observability, registry governance) that chain into a demo for any audience. Suggested chains per audience, chaining rules, and a walkthrough template; every module command is checked by the lab's verify scripts.
+One local Kubernetes lab (agentgateway Enterprise, Solo Enterprise for kagent on Agent Substrate, agentregistry, Keycloak) and bite-size, industry-neutral modules: MCP, A2A, LLM routing and guardrails, identity and token exchange, agents, cost, observability, the registry. Each module is a few minutes; chain them for any audience.
 
-- **[Modules and suggested chains](workshops/agentic-platform-demo/modules/)**
+- **[Modules and suggested chains](workshops/agentic-platform-demo/modules/README.md)**
+- **[Deck and presenter runbook](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/decks/index.html)** (one link per chain: `#<topics>/<chain>`)
+- **[Environment diagram](https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/environment-diagram.html)**
+- **[Lab setup](workshops/agentic-platform-demo/README.md)**
 
-### Agent Gateway: AI Gateway Requirements Q&A
+Versions are pinned in `workshops/agentic-platform-demo/env.sh`. CI rebuilds the lab and runs every module nightly, and tests newer releases weekly.
 
-Row-by-row answers to a common set of enterprise AI gateway requirements (MCP, A2A, identity, policy, LLM traffic, security, observability, reliability, operations), verified against Solo Enterprise for agentgateway v2026.10.1 source and docs, with tests where possible.
+## POC guide
 
-- **[Requirements Q&A](agentgateway-requirements-qa/)** ([web page](https://coryjett.github.io/solo-misc-workshops/agentgateway-requirements-qa/))
+- **[Open source to Enterprise, four-week POC](workshops/poc-oss-to-enterprise/)**: for a team that runs open source agentgateway and kagent and wants to run the POC itself: migration, Entra ID sign-in and on-behalf-of, MCP through the gateway, agents on Substrate, A2A, observability, cost, Code Mode.
 
-### Agent Gateway — Authentication Patterns
+## Other deployment modes
 
-Comprehensive audit of all authentication patterns supported by [Solo Enterprise for Agent Gateway](https://docs.solo.io/agentgateway/2.2.x/) — OIDC, OBO delegation/impersonation, elicitation, passthrough, static secrets, claim-based mapping, API key, basic auth, ext auth, MCP OAuth + DCR, mTLS, and gateway-mediated token exchange.
+- **[Standalone agentgateway](workshops/agw-standalone-demo/)**: the gateway as a binary, no Kubernetes (VMs, edge).
 
-- **[Authentication Patterns guide with diagrams](Agentgateway-AuthN-Patterns/)**
+## Reference material (to send, not to demo)
 
-### Agent Gateway — OBO Token Exchange Enablement
+- **[Requirements Q&A](agentgateway-requirements-qa/)** ([web page](https://coryjett.github.io/solo-misc-workshops/agentgateway-requirements-qa/)): row-by-row answers to common enterprise AI gateway requirements.
+- **[Authentication patterns](Agentgateway-AuthN-Patterns/)**: which authentication pattern fits, with a decision flowchart and the module that shows each one.
+- **[On-behalf-of token exchange, explained](workshops/obo-token-exchange-enablement/)**: teaching guide for token exchange and delegation.
+- **[Deployment models for shared clusters](Agentgateway-Deployment-Models/)**: where the gateway runs when a platform team owns clusters and app teams own namespaces.
 
-Deep-dive enablement on OBO token exchange — how the built-in STS works, delegation vs impersonation, gateway-mediated vs agent-initiated exchange, external IdP/STS provider integration (Keycloak, Okta, Entra ID, Google Cloud STS, Auth0, Ory Hydra, PingFederate), and downstream policy enforcement.
+## Building a demo
 
-- **[OBO Token Exchange Enablement](obo-token-exchange-enablement/OBO-Token-Exchange.md)**
+- Copy the [walkthrough template](workshops/agentic-platform-demo/modules/WALKTHROUGH-TEMPLATE.md) and keep it with your customer notes, outside this repo.
+- New capability goes in as a generic module, not a customer-specific demo.
+- No customer, prospect or person names anywhere in this repo. CI checks for them.
 
-### Agent Gateway — Authorization Patterns
+## Repo conventions
 
-Comprehensive audit of all authorization patterns supported by [Solo Enterprise for Agent Gateway](https://docs.solo.io/agentgateway/2.2.x/) — RBAC (MCP tool-level and LLM route access), rate limiting (LLM and MCP), guardrails (regex, moderation, Bedrock, Model Armor, webhook, multi-layered), and CORS.
-
-- **[Authorization Patterns guide with diagrams](Agentgateway-AuthZ-Patterns/)**
-
-### Agent Gateway — OBO Walkthroughs
-
-Step-by-step guides for setting up On-Behalf-Of token exchange with Keycloak and Solo Enterprise for Agent Gateway 2.1.x.
-
-- **[OBO Delegation](obo-token-exchange/OBO-Complete-Guide-Delegation.md)** — STS issues OBO token with both `sub` (user) and `act` (agent). Requires `may_act` claim + actor token.
-- **[OBO Impersonation](obo-token-exchange/OBO-Complete-Guide-Impersonation.md)** — STS issues OBO token with `sub` only (no actor). Swaps IdP token for AGW-signed token.
-
-### Agent Gateway — OIDC Integration
-
-- **[OIDC MCP + OBO](obo-token-exchange/Agentgateway-OIDC-MCP-OBO.md)** — OIDC auth with OBO token exchange for MCP
-
-### Agent Gateway — End-to-End Agent Identity, Authorization, and Delegation
-
-Runnable end-to-end workshop securing every hop of an agentic call chain — user → agent → MCP server → API — on a KinD cluster from zero: Keycloak as IdP, JWT + CEL authorization per hop (`EnterpriseAgentgatewayPolicy`), MCP routing via `EnterpriseAgentgatewayBackend`, and the built-in STS (RFC 8693) issuing delegated tokens (`sub` = user, `act` = agent) that are the only credentials the API route accepts. Validated clean-room against v2026.9.0; every step has observed expected output, plus a troubleshooting table.
-
-- **[End-to-End Agent Identity & Delegation](e2e-agent-identity-delegation/)**
-
-### Agent Gateway — Gateway-Mediated Token Exchange
-
-- **[Flow 13: Gateway-Mediated OIDC + Token Exchange with MCP](flow13-token-exchange/flow13-gateway-mediated-token-exchange/)** — End-to-end workshop: Keycloak OIDC auth with `ExchangeOnly` mode on `EnterpriseAgentgatewayPolicy`, AGW built-in STS (RFC 8693) automatically exchanges client JWT before forwarding to MCP backend — the client never calls the STS directly. Token-logging MCP server proves the STS-exchanged token (with `sub` + `act`) is what reaches the backend via `kubectl logs` and an `echo_token` tool. Covers `EnterpriseAgentgatewayParameters` (STS_URI/STS_AUTH_TOKEN), all three STS validators (subject/actor/api), and StreamableHTTP backend protocol.
-- **[Flow 13b: External STS with Opaque Token Exchange](flow13-token-exchange/flow13b-external-sts-opaque-token/)** — Variant using an external RFC 8693-compliant STS that returns opaque tokens instead of JWTs. MCP server resolves identity via RFC 7662 introspection. Demonstrates the trade-off between self-contained JWTs and revocable opaque tokens.
-
-### Agent Gateway — MCP Authentication
-
-- **[MCP Authentication API](agentgateway-enterprise/MCP-Authentication.md)** — How agentgateway adapts MCP OAuth traffic for authorization servers (Keycloak well-known endpoint rewriting, token validation, client registration proxying)
-
-### Source Repos (Reference)
-
-- **[agentgateway-enterprise](agentgateway-enterprise/)** — Solo Enterprise for Agent Gateway source (enterprise extensions, security, traffic management, plugin architecture)
-- **[gloo-gateway](gloo-gateway/)** — Solo Enterprise for kgateway and agentgateway source (Gateway API implementation, design docs, e2e testing)
+- **CI:** content checks on every push (card format, links, style, names, generated pages current); nightly full lab test; weekly upgrade check against new releases.
+- **GitHub Pages** publishes the lab, its deck and diagram, and the requirements Q&A. `_config.yml` lists what is excluded.
+- **Secrets** live in gitignored files (`local.env`, `.env`) and GitHub Actions secrets, never in the repo.

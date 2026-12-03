@@ -2,10 +2,8 @@
 # and the deck, runbook and diagram rendering for every suggested chain. No cluster, no secrets needed.
 name: agentic-demo content
 on:
-  push:
-    paths: [ "workshops/agentic-platform-demo/**", ".github/workflows/agentic-demo-*.yml" ]
+  push:      # every push: the customer-name check covers the whole repo
   pull_request:
-    paths: [ "workshops/agentic-platform-demo/**", ".github/workflows/agentic-demo-*.yml" ]
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
