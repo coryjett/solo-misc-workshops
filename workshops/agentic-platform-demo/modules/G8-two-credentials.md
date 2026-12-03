@@ -1,7 +1,7 @@
 # G8 · Two credentials on one MCP route: a user token and a workload token
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [G9](G9-delegation.md)
 <!-- nav:end -->
 
 **Area:** MCP · **Time:** 5 min
@@ -117,5 +117,5 @@ kubectl --context $KCTX -n agentgateway-system delete secret g8-introspect-secre
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [G9](G9-delegation.md)
 <!-- nav:end -->

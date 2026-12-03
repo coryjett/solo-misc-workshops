@@ -1,7 +1,7 @@
 # G9 · Delegation: the user and the agent in one token
 
 <!-- nav:start -->
-[All modules](README.md) · [Identity](README.md#identity) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [Identity](README.md#identity) · Previous: [G8](G8-two-credentials.md) · Next: [A1](A1-a2a-who-calls-whom.md)
 <!-- nav:end -->
 
 **Area:** Identity · **Time:** 5 min
@@ -92,5 +92,5 @@ unset MCP_URL
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [Identity](README.md#identity) · Previous: [G7](G7-mcp-tool-rate-limits.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [Identity](README.md#identity) · Previous: [G8](G8-two-credentials.md) · Next: [A1](A1-a2a-who-calls-whom.md)
 <!-- nav:end -->
