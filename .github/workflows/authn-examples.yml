@@ -7,7 +7,10 @@
 name: authn-examples
 on:
   push:
-    branches: [authn-examples]
+    branches: [main]
+    paths: [ "Agentgateway-AuthN-Patterns/flows/**", ".github/workflows/authn-examples.yml" ]
+  schedule:
+    - cron: "0 9 * * 1"     # weekly, so a release that breaks a flow shows up
   workflow_dispatch:
     inputs:
       flows: { description: "comma-separated flow folders; empty = all", required: false, default: "" }
