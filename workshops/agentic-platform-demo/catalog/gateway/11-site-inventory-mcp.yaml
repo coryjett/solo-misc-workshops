@@ -1,0 +1,15 @@
+# The sales team's remote MCP server, registered by sales-dev (see 10-customer-records-mcp.yaml).
+apiVersion: ar.dev/v1alpha1
+kind: MCPServer
+metadata:
+  name: site-inventory-mcp
+  tag: "1.0.0"
+  labels: {team: sales, owner: sales-dev, service: inventory, data-class: internal, environment: dev, runtime: on-prem-k8s}
+spec:
+  title: Site Inventory MCP
+  description: >-
+    [team:sales owner:sales-dev service:inventory data:internal runtime:on-prem-k8s] Stock levels per site
+    and SKU. Internal data, no PII.
+  remote:
+    type: streamable-http
+    url: http://inventory-mcp.demo-tools.svc.cluster.local:8000/mcp

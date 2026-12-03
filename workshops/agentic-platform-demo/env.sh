@@ -10,7 +10,7 @@ export CLUSTER=agentic-demo
 export KCTX="kind-${CLUSTER}"
 export KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-kindest/node:v1.36.1}"   # 1.36+ for Agent Substrate (kagent 1.x)
 
-export ARE_VERSION="${ARE_VERSION:-2026.9.0}"         # helm chart version (no leading v)
+export ARE_VERSION="${ARE_VERSION:-2026.11.0}"         # helm chart version (no leading v)
 export ARE_IMAGE_TAG="${ARE_IMAGE_TAG:-v${ARE_VERSION}}"      # server image tag
 export ARCTL_VERSION="${ARCTL_VERSION:-v${ARE_VERSION}}"
 
@@ -21,7 +21,7 @@ export MCP_HOST_PORT=31313    MCP_NODE_PORT=31313
 export GW_HOST_PORT=8081      GW_NODE_PORT=30081    # agentgateway proxy (MCP + LLM endpoint)
 export UI_HOST_PORT=8082      UI_NODE_PORT=30082    # Solo Enterprise UI
 export KAGENT_HOST_PORT=8084  KAGENT_NODE_PORT=30084 # Solo Enterprise for kagent UI
-export AGW_VERSION="${AGW_VERSION:-v2026.11.1}"
+export AGW_VERSION="${AGW_VERSION:-v2026.12.0}"
 export KAGENT_VERSION="${KAGENT_VERSION:-2026.11.2}"   # Solo Enterprise for kagent (no leading v)
 # Every *_VERSION above can be overridden from the environment (CI runs candidate versions this way).
 export TOOLS_NS=demo-tools
@@ -51,7 +51,7 @@ are_token() {
 # Switch arctl identity. Usage: as_user approver
 as_user() { ARCTL_API_TOKEN="$(are_token "$@")" && export ARCTL_API_TOKEN && echo "arctl now acting as ${1:-admin}"; }
 
-# Approvals have no arctl subcommand at v2026.9.0; they are in the UI (Catalog) and at /v0/approve.
+# Approvals have no arctl subcommand (v2026.11.0); they are in the UI (Catalog) and at /v0/approve.
 # are_pending                      list staged items (admins see all, others see their own)
 # are_approve <kind> <name> <tag>  approve one item (also: ARE_ACTION=revoke|withdraw)
 are_pending() { curl -s -H "Authorization: Bearer ${ARCTL_API_TOKEN:?run as_user first}" "$ARE_UI_URL/v0/approve" | python3 -m json.tool; }
@@ -60,10 +60,14 @@ are_approve() {
     -d "{\"action\":\"${ARE_ACTION:-approve}\",\"items\":[{\"kind\":\"$1\",\"namespace\":\"${4:-default}\",\"name\":\"$2\",\"tag\":\"$3\"}]}" \
     "$ARE_UI_URL/v0/approve" | python3 -m json.tool
 }
-# Last N audit events from ClickHouse. Usage: are_audit 20
+# Last N registry audit records from ClickHouse: one row per authorization decision, with the person's name
+# (the record carries the token's sub; the demo realm's users have fixed ids). Allowed reads are hidden (every
+# page view is one); ARE_AUDIT_ALL=1 shows them too. Usage: are_audit 20
 are_audit() {
+  local where="ScopeName = 'audit.authz'"
+  [ -n "${ARE_AUDIT_ALL:-}" ] || where="$where AND (access != 'view' OR result != 'allowed')"
   kubectl --context "$KCTX" -n agentregistry-system exec agentregistry-enterprise-clickhouse-shard0-0 -- \
-    clickhouse-client --password password -d agentregistry -q "SELECT Timestamp, ScopeName, LogAttributes.actor.email AS actor, LogAttributes.event.activity AS activity, LogAttributes.event.action AS action, LogAttributes.resource.kind AS kind, LogAttributes.resource.name AS name, LogAttributes.approval.state AS approval FROM otel_logs_json WHERE ScopeName LIKE 'audit.%' ORDER BY Timestamp DESC LIMIT ${1:-20} FORMAT PrettyCompactMonoBlock"
+    clickhouse-client --password password -d agentregistry -q "SELECT formatDateTime(Timestamp, '%T') AS time, transform(toString(LogAttributes.actor.subject), ['00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-000000000103','00000000-0000-0000-0000-000000000104','00000000-0000-0000-0000-000000000105'], ['admin','approver','eng-dev','sales-dev','auditor'], toString(LogAttributes.actor.subject)) AS who, toString(LogAttributes.authz.access) AS access, toString(LogAttributes.authz.result) AS result, toString(LogAttributes.resource.kind) AS kind, toString(LogAttributes.resource.name) AS name FROM otel_logs_json WHERE $where ORDER BY Timestamp DESC LIMIT ${1:-20} FORMAT PrettyCompactMonoBlock"
 }
 
 # Inventory answer for "how many agents do we have": distinct names and versions per kind, then agents

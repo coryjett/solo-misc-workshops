@@ -1,54 +1,51 @@
-# Team scoping for the demo catalog. Apply as admin: arctl apply -f policies/teams.yaml
-# ARE v2026.9.0 matches resource names exactly or "*" (no prefixes, no label selectors, no namespace
-# scoping in rules), so each team's items and the shared platform items are listed by name.
-# Adding a new team artifact means adding its name here. Principals are Keycloak groups (kind: Role).
+# Team scoping for the demo catalog (agentregistry Enterprise v2026.11.0 RBACPolicy, default tenant).
+# Apply as admin: arctl apply -f policies/teams.yaml
+# Every catalog item carries a `team` label. A team may submit and change items labelled with its own team
+# (`manage`, which includes `view`; requireCreateApproval stages the change for an are-admins approver) and
+# may read the platform team's shared items. Nothing grants `approve`, so no developer approves their own
+# request. The label is checked on the stored item and on the proposed change, so an item cannot be
+# relabelled into or out of a team. A new team artifact needs only the right label, not a policy edit.
 apiVersion: ar.dev/v1alpha1
-kind: AccessPolicy
+kind: RBACPolicy
 metadata:
   name: shared-platform-catalog
 spec:
-  description: "Every team developer can see the platform-owned shared model, MCP servers, prompt and skill"
   principals:
-    - {kind: Role, name: team-engineering}
-    - {kind: Role, name: team-sales}
-  rules:
-    - actions: ["registry:read"]
-      resources:
-        - {kind: model,  name: claude-sonnet-bedrock}
-        - {kind: server, name: docs-search-mcp}
-        - {kind: server, name: data-masking-mcp}
-        - {kind: prompt, name: pii-handling-guardrails}
-        - {kind: skill,  name: audit-trail-logging}
+    - all:
+        - attribute: groups
+          values: [team-engineering, team-sales]
+  grants:
+    - { name: view-platform-models,     accessLevel: view, resource: models,     constraints: [ { all: [ { attribute: "labels:team", values: [platform] } ] } ] }
+    - { name: view-platform-mcpservers, accessLevel: view, resource: mcpservers, constraints: [ { all: [ { attribute: "labels:team", values: [platform] } ] } ] }
+    - { name: view-platform-prompts,    accessLevel: view, resource: prompts,    constraints: [ { all: [ { attribute: "labels:team", values: [platform] } ] } ] }
+    - { name: view-platform-skills,     accessLevel: view, resource: skills,     constraints: [ { all: [ { attribute: "labels:team", values: [platform] } ] } ] }
 ---
 apiVersion: ar.dev/v1alpha1
-kind: AccessPolicy
+kind: RBACPolicy
 metadata:
   name: team-engineering-catalog
 spec:
-  description: "Engineering teams see and deploy their own MCP servers and agents"
   principals:
-    - {kind: Role, name: team-engineering}
-  rules:
-    - actions: ["registry:read", "registry:deploy"]
-      resources:
-        - {kind: server, name: ticketing-mcp}
-        - {kind: server, name: incident-db-mcp}
-        - {kind: agent,  name: release-readiness-checker}
-        - {kind: agent,  name: incident-triage}
-        - {kind: agent,  name: support-ticket-intake}
-        - {kind: agent,  name: anomaly-detector}
+    - all:
+        - attribute: groups
+          values: [team-engineering]
+  grants:
+    - { name: manage-engineering-agents,     accessLevel: manage, resource: agents,     constraints: [ { all: [ { attribute: "labels:team", values: [engineering] } ] } ] }
+    - { name: manage-engineering-mcpservers, accessLevel: manage, resource: mcpservers, constraints: [ { all: [ { attribute: "labels:team", values: [engineering] } ] } ] }
+    - { name: manage-engineering-skills,     accessLevel: manage, resource: skills,     constraints: [ { all: [ { attribute: "labels:team", values: [engineering] } ] } ] }
+    - { name: manage-engineering-prompts,    accessLevel: manage, resource: prompts,    constraints: [ { all: [ { attribute: "labels:team", values: [engineering] } ] } ] }
 ---
 apiVersion: ar.dev/v1alpha1
-kind: AccessPolicy
+kind: RBACPolicy
 metadata:
   name: team-sales-catalog
 spec:
-  description: "Sales and Customer Support see and deploy their own MCP servers and agents"
   principals:
-    - {kind: Role, name: team-sales}
-  rules:
-    - actions: ["registry:read", "registry:deploy"]
-      resources:
-        - {kind: server, name: crm-mcp}
-        - {kind: agent,  name: account-insights-assistant}
-        - {kind: agent,  name: customer-faq-responder}
+    - all:
+        - attribute: groups
+          values: [team-sales]
+  grants:
+    - { name: manage-sales-agents,     accessLevel: manage, resource: agents,     constraints: [ { all: [ { attribute: "labels:team", values: [sales] } ] } ] }
+    - { name: manage-sales-mcpservers, accessLevel: manage, resource: mcpservers, constraints: [ { all: [ { attribute: "labels:team", values: [sales] } ] } ] }
+    - { name: manage-sales-skills,     accessLevel: manage, resource: skills,     constraints: [ { all: [ { attribute: "labels:team", values: [sales] } ] } ] }
+    - { name: manage-sales-prompts,    accessLevel: manage, resource: prompts,    constraints: [ { all: [ { attribute: "labels:team", values: [sales] } ] } ] }

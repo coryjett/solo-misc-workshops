@@ -12,7 +12,7 @@
 - Everyone seeing everything is noise, and a risk when entries describe sensitive data.
 - Next: two developers, two different catalogs.
 
-**Proves:** Teams see and deploy only their own items plus shared platform items.
+**Proves:** Teams see and submit only their own items, plus read the shared platform items.
 
 **Needs:** [S0](S0-preflight.md). Incognito window on http://localhost:12121/are/, signed in as eng-dev (password `eng-dev`).
 
@@ -32,7 +32,7 @@
 
 ## Say
 
-- Scoping is an access policy on identity-provider groups (`policies/teams.yaml`).
+- Scoping is one RBAC policy per team: it matches the identity-provider group and the item's `team` label (`policies/teams.yaml`). A new team item needs only the label, not a policy edit.
 
 ## Cleanup
 

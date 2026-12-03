@@ -1,4 +1,4 @@
-# agentregistry Enterprise v2026.9.0 values for the kind demo. Host/port wiring lives in env.sh;
+# agentregistry Enterprise v2026.11.0 values for the kind demo. Host/port wiring lives in env.sh;
 # 02-registry.sh passes the image tag and license annotation on the command line.
 service:
   type: ClusterIP   # host access via the agentregistry-enterprise-nodeport Service (02-registry.sh)
@@ -12,8 +12,15 @@ oidc:
   publicClientId: "are-cli"
   clientSecret: "are-backend-demo-secret-not-for-prod"
   roleClaim: "groups"
-  superuserRole: "are-admins"
   insecureSkipVerify: false
+rbac:
+  # Registry-wide admins (SuperAdmin): members of the are-admins Keycloak group, matched on the raw `groups`
+  # claim. They skip approval and approve everyone else's requests. Everyone else gets access only from the
+  # RBACPolicies in policies/ (since v2026.10.0 oidc.superuserRole grants nothing).
+  superAdminPrincipals:
+    - all:
+        - attribute: groups
+          values: [are-admins]
 database:
   postgres:
     type: bundled
@@ -21,18 +28,12 @@ clickhouse:
   enabled: true
 telemetry:
   enabled: true
-# Audit events (OTLP logs) go to the bundled telemetry collector, which writes them to ClickHouse
-# (table otel_logs_json). No extra infra. A production install would point this at a SIEM collector.
-audit:
-  enabled: true
-  destination:
-    otlp:
-      endpoint: "agentregistry-enterprise-telemetry-collector:4317"
-      insecure: true
-  collector:
-    enabled: false
-  authz:
-    allowedDecisions: sensitive
+# Audit log (v2026.10.0+): one record per authorization decision (who, what, which access, allowed or denied).
+# Records go to the server log and, through the bundled telemetry collector, to ClickHouse (table otel_logs_json,
+# scope audit.authz). mode all also records allowed decisions, so approvals and submissions show up, not only
+# denials. A production install would add auditLog.forwarding.otlp.endpoint (a SIEM) and durableStorage.
+auditLog:
+  mode: all
 extraEnvVars:
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
     value: "http://agentregistry-enterprise-telemetry-collector:4317"

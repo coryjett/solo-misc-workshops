@@ -11,4 +11,6 @@ curl -s -o /dev/null -H "Authorization: Bearer $UT" -H 'Content-Type: applicatio
   -d '{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"message":{"kind":"message","messageId":"t1","role":"user","parts":[{"kind":"text","text":"status check"}]}}}' \
   "$GW_URL/a2a/agent-a/"
 ./scripts/chat.py eng-dev auto 'In one sentence, what is an API gateway?' >/dev/null 2>&1
-echo "traffic sent: MCP (allowed + refused), A2A (agent-a to b and c), LLM; give the UI about 15 seconds"
+# Registry: eng-dev opens a sales agent it may not see (a denied decision in the registry audit log, R6).
+ARCTL_API_TOKEN="$(are_token eng-dev)" arctl get agent account-insights-assistant --tag 1.0.0 >/dev/null 2>&1
+echo "traffic sent: MCP (allowed + refused), A2A (agent-a to b and c), LLM, registry (refused read); give the UI about 15 seconds"

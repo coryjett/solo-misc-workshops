@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agentregistry Enterprise v2026.9.0 + arctl v2026.9.0 + baseline AccessPolicies. Idempotent.
+# agentregistry Enterprise + arctl (versions from env.sh) + baseline RBACPolicies. Idempotent.
 # License: path from LICENSE_SOURCE in local.env (gitignored). The key goes into a k8s Secret, never into
 # helm values or output.
 set -euo pipefail
@@ -35,7 +35,7 @@ helm --kube-context "$KCTX" upgrade --install agentregistry-enterprise "$CHART" 
 $K -n $NS rollout status deploy/agentregistry-enterprise-server --timeout=300s
 $K -n $NS get pods
 
-# The chart's service template ignores service.nodePorts at 2026.9.0, so pin the host-mapped
+# The chart's service template ignores service.nodePorts (2026.9.0 through 2026.11.0), so pin the host-mapped
 # NodePorts on a separate Service with the same selector.
 cat <<EOF | $K apply -f - >/dev/null
 apiVersion: v1
@@ -52,7 +52,7 @@ spec:
     - { name: mcp,  port: 31313, targetPort: mcp,  nodePort: $MCP_NODE_PORT }
 EOF
 
-# 4. API reachable from the Mac, then baseline AccessPolicies as admin.
+# 4. API reachable from the Mac, then baseline RBACPolicies as admin (a SuperAdmin, see config/values.yaml).
 for i in $(seq 1 30); do curl -sf -m 5 -o /dev/null "$ARE_UI_URL/" && break; sleep 3; done
 ARCTL_API_TOKEN="$(are_token admin)" arctl apply -f "$DIR/policies/baseline.yaml"
 echo "UI: $ARE_UI_URL"

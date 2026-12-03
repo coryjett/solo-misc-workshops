@@ -66,6 +66,7 @@ kind: MCPServer
 metadata:
   name: $TEST
   tag: "0.0.1"
+  labels: {team: engineering}   # eng-dev may only submit items labelled with its own team (policies/teams.yaml)
 spec:
   title: verify probe
   description: Temporary object created by verify.sh; deleted at the end.
@@ -88,15 +89,30 @@ sleep 1
 ARCTL_API_TOKEN=$ADMIN arctl get mcps 2>/dev/null | grep "$TEST" | sed 's/^/      /'
 ARCTL_API_TOKEN=$ADMIN arctl get mcps 2>/dev/null | grep -q "$TEST" && grep -q '"status":"approved"' <<<"$APR" && grep -q '"status":"failed"' <<<"$DENY" && pass "eng-dev cannot self-approve; admin approved, now in catalog" || fail "approve"
 
-# 5. Audit events reached ClickHouse through the telemetry collector
-AUD=$(kubectl --context "$KCTX" -n agentregistry-system exec agentregistry-enterprise-clickhouse-shard0-0 -- clickhouse-client --password password -d agentregistry \
-  -q "SELECT count() FROM otel_logs_json WHERE Timestamp > now() - INTERVAL 15 MINUTE AND positionCaseInsensitive(toString(LogAttributes), '$TEST') > 0" 2>&1)
-[ "${AUD:-0}" -gt 0 ] 2>/dev/null && pass "audit events for the probe in ClickHouse: $AUD" || fail "audit events in ClickHouse: $AUD"
+# 5. Audit records (one per authorization decision) reached ClickHouse through the telemetry collector:
+#    eng-dev's denied self-approve and admin's allowed approve of the probe, each with the actor's subject.
+ch() { kubectl --context "$KCTX" -n agentregistry-system exec agentregistry-enterprise-clickhouse-shard0-0 -- clickhouse-client --password password -d agentregistry -q "$1" 2>&1; }
+AQ="FROM otel_logs_json WHERE ScopeName = 'audit.authz' AND Timestamp > now() - INTERVAL 15 MINUTE AND toString(LogAttributes.resource.name) = '$TEST' AND toString(LogAttributes.authz.access) = 'approve'"
+for i in $(seq 1 12); do
+  AUD=$(ch "SELECT countIf(toString(LogAttributes.authz.result) = 'denied' AND toString(LogAttributes.actor.subject) = '00000000-0000-0000-0000-000000000103'), countIf(toString(LogAttributes.authz.result) = 'allowed' AND toString(LogAttributes.actor.subject) = '00000000-0000-0000-0000-000000000101') $AQ FORMAT TSV")
+  read -r ADENY AALLOW <<<"$AUD"; [ "${ADENY:-0}" -gt 0 ] 2>/dev/null && [ "${AALLOW:-0}" -gt 0 ] 2>/dev/null && break; sleep 5
+done
+are_audit 6 2>&1 | sed 's/^/      /'
+if [ "${ADENY:-0}" -gt 0 ] 2>/dev/null && [ "${AALLOW:-0}" -gt 0 ] 2>/dev/null; then
+  pass "audit records in ClickHouse: eng-dev approve denied ($ADENY), admin approve allowed ($AALLOW)"
+else
+  fail "audit records in ClickHouse: '$AUD'"
+  echo "      scopes: $(ch "SELECT ScopeName, count() FROM otel_logs_json WHERE Timestamp > now() - INTERVAL 15 MINUTE GROUP BY ScopeName FORMAT TSV" | tr '\n' ' ')"
+  echo "      sample: $(ch "SELECT toString(LogAttributes) FROM otel_logs_json WHERE ScopeName LIKE 'audit%' ORDER BY Timestamp DESC LIMIT 2 FORMAT TSV" | cut -c1-600)"
+  echo "      server log: $(kubectl --context "$KCTX" -n agentregistry-system logs deploy/agentregistry-enterprise-server -c server --tail=400 2>&1 | grep -m2 '"audit"' | cut -c1-400)"
+fi
 
-# Cleanup
+# Cleanup (a revoke leaves a revoked record in the queue, which would block eng-dev's next submit of this name)
 ARCTL_API_TOKEN=$ADMIN arctl delete mcp "$TEST" --tag 0.0.1 >/dev/null 2>&1
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
-  -d "{\"action\":\"revoke\",\"items\":[{\"kind\":\"MCPServer\",\"namespace\":\"default\",\"name\":\"$TEST\",\"tag\":\"0.0.1\"}]}" "$ARE_UI_URL/v0/approve"
+for a in revoke withdraw; do
+  curl -s -o /dev/null -X POST -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+    -d "{\"action\":\"$a\",\"items\":[{\"kind\":\"MCPServer\",\"namespace\":\"default\",\"name\":\"$TEST\",\"tag\":\"0.0.1\"}]}" "$ARE_UI_URL/v0/approve"
+done
 rm -f "$DIR/.verify-mcp.yaml"
 LEFT=$(ARCTL_API_TOKEN=$ADMIN arctl get mcps 2>/dev/null | grep -c "$TEST"); PLEFT=$(curl -s -H "Authorization: Bearer $ADMIN" "$ARE_UI_URL/v0/approve" | grep -c "$TEST")
 [ "$LEFT" = 0 ] && [ "$PLEFT" = 0 ] && pass "cleanup: probe removed" || fail "cleanup left catalog=$LEFT pending=$PLEFT"

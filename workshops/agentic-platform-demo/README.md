@@ -135,6 +135,8 @@ cp local.env.example local.env        # fill in the license path and model endpo
 ./reset.sh                            # back to the demo's starting state
 ```
 
+**Versions** (pinned in `env.sh`): agentgateway Enterprise v2026.12.0, agentregistry Enterprise 2026.11.0, Solo Enterprise for kagent 2026.11.2. To move an existing lab to new pins: `git pull`, then `./up.sh` (it upgrades in place and reseeds the catalog).
+
 Before each demo, run module **S0** (pre-flight). Between back-to-back demos, run `./reset.sh` (about 40 seconds). `./down.sh` removes the cluster.
 
 ## Rehearse a module
@@ -155,7 +157,7 @@ Copy [`modules/WALKTHROUGH-TEMPLATE.md`](modules/WALKTHROUGH-TEMPLATE.md), pick 
 |---|---|
 | `modules/` | Module cards, index, walkthrough template, runner |
 | `gateway/` | agentgateway configuration (Gateway, routes, backends, policies, models) |
-| `catalog/`, `policies/` | Registry catalog and team access policies |
+| `catalog/`, `policies/` | Registry catalog and team RBAC policies |
 | `tools/` | Stand-in MCP servers, REST API and A2A agents (one image) |
 | `deploy/` | Solo Enterprise for kagent install and the lab agent, wired to the gateway |
 | `00-*.sh` to `04-*.sh` | Build steps run by `up.sh` |

@@ -10,13 +10,13 @@
 
 - Auditors require clear records of who accessed data and what actions occurred.
 - Reconstructing decision chains from disparate logs is time-consuming and incomplete.
-- Next: one trail from who approved a change to every call that followed.
+- Next: one trail from who the registry allowed or refused to every call that followed.
 
-**Proves:** Every decision and every call has a name on it.
+**Proves:** Every registry decision and every gateway call has a name on it.
 
 **Needs:** [S0](S0-preflight.md). Works anywhere in a chain.
 
-- Reset seeds the registry events; the first step sends a fresh tool call.
+- Reset seeds the registry decisions (submits and approvals); the first step adds a refused read and a fresh tool call.
 - If [R3](R3-registry-approval.md) or [R4](R4-registry-publish-to-gateway.md) ran earlier, their rows show too.
 
 ## Steps
@@ -28,17 +28,18 @@
 ```bash
 ./modules/traffic.sh
 ```
-- **See:** tool calls, including a customer lookup, for the trail.
+- **See:** tool calls, including a customer lookup, and eng-dev trying to open a sales agent in the registry.
 
-**2. Show the latest registry events**
+**2. Show the latest registry decisions**
 
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
 are_audit 15
 ```
-- **See:** rows for submit and approve, with who did it.
-- Publish rows too if R4 ran.
+- **See:** one row per decision: who, the access asked for (`view`, `manage`, `approve`), allowed or denied, and the item.
+- **Point:** eng-dev, `view`, `denied`, `account-insights-assistant`: the refused read from step 1.
+- **Point:** `approve` rows by approver or admin, and `manage` rows for the developers who submitted.
 
 **3. Find the lookup in the trace**
 
@@ -51,11 +52,13 @@ are_audit 15
 
 ## Say
 
-- Registry events and gateway traces both export over OpenTelemetry.
+- The registry records every authorization decision, allowed and denied, and exports it over OpenTelemetry, like the gateway's traces.
+- Here the records land in the registry's bundled ClickHouse; production adds a SIEM as a forwarding target.
 
 ## Don't claim
 
-- Deploy ("materialize") rows carry no actor today; the approve row has the name.
+- Registry records are access decisions, not a change log: no request content and no separate deploy or publish event.
+- A record names the user by id (the token's `sub`); `are_audit` maps this lab's fixed user ids to names.
 
 ## Cleanup
 

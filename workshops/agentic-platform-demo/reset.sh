@@ -3,7 +3,7 @@
 #   0. make sure the in-cluster skills Git host is up
 #   1. withdraw every pending approval request
 #   2. delete the demo Deployment and every demo artifact (all tags)
-#   3. apply access policies (baseline + teams)
+#   3. apply registry RBAC policies (baseline + teams)
 #   4. platform items as admin (no approval); team items submitted by eng-dev / sales-dev,
 #      approved by approver, so the approval records and audit trail show the real people
 #   5. re-submit the ONE pending item (release-readiness-checker 2.0.0) for the live approval
@@ -52,7 +52,11 @@ arctl delete skill audit-trail-logging --all-tags >/dev/null 2>&1 && echo "  del
 arctl delete prompt pii-handling-guardrails --all-tags >/dev/null 2>&1 && echo "  deleted prompt pii-handling-guardrails"
 arctl delete model claude-sonnet-bedrock --all-tags >/dev/null 2>&1 && echo "  deleted model claude-sonnet-bedrock"
 
-echo "== 3. access policies"
+echo "== 3. registry RBAC policies"
+# Labs built before v2026.11.0 also hold the old AccessPolicies; they no longer grant catalog access, so drop them.
+for p in auditors-read-all writers-publish shared-platform-catalog team-engineering-catalog team-sales-catalog; do
+  arctl delete accesspolicy "$p" >/dev/null 2>&1 && echo "  deleted legacy AccessPolicy $p"
+done
 arctl apply -f policies/baseline.yaml
 arctl apply -f policies/teams.yaml
 
@@ -88,7 +92,8 @@ approve_all
 echo "== 4d. gateway (Virtual runtime) + the two remote MCP servers it will publish (submitted by developers, approved)"
 as_user admin >/dev/null
 arctl apply -f catalog/gateway/00-virtual-runtime.yaml | q
-as_user eng-dev >/dev/null;   arctl apply -f catalog/gateway/10-remote-mcp-servers.yaml | q
+as_user eng-dev >/dev/null;   arctl apply -f catalog/gateway/10-customer-records-mcp.yaml | q
+as_user sales-dev >/dev/null; arctl apply -f catalog/gateway/11-site-inventory-mcp.yaml | q
 approve_all
 # the live step (catalog/gateway/20-expose-records.yaml) is NOT applied here; verify.sh and the demo do it
 
