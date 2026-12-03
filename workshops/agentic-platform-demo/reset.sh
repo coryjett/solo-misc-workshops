@@ -33,6 +33,7 @@ done
 
 kubectl --context "$KCTX" -n agentgateway-system delete enterpriseagentgatewaypolicy a2a-agent-b-may-call-agent-c --ignore-not-found >/dev/null   # A1 beat 4, if left behind
 kubectl --context "$KCTX" -n agentgateway-system delete enterpriseagentgatewaypolicy a2-stop-agent-b --ignore-not-found >/dev/null   # A2 kill switch, if left on
+./modules/files/l8-usage.sh --reset >/dev/null 2>&1 || true   # L8 coding-tool token counters, if any
 echo "== 2. delete demo deployment and artifacts"
 # every managed Deployment (a UI deploy may have used a generated name); kagent removes its pods
 arctl get deployments -o json 2>/dev/null | python3 -c '

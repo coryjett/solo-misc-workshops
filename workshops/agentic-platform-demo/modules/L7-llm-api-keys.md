@@ -1,7 +1,7 @@
 # L7 · Tell callers apart behind a key: API keys and virtual keys
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [L8](L8-coding-tools.md)
 <!-- nav:end -->
 
 **Area:** LLM · **Time:** 4 min
@@ -93,5 +93,5 @@ render gateway/49-api-keys.yaml | kubectl --context "$KCTX" apply -f - | grep -E
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [LLM](README.md#llm) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [X1](X1-extension-points.md)
+[All modules](README.md) · [LLM](README.md#llm) · Previous: [L5](L5-llm-cost-and-budgets.md) · Next: [L8](L8-coding-tools.md)
 <!-- nav:end -->

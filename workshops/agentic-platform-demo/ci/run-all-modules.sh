@@ -22,6 +22,8 @@ for f in modules/[A-Z][0-9]-*.md; do
     echo "$cout" | grep -qE ' 0 non-zero exits' || { res="$res, cleanup FAIL"; fails=$((fails+1)); }
   fi
   row "$id" "$res" "${summary:-no commands}"
+  # Each module's output in a collapsed group, so a pass can be read too (lines with a JWT left out).
+  echo "::group::$id output"; echo "$out" | grep -v 'eyJ'; echo "::endgroup::"
   [ "$res" = "pass" ] || { echo "----- $id output -----"; echo "$out" | tail -40; }
 done
 

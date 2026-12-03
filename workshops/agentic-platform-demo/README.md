@@ -100,6 +100,7 @@ One endpoint for models: routing and failover, access by identity, prompt guards
 - [L4 · Token budgets per user](modules/L4-llm-token-budgets.md) _(4 min)_
 - [L5 · What it costs: rate card, dollar budgets, usage export](modules/L5-llm-cost-and-budgets.md) _(5 min)_
 - [L7 · Tell callers apart behind a key: API keys and virtual keys](modules/L7-llm-api-keys.md) _(4 min)_
+- [L8 · Coding tools through the gateway: Claude Code with the developer's own sign-in](modules/L8-coding-tools.md) _(5 min)_
 
 ### Registry
 

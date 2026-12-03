@@ -1,7 +1,7 @@
 # X1 · Extension points: plug your own logic into routing and policy
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [L7](L7-llm-api-keys.md) · Next: [X2](X2-ext-authz-policy-engine.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [L8](L8-coding-tools.md) · Next: [X2](X2-ext-authz-policy-engine.md)
 <!-- nav:end -->
 
 **Area:** Platform · **Time:** 5 min
@@ -53,5 +53,5 @@ virtualModel:
 None: this module only reads or calls things; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [L7](L7-llm-api-keys.md) · Next: [X2](X2-ext-authz-policy-engine.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [L8](L8-coding-tools.md) · Next: [X2](X2-ext-authz-policy-engine.md)
 <!-- nav:end -->
