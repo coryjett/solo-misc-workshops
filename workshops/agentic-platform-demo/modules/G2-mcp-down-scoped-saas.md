@@ -116,7 +116,7 @@ export MCP_URL=$GW_URL/frontdoor/mcp
 
 ## Don't claim
 
-- Per-user OAuth to third-party servers (each user consents once per vendor) is the Connectors feature: implemented on a branch, not released. Do not give a date.
+- Per-user OAuth to third-party servers (each user consents once per vendor) is the Connectors feature in agentgateway Enterprise 2026.11.1. This lab does not set it up: describe it, point to the Connectors docs, do not demo it here.
 
 ## Cleanup
 

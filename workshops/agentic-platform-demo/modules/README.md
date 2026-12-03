@@ -202,7 +202,7 @@ These agentic workshops run on their own environments. Reach for one when the au
 
 | Module | Use when | Where |
 | :--- | :--- | :--- |
-| Authentication patterns, with a decision flowchart | "which auth pattern fits us?" | [Agentgateway-AuthN-Patterns](https://github.com/coryjett/solo-misc-workshops/tree/main/Agentgateway-AuthN-Patterns) |
+| Authentication patterns: decision flowchart and the module that shows each pattern | "which auth pattern fits us?" | [Agentgateway-AuthN-Patterns](https://github.com/coryjett/solo-misc-workshops/tree/main/Agentgateway-AuthN-Patterns) |
 | Deployment models for shared clusters | platform team owns clusters, app teams own namespaces, multi-cluster | [Agentgateway-Deployment-Models](https://github.com/coryjett/solo-misc-workshops/tree/main/Agentgateway-Deployment-Models) |
 | Requirements Q&A | answering an RFP or requirements list | [agentgateway-requirements-qa](https://github.com/coryjett/solo-misc-workshops/tree/main/agentgateway-requirements-qa) |
 | OBO enablement guide | teaching token exchange from zero | [workshops/obo-token-exchange-enablement](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/obo-token-exchange-enablement) |
