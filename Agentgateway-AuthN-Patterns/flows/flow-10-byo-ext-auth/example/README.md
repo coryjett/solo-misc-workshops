@@ -68,7 +68,7 @@
    path := split(req.path, "?")[0]
    under(p) if path == p
    under(p) if startswith(path, concat("", [p, "/"]))
-   claims := input.attributes.metadata_context.filter_metadata["envoy.filters.http.jwt_authn"].jwt_payload
+   claims := input.attributes.metadataContext.filterMetadata["envoy.filters.http.jwt_authn"].jwt_payload
    allow if { not suspicious; under("/flow-10/public") }
    allow if { not suspicious; under("/flow-10/admin"); "admins" in claims.groups }
    ```

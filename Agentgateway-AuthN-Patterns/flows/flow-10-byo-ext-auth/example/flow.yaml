@@ -4,8 +4,9 @@
 #   /flow-10/public (and below)  anyone
 #   /flow-10/admin  (and below)  only a caller whose verified token has group "admins"
 # The gateway validates the Keycloak JWT first (jwtAuthentication) and sends the verified claims to OPA in
-# metadata_context.filter_metadata["envoy.filters.http.jwt_authn"].jwt_payload. The client cannot set that
-# field: it is built by the gateway from a token it has validated. OPA never reads a role from a header.
+# metadata_context.filter_metadata["envoy.filters.http.jwt_authn"].jwt_payload (OPA's Envoy plugin shows it
+# as input.attributes.metadataContext.filterMetadata). The client cannot set that field: it is built by the
+# gateway from a token it has validated. OPA never reads a role from a header.
 # On allow, OPA adds x-authz-by: opa and x-authz-user to the upstream request, so the backend sees who decided.
 apiVersion: v1
 kind: ConfigMap
@@ -36,7 +37,7 @@ data:
     # Empty when the caller sent no token.
     default claims := {}
     claims := c if {
-      c := input.attributes.metadata_context.filter_metadata["envoy.filters.http.jwt_authn"].jwt_payload
+      c := input.attributes.metadataContext.filterMetadata["envoy.filters.http.jwt_authn"].jwt_payload
       c.iss == issuer
     }
 
