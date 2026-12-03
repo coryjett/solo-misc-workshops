@@ -67,6 +67,7 @@
 ## Don't claim
 
 - The instance shows "pending" while it serves (status reporting gap for the Virtual runtime, not the data path).
+- That the route is instant: on agentregistry 2026.11.0 it can take about a minute. If the inspector still gets 404 after that and `arctl get deployment default/customer-records-mcp -o yaml` shows `InvalidTarget`, run `as_user admin; arctl apply -f catalog/gateway/10-customer-records-mcp.yaml` and wait another minute.
 
 ## Cleanup
 
