@@ -7,6 +7,14 @@ DIR="$(cd "$(dirname "$0")/.." && pwd)"; cd "$DIR"
 REPORT="${1:-ci-report.md}"
 fails=0
 row() { echo "| $1 | $2 | $3 |" >> "$REPORT"; }
+# Credentials never reach the CI log: JWTs, virtual keys, bearer values, provider keys, key/token/secret/password
+# values after ':' or '=' (JSON quotes too), URL userinfo; then any line still holding a JWT is dropped. GNU sed (CI).
+redact() {
+  sed -E -e 's/eyJ[A-Za-z0-9._-]+/***/g' -e 's/vk-[A-Za-z0-9_-]+/***/g' -e 's/sk-[A-Za-z0-9_-]+/***/g' \
+    -e 's/(bearer[[:space:]]+)[^[:space:]",]+/\1***/Ig' \
+    -e 's/("?[A-Za-z0-9_-]*(key|token|secret|password)"?[[:space:]]*[:=][[:space:]]*"?)[^",[:space:]]+/\1***/Ig' \
+    -e 's#://[^/@[:space:]:]+:[^/@[:space:]]+@#://***:***@#g' | grep -v 'eyJ'
+}
 { echo "## Modules"; echo; echo "| Module | Result | Detail |"; echo "|---|---|---|"; } > "$REPORT"
 
 for f in modules/[A-Z][0-9]-*.md; do
@@ -22,14 +30,16 @@ for f in modules/[A-Z][0-9]-*.md; do
     echo "$cout" | grep -qE ' 0 non-zero exits' || { res="$res, cleanup FAIL"; fails=$((fails+1)); }
   fi
   row "$id" "$res" "${summary:-no commands}"
-  [ "$res" = "pass" ] || { echo "----- $id output -----"; echo "$out" | tail -40; }
+  # Each module's output in a collapsed group, so a pass can be read too (credentials redacted).
+  echo "::group::$id output"; echo "$out" | redact; echo "::endgroup::"
+  [ "$res" = "pass" ] || { echo "----- $id output -----"; echo "$out" | redact | tail -40; }
 done
 
 { echo; echo "## Browser rehearsals"; echo; } >> "$REPORT"
 for r in kagent registry; do
   out="$(cd modules/rehearse && node "$r.mjs" 2>&1)"; rc=$?
   { echo "### $r.mjs"; echo; echo '```'; echo "$out" | grep -E '^(PASS|FAIL|RESULT)'; echo '```'; echo; } >> "$REPORT"
-  [ $rc -eq 0 ] || { fails=$((fails+1)); echo "----- $r.mjs -----"; echo "$out" | tail -40; }
+  [ $rc -eq 0 ] || { fails=$((fails+1)); echo "----- $r.mjs -----"; echo "$out" | redact | tail -40; }
 done
 # The kagent rehearsal leaves K6's egress policy and K7's agent behind; undo them like a presenter would.
 ./modules/run-module.sh K6 --cleanup >/dev/null 2>&1; ./modules/run-module.sh K7 --cleanup >/dev/null 2>&1

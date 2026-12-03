@@ -1,0 +1,11 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://localhost:8081/code",
+    "ANTHROPIC_MODEL": "code-assist",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "code-assist",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "code-assist",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "code-assist",
+    "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "300000"
+  },
+  "apiKeyHelper": "L8_USER=eng-dev /path/to/agentic-platform-demo/modules/files/l8-keycloak-token.sh"
+}

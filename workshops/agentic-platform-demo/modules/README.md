@@ -60,6 +60,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [L4](L4-llm-token-budgets.md) | LLM | Token budgets per user | 4 |
 | [L5](L5-llm-cost-and-budgets.md) | LLM | What it costs: rate card, dollar budgets, usage export | 5 |
 | [L7](L7-llm-api-keys.md) | LLM | Tell callers apart behind a key: API keys and virtual keys | 4 |
+| [L8](L8-coding-tools.md) | LLM | Coding tools through the gateway: Claude Code with the developer's own sign-in | 5 |
 | [X1](X1-extension-points.md) | Platform | Extension points: plug your own logic into routing and policy | 5 |
 | [X2](X2-ext-authz-policy-engine.md) | Platform | Your policy engine decides: OPA over ext_authz | 6 |
 | [X3](X3-cedar-policy-engine.md) | Platform | Cedar as the policy engine: readable rules, forbid wins | 5 |
@@ -119,6 +120,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 - [L4 · Token budgets per user](L4-llm-token-budgets.md) _(4 min)_
 - [L5 · What it costs: rate card, dollar budgets, usage export](L5-llm-cost-and-budgets.md) _(5 min)_
 - [L7 · Tell callers apart behind a key: API keys and virtual keys](L7-llm-api-keys.md) _(4 min)_
+- [L8 · Coding tools through the gateway: Claude Code with the developer's own sign-in](L8-coding-tools.md) _(5 min)_
 
 ### Registry
 - [R0 · agentregistry open source: build, publish, discover](R0-registry-open-source-workflow.md) _(6 min)_

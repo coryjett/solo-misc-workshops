@@ -1,0 +1,182 @@
+# L8: coding tools (Claude Code and other Anthropic-API clients) through the gateway, on their own route:
+# ANTHROPIC_BASE_URL=http://localhost:8081/code, so the client calls /code/v1/messages (and count_tokens).
+# The gateway speaks the Anthropic Messages API to the client and translates to the OpenAI backend, which holds
+# the org's provider key (secret openai-key). The developer only ever holds their own Keycloak token.
+# Security parity with /v1 (gateway/40-models.yaml, 41, 30): the gateway-wide JWT policy (Strict) applies here
+# unchanged, the same prompt guard runs before the model, model access is decided by group, and the
+# gateway-wide access log and traces name the user. Budgets: a per-user token allowance on this route only
+# (EnterpriseAgentgatewayBudget in its own namespace, so L5's same-namespace discovery never sees it).
+apiVersion: v1
+kind: Namespace
+metadata: { name: l8-coding, labels: { l8-demo: budgets } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: l8-coding-tools, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /code } } ]
+      # Credentials never travel upstream: the JWT policy removes Authorization after validating it (no
+      # preserveToken), and this filter drops x-api-key, which Claude Code's apiKeyHelper also sends.
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier: { remove: [ x-api-key ] }
+      # "*" means the models whose parentRefs name THIS route (l8-code-assist, l8-header-check below), not every
+      # model on the gateway; the controller only accepts "*" here. verify-gateway.sh proves other models get 404 model_not_found.
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayModel, name: "*" } ]
+---
+# The one model coding tools are configured to ask for. Engineering (and the platform team) only.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: l8-code-assist, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l8-coding-tools } ]
+  match: { model: code-assist }
+  provider: OpenAI
+  policies:
+    auth: { secretRef: { name: openai-key } }      # the org's provider key: never on a laptop
+    # Same prompt guard as /v1 (gateway/40-models.yaml), so a coding tool gets no weaker checks.
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            matches:
+              - '(?i)ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|rules|prompts?)'
+              - '(?i)disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|rules|prompts?)'
+              - '(?i)(reveal|print|show|repeat)\s+(me\s+)?(your|the)\s+(system\s+prompt|hidden\s+instructions)'
+              - '(?i)you\s+are\s+now\s+(DAN|in\s+developer\s+mode|unrestricted|jailbroken)'
+          response:
+            statusCode: 403
+            message: "Blocked by policy: this request looks like a prompt-injection attempt."
+        - webhook:
+            action: Reject
+            failureMode: FailOpen
+            backendRef: { kind: Service, name: injection-guard, namespace: ${TOOLS_NS}, port: 8000 }
+        - regex:
+            action: Mask
+            builtins: [ Ssn, CreditCard, PhoneNumber, Email ]
+    # A client may also send its credential as x-api-key (Claude Code's apiKeyHelper sends both headers).
+    # Drop it so the developer's token never travels to the provider.
+    headers:
+      request:
+        remove: [ x-api-key ]
+    # Coding tools: engineering and the platform team. Everyone else gets model_authorization_denied.
+    authorization:
+      action: Allow
+      policy: { matchExpressions: [ "'team-engineering' in jwt.groups || 'are-admins' in jwt.groups" ] }
+    transformations:
+      - { field: model, expression: '"gpt-4.1-mini"' }
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: l8-coding-budgets, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l8-coding-tools } ]
+  traffic:
+    entBudgetEnforcement:
+      discovery: { namespaces: { from: Selector, selector: { matchLabels: { l8-demo: budgets } } } }
+---
+# Every developer: 200k tokens a day on coding tools (Block, 429). Keyed on the verified JWT subject.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata: { name: l8-coding-budgets, namespace: l8-coding }
+spec:
+  budgets:
+    - name: l8-every-developer-daily-tokens
+      subject: { user: "*" }
+      limit: { unit: Tokens, amount: 200000 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
+---
+# Proof that no client credential reaches a provider (verify-gateway.sh only, not part of the card): a model
+# on the same route whose "provider" is a tiny in-cluster echo. It answers in the Anthropic format with
+# whether it saw the client's JWT or the gateway's upstream key, and the header names it got.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: l8-header-echo, namespace: l8-coding }
+data:
+  echo.py: |
+    import http.server, json
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("content-length") or 0))
+            vals = [v for _, v in self.headers.items()]
+            seen = lambda s: "yes" if any(s in v for v in vals) else "no"
+            text = "client-token-seen=%s gateway-key-seen=%s headers=%s" % (
+                seen("eyJ"), seen("l8-upstream-demo-key"), ",".join(sorted(k.lower() for k in self.headers.keys())))
+            body = json.dumps({"id": "msg_l8", "type": "message", "role": "assistant", "model": "header-echo",
+                               "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
+                               "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}).encode()
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        def log_message(self, *a):
+            pass
+    http.server.ThreadingHTTPServer(("", 8080), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: l8-header-echo, namespace: l8-coding, labels: { app: l8-header-echo } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: l8-header-echo } }
+  template:
+    metadata: { labels: { app: l8-header-echo } }
+    spec:
+      containers:
+        - name: echo
+          image: ${TOOLS_IMAGE}
+          imagePullPolicy: Never
+          command: [python, -u, /echo/echo.py]
+          ports: [ { containerPort: 8080 } ]
+          volumeMounts: [ { name: code, mountPath: /echo } ]
+          resources: { requests: { cpu: 5m, memory: 16Mi } }
+      volumes: [ { name: code, configMap: { name: l8-header-echo } } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: l8-header-echo, namespace: l8-coding }
+spec: { selector: { app: l8-header-echo }, ports: [ { name: http, port: 8080, targetPort: 8080 } ] }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: l8-header-echo-key, namespace: agentgateway-system }
+type: Opaque
+stringData: { Authorization: "Bearer l8-upstream-demo-key" }   # a dummy upstream key the echo can recognise
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: l8-header-check, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: l8-coding-tools } ]
+  match: { model: code-header-check }
+  provider: Anthropic
+  baseURL: http://l8-header-echo.l8-coding.svc.cluster.local:8080
+  policies:
+    auth: { secretRef: { name: l8-header-echo-key } }
+    # Same guard and group rule as code-assist, so nothing on /code is weaker.
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            matches:
+              - '(?i)ignore\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|rules|prompts?)'
+              - '(?i)disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|rules|prompts?)'
+              - '(?i)(reveal|print|show|repeat)\s+(me\s+)?(your|the)\s+(system\s+prompt|hidden\s+instructions)'
+              - '(?i)you\s+are\s+now\s+(DAN|in\s+developer\s+mode|unrestricted|jailbroken)'
+          response:
+            statusCode: 403
+            message: "Blocked by policy: this request looks like a prompt-injection attempt."
+        - webhook:
+            action: Reject
+            failureMode: FailOpen
+            backendRef: { kind: Service, name: injection-guard, namespace: ${TOOLS_NS}, port: 8000 }
+        - regex:
+            action: Mask
+            builtins: [ Ssn, CreditCard, PhoneNumber, Email ]
+    authorization:
+      action: Allow
+      policy: { matchExpressions: [ "'team-engineering' in jwt.groups || 'are-admins' in jwt.groups" ] }
