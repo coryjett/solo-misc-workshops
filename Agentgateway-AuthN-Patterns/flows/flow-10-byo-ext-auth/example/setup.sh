@@ -36,6 +36,7 @@ expect_code "bob with spoofed x-role: admin is still denied (403)" 403 \
   -H "Authorization: Bearer $BOB" -H "x-role: admin" "$GW_URL/flow-10/admin"
 expect_code "alice (group admins) is allowed (200)" 200 -H "Authorization: Bearer $ALICE" "$GW_URL/flow-10/admin"
 R="$(curl -s -H "Authorization: Bearer $ALICE" "$GW_URL/flow-10/admin")"
+echo "DEBUG-OPA-INPUT"; K -n flow-10 logs deploy/opa --tail=200 | grep '"Decision Log"' | tail -2 | jq -c '{m: .input.attributes.metadata_context, keys: (.input|keys), akeys: (.input.attributes|keys), path: .input.attributes.request.http.path, hdr: (.input.attributes.request.http.headers|keys)}' 2>&1 | cut -c1-1500
 expect_eq "OPA read the user from the verified claims" alice "$(printf '%s' "$R" | jq -r '.headers["x-authz-user"] // "none"')"
 expect_code "alice on a lookalike path /flow-10/adminX is refused (403)" 403 -H "Authorization: Bearer $ALICE" "$GW_URL/flow-10/adminX"
 
