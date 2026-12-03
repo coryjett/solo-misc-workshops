@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """L8: one Anthropic Messages API call through the gateway, shaped like Claude Code's (same path, headers, body).
-  ./modules/files/l8-messages.py <user|none> "<prompt>" [--stream | --count]
-Gets a Keycloak token for <user> (password = username) and sends it as Authorization: Bearer, which is what
-Claude Code sends with ANTHROPIC_AUTH_TOKEN or an apiKeyHelper. Calls $GW_URL/code/v1/messages (model
-code-assist). --stream asks for server-sent events, as Claude Code does; --count calls count_tokens.
+  ./modules/files/l8-messages.py <user|none> "<prompt>" [--stream | --count] [--model NAME]
+Gets a Keycloak token for <user> (password = username) and sends it as Authorization: Bearer and x-api-key,
+as Claude Code does with an apiKeyHelper. Calls $GW_URL/code/v1/messages (model code-assist unless --model).
+--stream asks for server-sent events, as Claude Code does; --count calls count_tokens.
 Prints one status line and the answer. Never prints the token. Always exits 0 so a refusal is shown, not fatal."""
 import json, os, sys, urllib.request, urllib.parse, urllib.error
 
@@ -16,12 +16,15 @@ def token(user):
     return json.load(urllib.request.urlopen(ISSUER + "/protocol/openid-connect/token", data))["access_token"]
 
 user, prompt = sys.argv[1], sys.argv[2]
-mode = sys.argv[3] if len(sys.argv) > 3 else ""
+args = sys.argv[3:]
+mode = next((a for a in args if a in ("--stream", "--count")), "")
+model = args[args.index("--model") + 1] if "--model" in args else "code-assist"
 h = {"content-type": "application/json", "anthropic-version": "2023-06-01", "User-Agent": "l8-demo (Claude Code shaped)"}
 if user != "none":
-    h["Authorization"] = "Bearer " + token(user)
-body = {"model": "code-assist", "max_tokens": 80, "messages": [{"role": "user", "content": prompt}],
-        "system": "You help a developer with code. Answer in one short sentence."}
+    tok = token(user)
+    h["Authorization"] = "Bearer " + tok
+    h["x-api-key"] = tok
+body = {"model": model, "max_tokens": 80, "messages": [{"role": "user", "content": prompt}]}
 path = "/v1/messages"
 if mode == "--stream":
     body["stream"] = True

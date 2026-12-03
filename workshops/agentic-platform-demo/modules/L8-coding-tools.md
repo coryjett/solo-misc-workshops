@@ -12,9 +12,9 @@
 - A shared key cannot say who spent what, cannot be revoked for one person, and skips every policy the platform already runs.
 - Next: Claude Code pointed at the gateway with the developer's own sign-in; the org key stays in the gateway and the usual policies apply.
 
-**Proves:** A coding tool that speaks the Anthropic Messages API (`/v1/messages`, streaming and `count_tokens`) works through the gateway against an OpenAI model, with the developer's own Keycloak token: no token is refused, the model is allowed by group, the prompt guard blocks an injection, and each call is logged and counted against a token budget under the developer's name. The provider key never leaves the gateway.
+**Proves:** A coding tool that speaks the Anthropic Messages API (`/v1/messages`, streaming and `count_tokens`) works through the gateway against an OpenAI model, with the developer's own Keycloak token: no token is refused, the model is allowed by group, the prompt guard blocks an injection, and each call is logged with its tokens and dollar cost and counted against a token budget under the developer's name. The provider key never leaves the gateway, and the developer's token never reaches the provider.
 
-- Claude Code needs only `ANTHROPIC_BASE_URL` and a token: `ANTHROPIC_AUTH_TOKEN`, or an `apiKeyHelper` that prints a fresh one. Either way it arrives as `Authorization: Bearer`.
+- Claude Code needs only `ANTHROPIC_BASE_URL` and a token: `ANTHROPIC_AUTH_TOKEN`, or an `apiKeyHelper` that prints a fresh one. Either way it arrives as `Authorization: Bearer` (an `apiKeyHelper` value also as `x-api-key`, which the route drops).
 - Deeper dive with an Okta login and token refresh: [workshops/claude-code-llm-via-agw-oidc](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/claude-code-llm-via-agw-oidc).
 
 **Needs:** [S0](S0-preflight.md). Uses its own route localhost:8081/code (model "code-assist", OpenAI gpt-4.1-mini, for team-engineering and admins) so no other module changes. Config: `gateway/52-coding-tools.yaml`. Claude Code itself is not needed: the steps send the same requests it sends.
@@ -75,12 +75,13 @@ kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since
 kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since=10m | grep 'route=agentgateway-system/l8-coding-tools' | awk '/eyJ|Bearer/{n++} END{print "lines carrying a token:", n+0}'
 ./modules/files/l8-usage.sh
 ```
-- **See:** one line per call with `user=` naming eng-dev or sales-dev, the status, the model and the tokens; `lines carrying a token: 0`; then eng-dev's tokens counted against a 200,000-token daily allowance. Spend is per person, not per shared key.
+- **See:** one line per call with `user="eng-dev"` or `user="sales-dev"`: the 200s with tokens and a dollar cost (`agw.ai.usage.cost.total`), the refusals with `reason=Authorization` and `reason=Guardrail`. Then `lines carrying a token: 0`, and eng-dev's tokens counted against a 200,000-token daily allowance. Spend is per person, not per shared key.
 
 **7. The route**
 
 - **Go to:** your editor: `gateway/52-coding-tools.yaml`.
-- **Point:** `l8-code-assist`: the OpenAI model, its key from a Secret, the same `promptGuard` as `/v1`, an `authorization` rule on `team-engineering`, and `x-api-key` removed before the provider.
+- **Point:** the `l8-coding-tools` route drops `x-api-key`; the gateway-wide JWT policy already removes `Authorization` once it has checked it, so no developer credential travels to the provider.
+- **Point:** `l8-code-assist`: the OpenAI model, its key from a Secret, the same `promptGuard` as `/v1`, and an `authorization` rule on `team-engineering`.
 - **See:** `l8-coding-budgets`: a per-developer token budget (Block, 429) on this route only. Identity is the gateway-wide JWT policy, unchanged.
 
 ## Say
@@ -94,8 +95,9 @@ kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since
 ## Don't claim
 
 - That Claude Code itself ran here: the steps send the requests it sends (path, headers, streaming, `count_tokens`); install it and use the settings file to show the real thing.
-- Feature parity with Anthropic's own models: tool use and streaming translate, but Anthropic-only features (extended thinking, prompt caching controls) depend on the backend model.
-- A cost line for this route in the Solo UI: the cost dashboard is off in this lab; the access log carries the tokens.
+- That tool calls, extended thinking or prompt caching behave as with Anthropic's own models: these steps send text prompts only, and Anthropic-only features depend on the backend model.
+- That Claude Code's own long system prompt passes this lab's AI injection judge (L3 webhook) unchanged: try a real session against the lab before the call.
+- A cost line for this route in the Solo UI: the cost dashboard is off in this lab; the access log carries the tokens and the dollar cost.
 - Token refresh in this lab's helper: it is a password grant for demo users. A real rollout uses a browser or device-code login with refresh.
 
 ## Cleanup
