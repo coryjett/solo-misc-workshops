@@ -15,7 +15,7 @@
 **Proves:** A Cedar policy is the decision point for an MCP route over ext_authz. Readable permit and forbid rules decide each tool call by group and by argument, a forbid overrides every permit (an admin included), a policy change takes effect with no gateway change, and the route fails closed when the engine is down.
 
 - The decision service is about 250 lines of Go on the open source cedar-go library, built with the lab. The gateway forwards the headers and the JSON-RPC body; the service turns them into a Cedar request: principal (user and groups from the verified token), action, resource (the tool), context (the tool arguments).
-- Adapted from the lab's [Cedar ext_authz workshop](../../cedar-extauthz/README.md). Same hook as [X2](X2-ext-authz-policy-engine.md), a different engine.
+- Same hook as [X2](X2-ext-authz-policy-engine.md), a different engine.
 
 **Needs:** [S0](S0-preflight.md) and `jq`. Uses its own route localhost:8081/cedar/mcp (same three systems, team rules, guardrails and On-Behalf-Of as /mcp), so no other module depends on Cedar. The policy is `tools/x3-cedar/policy.cedar`, loaded as ConfigMap `x3-cedar-policy`. The image is built by `up.sh`; on an older lab, `setup.sh` builds it (Docker).
 
