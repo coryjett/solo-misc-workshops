@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # G9: what an agent does before it calls a tool for a user. Three tokens, printed as claims (never raw):
-#   1. the user's token from Keycloak (client research-assistant adds may_act naming research-agent)
+#   1. the user's token from Keycloak, signed in through the research-assistant app. Its may_act claim comes from
+#      the user's groups: team-engineering names research-agent, so eng-dev has it and sales-dev does not.
+#      The password grant stands in for the app's browser sign-in, as everywhere in this lab.
 #   2. the agent's own token: a Kubernetes ServiceAccount token for <agent>
 #   3. the delegated token: RFC 8693 exchange at the gateway's built-in STS (subject = 1, actor = 2)
 # The STS refuses unless the user token's may_act names the agent. The delegated token is saved to
 # .secrets/g9.jwt (gitignored) for ./scripts/mcp.py @.secrets/g9.jwt; a refusal removes it.
-# Usage: modules/files/g9-delegation.sh <user> <agent> [--aud <audience>] [--no-may-act]
-#   --aud         ask the STS for another audience (default agentgateway, the one /delegated/mcp accepts)
-#   --no-may-act  sign the user in with the usual client (are-cli), whose tokens carry no may_act
+# Usage: modules/files/g9-delegation.sh <user> <agent> [--aud <audience>]
+#   --aud  ask the STS for another audience (default agentgateway, the one /delegated/mcp accepts)
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"; ENV_QUIET=1 . "$DIR/env.sh" >/dev/null
-[ $# -ge 2 ] || { sed -n '2,10p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,11p' "$0"; exit 2; }
 USER_NAME="$1"; AGENT="$2"; shift 2
 AUD=agentgateway; CLIENT=research-assistant
 while [ $# -gt 0 ]; do
   case "$1" in
     --aud) AUD="$2"; shift 2 ;;
-    --no-may-act) CLIENT=are-cli; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -26,6 +26,7 @@ rm -f "$OUT"
 
 # 1. The user signs in (password = username in this lab).
 UT="$(curl -s -m 20 -X POST "$OIDC_ISSUER/protocol/openid-connect/token" -d grant_type=password -d "client_id=$CLIENT" \
+  -d client_secret=research-assistant-demo-secret-not-for-prod \
   --data-urlencode "username=$USER_NAME" --data-urlencode "password=$USER_NAME" -d scope=openid |
   python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("access_token") or sys.exit("user sign-in failed: %s" % d))')" || exit 1
 # 2. The agent's own identity: a short-lived ServiceAccount token.

@@ -46,6 +46,9 @@
     {
       "name": "team-engineering",
       "attributes": {
+        "may_act": [
+          "{\"sub\":\"system:serviceaccount:demo-tools:research-agent\"}"
+        ],
         "description": [
           "Engineering"
         ]
@@ -245,9 +248,10 @@
     },
     {
       "clientId": "research-assistant",
-      "name": "G9 research assistant (users sign in here; their token names research-agent in may_act)",
+      "name": "G9 research assistant (its user tokens carry may_act from the user's groups)",
       "enabled": true,
-      "publicClient": true,
+      "publicClient": false,
+      "secret": "research-assistant-demo-secret-not-for-prod",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "redirectUris": [],
@@ -276,12 +280,14 @@
           }
         },
         {
-          "name": "may-act-research-agent",
+          "name": "may-act-from-groups",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
+            "user.attribute": "may_act",
+            "aggregate.attrs": "false",
+            "multivalued": "false",
             "claim.name": "may_act",
-            "claim.value": "{\"sub\":\"system:serviceaccount:demo-tools:research-agent\"}",
             "jsonType.label": "JSON",
             "access.token.claim": "true",
             "id.token.claim": "false",

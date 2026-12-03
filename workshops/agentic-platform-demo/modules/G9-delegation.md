@@ -12,7 +12,7 @@
 - Pass only the user's token and the agent is invisible; give the agent its own token and the user is. Either way, policy cannot tell "eng-dev through the research agent" from "eng-dev through anything".
 - Next: the gateway's token service puts both in one signed token, and the gateway allows a call only when the user and the agent both match.
 
-**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's token allows (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match.
+**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match.
 
 - Adapted from the [agent identity and token exchange workshop](../../agent-identity-token-exchange/WORKSHOP.md) (Part 2).
 
@@ -28,7 +28,7 @@
 export MCP_URL=$GW_URL/delegated/mcp
 ./modules/files/g9-delegation.sh eng-dev research-agent
 ```
-- **See:** three tokens as claims. The user token's `may_act` names `system:serviceaccount:demo-tools:research-agent`. The delegated token: `iss` the gateway's token service (`...:7777`), `sub` eng-dev, `act` the research agent, `groups` eng-dev's teams. The script plays the agent: it swapped the user's token and its own for one token (RFC 8693).
+- **See:** three tokens as claims. The user token's `may_act` names `system:serviceaccount:demo-tools:research-agent`: Keycloak adds it because eng-dev is in team-engineering. The delegated token: `iss` the gateway's token service (`...:7777`), `sub` eng-dev, `act` the research agent, `groups` eng-dev's teams. The script plays the agent: it swapped the user's token and its own for one token (RFC 8693).
 
 **2. The agent calls a tool for eng-dev**
 
@@ -40,28 +40,26 @@ export MCP_URL=$GW_URL/delegated/mcp
 ```
 - **See:** the customer, with `[DOB REDACTED]` and `[PHONE REDACTED]`, then `Records system sees caller: eng-dev`. The same team rules and masking as /mcp apply; the backend gets a token for eng-dev from the gateway, never the agent's.
 
-**3. The user alone, or the wrong team, is refused**
+**3. The user alone, or a token for another API, is refused**
 
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
 ./scripts/mcp.py eng-dev call records_whoami '{}'   # refused: 403, eng-dev's own token names no agent
-./modules/files/g9-delegation.sh sales-dev research-agent
-./scripts/mcp.py @.secrets/g9.jwt call records_whoami '{}'   # refused: 403, the right agent but sales-dev is not in engineering
 ./modules/files/g9-delegation.sh eng-dev research-agent --aud billing-api
 ./scripts/mcp.py @.secrets/g9.jwt call records_whoami '{}'   # refused: 401, the token was minted for another API
 ```
-- **See:** `HTTP 403` for eng-dev without the agent and for sales-dev with it, then `HTTP 401` for a delegated token with `aud billing-api`. One rule reads the user's team and the agent from one token: both must match.
+- **See:** `HTTP 403` for eng-dev's own token: it is a valid sign-in, but it names no agent. Then `HTTP 401` for a delegated token with `aud billing-api`: this route accepts only tokens minted for it.
 
-**4. An agent the user did not name gets no token**
+**4. No delegation, no token**
 
 - **Go to:** stay in Terminal 1 (lab folder).
 - **Run:**
 ```bash
+./modules/files/g9-delegation.sh sales-dev research-agent   # refused by the token service: sales-dev's token has no may_act
 ./modules/files/g9-delegation.sh eng-dev ops-agent   # refused by the token service: ops-agent is not in may_act
-./modules/files/g9-delegation.sh eng-dev research-agent --no-may-act   # refused by the token service: no may_act at all
 ```
-- **See:** `STS refused: unauthorized_client: delegation not authorized: actor subject system:serviceaccount:demo-tools:ops-agent does not match may_act claim`, then `subject token does not contain may_act claim`. The token service refuses before any call is made: an agent cannot act for a user who did not name it.
+- **See:** `may_act (none)` for sales-dev and `STS refused: ... subject token does not contain may_act claim`, then `actor subject system:serviceaccount:demo-tools:ops-agent does not match may_act claim`. The token service refuses before any call is made: an agent cannot act for a user who did not name it.
 
 **5. The rule**
 
@@ -73,12 +71,15 @@ export MCP_URL=$GW_URL/delegated/mcp
 
 - Delegation, not impersonation: the token says who the work is for (`sub`) and which agent does it (`act`), separately.
 - `may_act` is the user side of the deal: the IdP puts it in the user's token, and the gateway's token service enforces it.
-- The agent proves itself with its own platform identity, a Kubernetes ServiceAccount here; the token service validates it.
+- The agent proves itself with its own platform identity, a Kubernetes ServiceAccount here; the token service validates it. Whoever can mint that ServiceAccount's token can act as the agent, so Kubernetes RBAC on `serviceaccounts/token` in the agent's namespace is part of the design.
+- The user side is scoped too: `may_act` comes from group membership in the IdP (team-engineering here), so a user outside it cannot delegate at all.
 - The rule is one line of CEL: change the team or the agent there, nowhere else.
 
 ## Don't claim
 
-- That Keycloak asks the user for consent here: a fixed `may_act` claim on one client stands in for a consent step or an IdP policy.
+- That Keycloak asks the user for consent here: a group attribute mapped to `may_act` stands in for a consent step or an IdP policy.
+- That the lab locks down who may mint agent tokens: the script uses the presenter's cluster-admin `kubectl create token`; in production only the agent's workload (or its deployer) should hold `create` on `serviceaccounts/token`.
+- That the password sign-in is the real pattern: research-assistant is a confidential client, and the password grant stands in for its browser sign-in, as everywhere in this lab.
 - That a kagent agent does this: the agent here is a ServiceAccount played by a script; kagent agents call the gateway with the user's token ([K2](K2-kagent-same-agent-different-user.md)).
 - That the backend sees the agent: this route's On-Behalf-Of, as on /mcp, gives the backend a token for the user only.
 - Chains of agents (one agent delegating to the next): the token service nests `act` per hop, but this module shows one hop.

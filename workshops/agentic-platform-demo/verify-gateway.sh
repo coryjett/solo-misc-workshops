@@ -70,12 +70,13 @@ check "delegated token keeps the user's groups"  "team-engineering" "$(echo "$R"
 check "eng-dev through research-agent: tool call allowed, PII masked" "[DOB REDACTED]" "$(MCP_URL=$DG mcp "$G9T" call records_lookup_customer '{"customer_id":"C-1001"}')"
 check "eng-dev alone (no act) -> 403"            "HTTP 403" "$(MCP_URL=$DG mcp eng-dev call records_whoami '{}')"
 check "delete still blocked on the delegated route" "destructive tools are not available" "$(MCP_URL=$DG mcp "$G9T" call records_delete_customer_record '{"customer_id":"C-1001"}')"
-"$G9" sales-dev research-agent >/dev/null 2>&1
-check "sales-dev through research-agent -> 403"  "HTTP 403" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
+check "eng-dev's user token carries may_act (team-engineering)" "research-agent" "$(echo "$R" | grep '^  may_act')"
 "$G9" eng-dev research-agent --aud billing-api >/dev/null 2>&1
 check "delegated token for another audience -> 401" "HTTP 401" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
+R="$("$G9" sales-dev research-agent 2>&1)"
+check "sales-dev's user token has no may_act"    "may_act  (none)" "$R"
+check "sales-dev (no may_act): STS refuses"      "does not contain may_act" "$R"
 check "agent not in may_act: STS refuses"        "does not match may_act" "$("$G9" eng-dev ops-agent 2>&1)"
-check "user token without may_act: STS refuses"  "does not contain may_act" "$("$G9" eng-dev research-agent --no-may-act 2>&1)"
 rm -f "$DIR/.secrets/g9.jwt"
 
 echo "## A2A: users reach agent-a only; only agent-a calls agent-b and agent-c"
