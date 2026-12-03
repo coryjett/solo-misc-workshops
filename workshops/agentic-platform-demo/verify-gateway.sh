@@ -25,8 +25,13 @@ check "OBO: token issued by the gateway STS"   "agentgateway-system.svc.cluster.
 echo "## registry -> gateway (Virtual runtime)"
 as_user admin >/dev/null
 arctl delete deployment default/customer-records-mcp >/dev/null 2>&1; sleep 3
-arctl apply -f "$DIR/catalog/gateway/20-expose-records.yaml" >/dev/null 2>&1 || true
+DEPOUT=$(arctl apply -f "$DIR/catalog/gateway/20-expose-records.yaml" 2>&1) || true
 for i in $(seq 1 12); do sleep 5; kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records && break; done
+if ! kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records; then
+  echo "      apply: $DEPOUT"
+  arctl get deployment default/customer-records-mcp -o yaml 2>&1 | sed -n '/^status/,$p' | head -30 | sed 's/^/      /'
+  kubectl --context "$KCTX" -n agentregistry-system logs deploy/agentregistry-enterprise-server -c server --since=3m 2>&1 | grep -i 'customer-records\|forbidden\|error' | grep -v '"component":"audit-log"' | tail -8 | cut -c1-400 | sed 's/^/      /'
+fi
 check "registry created the child HTTPRoute"   "customer-records-mcp" "$(kubectl --context "$KCTX" -n agentregistry-system get httproute -o name)"
 check "registry created the gateway backend"   "customer-records-mcp" "$(kubectl --context "$KCTX" -n agentregistry-system get enterpriseagentgatewaybackends -o name)"
 sleep 5
