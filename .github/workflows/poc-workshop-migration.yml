@@ -62,4 +62,6 @@ jobs:
           } > migration-report.md
           cat migration-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: migration-report-${{ github.run_id }}, path: migration-report.md }
+        with:
+          name: migration-report-${{ github.run_id }}
+          path: migration-report.md
