@@ -1,0 +1,42 @@
+# Flow 04b: Helm values for the built-in STS with the OAuth issuer, on top of common/values/sts.yaml.
+# The issuer's public URL is the Gateway port-forward, http://localhost:8888/oauth-issuer; an HTTPRoute in
+# flow.yaml sends /oauth-issuer to the controller's port 7777. Test client secret only.
+tokenExchange:
+  enabled: true
+  issuer: "http://localhost:8888/oauth-issuer"
+  subjectValidators:
+    - validatorType: remote
+      issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw"
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
+  actorValidators:
+    - validatorType: k8s
+  apiValidators:
+    - validatorType: remote
+      issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw"
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
+controller:
+  extraEnv:
+    # downstream_server: the issuer signs users in to realm agw with client agw-issuer.
+    # consent: the gateway's own consent page between that sign-in and the upstream authorization.
+    # incoming_clients: the MCP client's redirect URI (MCP Inspector's; setup.sh plays that client).
+    KGW_OAUTH_ISSUER_CONFIG: |
+      {
+        "downstream_server": {
+          "name": "keycloak",
+          "client_id": "agw-issuer",
+          "client_secret": "agw-issuer-secret",
+          "authorize_url": "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/auth",
+          "token_url": "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/token",
+          "scopes": ["openid", "profile"]
+        },
+        "gateway_config": { "base_url": "http://localhost:8888/oauth-issuer" },
+        "incoming_clients": { "allowed_redirect_uris": ["http://localhost:6274/oauth/callback", "http://127.0.0.1:6274/oauth/callback"] },
+        "consent": {
+          "enabled": true,
+          "force_refresh": false,
+          "platform_name": "Example AI Gateway",
+          "legal_text": "By clicking Continue, you let the gateway call the SaaS stand-in on your behalf."
+        }
+      }

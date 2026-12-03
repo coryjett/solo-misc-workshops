@@ -1,0 +1,83 @@
+# Flow 10: bring your own authorization service. The gateway asks an external service on every request
+# (Envoy ext_authz over gRPC) and follows its answer. Here the service is a stock Open Policy Agent (OPA);
+# the decision lives in Rego, so changing the rule changes the decision with no gateway change.
+#   /flow-10/public  anyone
+#   /flow-10/admin   only with x-role: admin
+# On allow, OPA adds x-authz-by: opa to the upstream request, so the backend sees who decided.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: opa-policy, namespace: flow-10 }
+data:
+  policy.rego: |
+    package flow10.authz
+    import rego.v1
+
+    req := input.attributes.request.http
+    default allow := false
+    allow if startswith(req.path, "/flow-10/public")
+    allow if {
+      startswith(req.path, "/flow-10/admin")
+      req.headers["x-role"] == "admin"
+    }
+    result := {
+      "allowed": allow,
+      "http_status": 403,
+      "body": "denied by OPA",
+      "headers": {"x-authz-by": "opa"},
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: opa, namespace: flow-10 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: opa } }
+  template:
+    metadata: { labels: { app: opa } }
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.10.1-envoy-static
+          args:
+            - run
+            - --server
+            - --addr=localhost:8181
+            - --diagnostic-addr=0.0.0.0:8282
+            - --set=plugins.envoy_ext_authz_grpc.addr=:9191
+            - --set=plugins.envoy_ext_authz_grpc.path=flow10/authz/result
+            - --set=decision_logs.console=true
+            - --skip-version-check
+            - /policy/policy.rego
+          ports: [ { containerPort: 9191, name: grpc } ]
+          readinessProbe: { httpGet: { path: "/health?plugins", port: 8282 }, periodSeconds: 2 }
+          volumeMounts: [ { name: policy, mountPath: /policy, readOnly: true } ]
+      volumes:
+        - name: policy
+          configMap: { name: opa-policy }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: opa, namespace: flow-10 }
+spec:
+  selector: { app: opa }
+  ports: [ { name: grpc, port: 9191, targetPort: 9191, appProtocol: kubernetes.io/h2c } ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-10, namespace: flow-10 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-10 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-10-ext-authz, namespace: flow-10 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-10 } ]
+  traffic:
+    extAuth:
+      backendRef: { name: opa, port: 9191 }
+      grpc: {}
+      failureMode: FailClosed

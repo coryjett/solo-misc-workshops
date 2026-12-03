@@ -1,0 +1,45 @@
+# Flow 02b: On-Behalf-Of impersonation. The client sends the user's Keycloak token; the gateway exchanges it
+# at the built-in STS and the MCP server receives an STS-issued token for the same user: same sub, no act
+# claim, and never the user's original token. The client does not call the STS.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: flow-02b-mcp, namespace: flow-02b }
+spec:
+  entMcp:
+    targets:
+      - name: echo
+        static: { host: echo.flow-02b.svc.cluster.local, port: 8080, path: /mcp, protocol: StreamableHTTP }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-02b, namespace: flow-02b }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-02b/mcp } } ]
+      backendRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: flow-02b-mcp } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-02b-jwt, namespace: flow-02b }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-02b } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true          # the exchange reads the user's token from Authorization
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-02b-impersonation, namespace: flow-02b }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: flow-02b-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

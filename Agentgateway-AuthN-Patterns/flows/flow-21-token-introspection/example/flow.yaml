@@ -1,0 +1,42 @@
+# Flow 21: token introspection (RFC 7662). On every request the gateway's ext-auth service asks Keycloak
+# whether the token is still active, instead of only checking its signature. A token that the user or an
+# admin revoked is refused at once, even though its signature and expiry are still valid.
+# The same AuthConfig works for opaque (non-JWT) tokens, which have no signature to check.
+apiVersion: v1
+kind: Secret
+metadata: { name: introspector-client, namespace: flow-21 }
+type: extauth.solo.io/oauth
+stringData:
+  client-secret: agw-introspector-secret   # Keycloak client agw-introspector (demo realm, not for production)
+---
+apiVersion: extauth.solo.io/v1
+kind: AuthConfig
+metadata: { name: flow-21-introspection, namespace: flow-21 }
+spec:
+  configs:
+    - oauth2:
+        accessTokenValidation:
+          introspection:
+            introspectionUrl: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/token/introspect
+            clientId: agw-introspector
+            clientSecretRef: { name: introspector-client, namespace: flow-21 }
+            userIdAttributeName: preferred_username
+          cacheTimeout: 0s          # ask every time, so a revoked token fails at once
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-21, namespace: flow-21 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-21 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-21-introspection, namespace: flow-21 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-21 } ]
+  traffic:
+    entExtAuth:
+      authConfigRef: { name: flow-21-introspection, namespace: flow-21 }

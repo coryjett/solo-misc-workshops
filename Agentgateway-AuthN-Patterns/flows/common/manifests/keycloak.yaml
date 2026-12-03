@@ -1,0 +1,45 @@
+# Keycloak for the examples: dev mode, in-memory, realm "agw" imported at start (ConfigMap keycloak-realm,
+# created from realm-agw.json by setup-base.sh). The hostname is pinned to the in-cluster name, so a token
+# fetched through a port-forward and a token checked by the gateway carry the same issuer:
+#   http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+# Test credentials only (admin/admin, alice/alice, bob/bob). Not for production.
+apiVersion: v1
+kind: Service
+metadata: { name: keycloak, namespace: keycloak }
+spec:
+  selector: { app: keycloak }
+  ports: [ { name: http, port: 8080, targetPort: 8080 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: keycloak, namespace: keycloak }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: keycloak } }
+  template:
+    metadata: { labels: { app: keycloak } }
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.2
+          args: ["start-dev", "--import-realm", "--http-port=8080", "--features=preview"]
+          env:
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin }
+            - { name: KC_HOSTNAME, value: "http://keycloak.keycloak.svc.cluster.local:8080" }
+            - { name: KC_HOSTNAME_STRICT, value: "false" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "false" }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+          ports: [ { containerPort: 8080 } ]
+          readinessProbe:
+            httpGet: { path: /realms/agw/.well-known/openid-configuration, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1536Mi }
+          volumeMounts: [ { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true } ]
+      volumes:
+        - name: realm
+          configMap: { name: keycloak-realm }

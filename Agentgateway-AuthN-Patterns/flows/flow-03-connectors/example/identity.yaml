@@ -1,0 +1,49 @@
+# Flow 03: the identity service's database and its configuration.
+# PostgreSQL here is a throwaway test instance (emptyDir); use a managed database in production.
+apiVersion: v1
+kind: Namespace
+metadata: { name: identity-db }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: identity-db }
+spec:
+  selector: { app: postgres }
+  ports: [ { name: postgres, port: 5432, targetPort: 5432 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: identity-db }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:17-alpine
+          env:
+            - { name: POSTGRES_DB, value: identity }
+            - { name: POSTGRES_USER, value: identity }
+            - { name: POSTGRES_PASSWORD, value: identity-pw }
+          ports: [ { containerPort: 5432 } ]
+          readinessProbe:
+            exec: { command: [ pg_isready, -h, 127.0.0.1, -U, identity, -d, identity ] }
+            periodSeconds: 2
+          volumeMounts: [ { name: data, mountPath: /var/lib/postgresql/data } ]
+      volumes: [ { name: data, emptyDir: {} } ]
+---
+# The identity service reads the database URL from this Secret (key "url").
+apiVersion: v1
+kind: Secret
+metadata: { name: enterprise-agentgateway-identity-db, namespace: agentgateway-system }
+stringData:
+  url: postgres://identity:identity-pw@postgres.identity-db.svc.cluster.local:5432/identity?sslmode=disable
+---
+# The UI backend's Keycloak client secret (client agw-ui-backend in realm agw). Test value only.
+apiVersion: v1
+kind: Secret
+metadata: { name: solo-enterprise-backend-secret, namespace: agentgateway-system }
+stringData:
+  clientSecret: agw-ui-backend-secret

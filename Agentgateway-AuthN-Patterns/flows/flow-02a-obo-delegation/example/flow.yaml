@@ -1,0 +1,49 @@
+# Flow 02a: On-Behalf-Of delegation. The agent calls the gateway's built-in STS itself (RFC 8693):
+#   subject_token = the user's token from Keycloak, actor_token = the agent's ServiceAccount token.
+# The STS issues one delegated token: sub = the user, act.sub = the agent. It does so only when the user's
+# token names that agent in its may_act claim (Keycloak adds it from the user's group).
+# The gateway trusts the STS issuer on this route and admits a call only when an agent acts for the user.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: research-agent, namespace: flow-02a }   # named in alice's may_act
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ops-agent, namespace: flow-02a }        # never named in may_act
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-02a, namespace: flow-02a }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-02a } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-02a-delegated-only, namespace: flow-02a }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-02a } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true          # the backend sees the delegated token, to show its claims
+      providers:
+        # The IdP: a plain user token is authenticated here, then refused by the rule below (403).
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+        # The gateway's STS: delegated tokens.
+        - issuer: enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777/.well-known/jwks.json
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:flow-02a:research-agent'"

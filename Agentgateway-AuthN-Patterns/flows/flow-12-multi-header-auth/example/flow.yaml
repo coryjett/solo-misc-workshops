@@ -1,0 +1,47 @@
+# Flow 12: two credentials on one request, in two headers, and both are required.
+#   Authorization: Bearer <user JWT>   who the user is (Keycloak realm agw)
+#   x-api-key: <app key>               which application calls (gateway-managed API key)
+# The gateway checks both, removes both, and tells the backend who and what in headers it sets itself.
+apiVersion: v1
+kind: Secret
+metadata: { name: key-portal-app, namespace: flow-12, labels: { flow-12: app-keys } }
+type: Opaque
+stringData:
+  portal-app: |
+    { "key": "demo-app-key-portal-0001", "metadata": { "app": "portal-app" } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-12, namespace: flow-12 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-12 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-12-two-credentials, namespace: flow-12 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-12 } ]
+  traffic:
+    # Credential 1: the user's JWT in Authorization.
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+    # Credential 2: the application's key in x-api-key.
+    apiKeyAuthentication:
+      mode: Strict
+      location:
+        header: { name: x-api-key }
+      secretSelector: { matchLabels: { flow-12: app-keys } }
+    transformation:
+      request:
+        set:
+          - { name: x-user-id, value: 'jwt.preferred_username' }
+          - { name: x-app, value: 'apiKey.app' }

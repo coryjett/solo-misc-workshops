@@ -1,0 +1,41 @@
+# Flow 06: the user signs in at the gateway, and the backend gets one shared credential from a Secret.
+# The user's JWT never reaches the backend; every user's request carries the same upstream key.
+apiVersion: v1
+kind: Secret
+metadata: { name: upstream-api-key, namespace: flow-06 }
+type: Opaque
+stringData:
+  Authorization: demo-shared-upstream-key   # demo value; a real key is created out of band
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-06, namespace: flow-06 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-06 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-06-jwt, namespace: flow-06 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-06 } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-06-static-key, namespace: flow-06 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-06 } ]
+  backend:
+    auth:
+      secretRef: { name: upstream-api-key }

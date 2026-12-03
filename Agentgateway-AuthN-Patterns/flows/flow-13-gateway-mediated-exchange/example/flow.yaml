@@ -1,0 +1,42 @@
+# Flow 13: gateway-mediated token exchange for a plain HTTP API. The gateway validates the user's IdP token
+# at the edge, exchanges it at the built-in STS, and the API receives only the STS token. The API then trusts
+# one issuer (the gateway's STS, JWKS at :7777/.well-known/jwks.json) whatever IdP the users come from.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: flow-13-api, namespace: flow-13 }
+spec:
+  static: { host: echo.flow-13.svc.cluster.local, port: 8080 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-13, namespace: flow-13 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-13 } } ]
+      backendRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: flow-13-api } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-13-jwt, namespace: flow-13 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-13 } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true          # the exchange reads the user's token from Authorization
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-13-exchange, namespace: flow-13 }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: flow-13-api } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

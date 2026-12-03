@@ -1,0 +1,12 @@
+# Step 1 of flow 19: the gateway originates TLS to the backend and verifies its certificate, but sends no
+# client certificate. The backend refuses (NGINX: 400 No required SSL certificate was sent).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-19-backend-tls, namespace: flow-19 }
+spec:
+  targetRefs: [ { group: "", kind: Service, name: nginx-mtls } ]
+  backend:
+    tls:
+      caCertificateRefs: [ { name: nginx-client-ca, kind: Secret } ]
+      sni: nginx-mtls.flow-19.svc.cluster.local
+      verifySubjectAltNames: [ nginx-mtls.flow-19.svc.cluster.local ]

@@ -1,0 +1,59 @@
+# Flow 15: standard OAuth token exchange (RFC 8693) at an external authorization server, Keycloak here.
+# The gateway validates the user's token at the edge, then exchanges it at Keycloak as its own client
+# (agw-exchanger) for a token scoped to the backend's audience (downstream-api). The backend never sees
+# the user's original token. Use this when your IdP can do the exchange itself; flow 13 uses the gateway's
+# built-in STS instead.
+apiVersion: v1
+kind: Secret
+metadata: { name: exchanger-client, namespace: flow-15 }
+type: Opaque
+stringData:
+  clientSecret: agw-exchanger-secret     # Keycloak client agw-exchanger (demo realm, not for production)
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: keycloak-token-endpoint, namespace: flow-15 }
+spec:
+  static: { host: keycloak.keycloak.svc.cluster.local, port: 8080 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-15, namespace: flow-15 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-15 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-15-jwt, namespace: flow-15 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-15 } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true          # the exchange reads the user's token from Authorization
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-15-token-exchange, namespace: flow-15 }
+spec:
+  targetRefs: [ { group: "", kind: Service, name: echo } ]
+  backend:
+    auth:
+      oauthTokenExchange:
+        backendRef: { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: keycloak-token-endpoint }
+        path: /realms/agw/protocol/openid-connect/token
+        grantType: TokenExchange
+        audiences: [ downstream-api ]
+        clientAuth:
+          clientId: agw-exchanger
+          method: ClientSecretBasic
+          secretRef: { name: exchanger-client, key: clientSecret }
