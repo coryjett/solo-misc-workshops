@@ -109,13 +109,17 @@ names = [n.strip() for n in os.environ.get("CUSTOMER_NAMES", "").split(",") if n
 if names:
     pat = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b", re.I)
     repo = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-    for f in subprocess.run(["git", "ls-files"], capture_output=True, text=True, cwd=repo).stdout.split():  # the whole repo, not just this lab
-        f = os.path.join(repo, f)
-        if f.endswith((".png", ".jpg", ".ico", ".tgz")) or "node_modules" in f:
+    # The whole repo, not just this lab. NUL-separated so names with spaces are scanned too.
+    for f in subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, cwd=repo).stdout.split("\0"):
+        if not f:
             continue
+        f = os.path.join(repo, f)
+        if f.endswith((".png", ".jpg", ".ico", ".tgz")) or "node_modules" in f or not os.path.lexists(f):
+            continue  # images, or a file deleted in the working tree (CI checks out everything)
         try:
             m = pat.search(open(f, errors="ignore").read())
-        except (IsADirectoryError, FileNotFoundError):
+        except OSError as e:
+            fail(f, f"could not read it for the customer-name check ({e.__class__.__name__})")
             continue
         if m:
             fail(f, "contains a customer name (list from CUSTOMER_NAMES)")
