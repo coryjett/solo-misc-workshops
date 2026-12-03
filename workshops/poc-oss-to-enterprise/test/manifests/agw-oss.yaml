@@ -1,0 +1,55 @@
+# Starting point: an OSS agentgateway Gateway with an MCP backend, JWT sign-in and per-group tool access.
+# Only OSS kinds (agentgateway.dev/v1alpha1, Gateway API). ${JWKS} is the test IdP's key set.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: mcp-gw, namespace: agentgateway-system }
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+    - { name: http, port: 8080, protocol: HTTP, allowedRoutes: { namespaces: { from: All } } }
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata: { name: inventory, namespace: agentgateway-system }
+spec:
+  mcp:
+    targets:
+      - name: inventory
+        static: { host: inventory-mcp.poc-tools.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gw } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /mcp } } ]
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayBackend, name: inventory } ]
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata: { name: mcp-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: https://poc-idp.test
+          audiences: [ mcp-gateway ]
+          jwks:
+            inline: '${JWKS}'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata: { name: mcp-tool-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: agentgateway.dev, kind: AgentgatewayBackend, name: inventory } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'sales' in jwt.groups"
+            - "'eng' in jwt.groups && mcp.tool.name == 'check_stock'"

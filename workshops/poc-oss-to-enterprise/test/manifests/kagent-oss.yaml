@@ -1,0 +1,37 @@
+# Starting point on OSS kagent 1.0.x: one declarative agent with its own model and MCP server.
+# Uses the api.kagent.dev/v1alpha3 kinds that both OSS 1.0.x and Solo Enterprise for kagent serve.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata: { name: poc-openai, namespace: kagent }
+spec:
+  provider: OpenAI
+  model: gpt-4.1-mini
+  apiKeySecret: poc-openai
+  apiKeySecretKey: OPENAI_API_KEY
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata: { name: poc-inventory, namespace: kagent }
+spec:
+  description: Inventory MCP server
+  url: http://inventory-mcp.poc-tools.svc.cluster.local:8000/mcp
+  protocol: STREAMABLE_HTTP
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata: { name: poc-assistant, namespace: kagent }
+spec:
+  description: Answers stock questions from the inventory MCP server
+  modelConfig: { name: poc-openai }
+  systemPrompt: You answer stock questions with your tools. Be brief.
+  tools:
+    - mcp:
+        server: { kind: RemoteMCPServer, name: poc-inventory }
+        tools: [check_stock, low_stock]
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata: { name: poc-assistant, namespace: kagent }
+spec:
+  harnessRef: { name: ${HARNESS} }
+  template: { ref: { name: poc-assistant } }
