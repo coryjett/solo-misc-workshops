@@ -24,3 +24,10 @@ spec:
             remote:
               url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
               cacheDuration: 5m
+    # The gateway strips the client's bearer token once it has validated it. These headers carry
+    # the verified identity to the backend instead.
+    transformation:
+      request:
+        set:
+          - { name: x-user, value: 'jwt.preferred_username' }
+          - { name: x-issuer, value: 'jwt.iss' }

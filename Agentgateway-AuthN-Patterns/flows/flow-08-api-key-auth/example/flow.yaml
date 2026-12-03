@@ -1,0 +1,44 @@
+# Flow 08: callers that cannot do OIDC (scripts, batch jobs) present a gateway-managed API key.
+# Each key is a Secret with the label flow-08: api-keys; the policy finds them by label, so adding a key is
+# adding a Secret and revoking one is deleting it. Each key carries metadata that the gateway exposes as
+# apiKey.<field>, so the backend learns which app called without trusting a client header.
+# Demo key values only; real keys are random and created out of band.
+apiVersion: v1
+kind: Secret
+metadata: { name: key-reporting-app, namespace: flow-08, labels: { flow-08: api-keys } }
+type: Opaque
+stringData:
+  reporting-app: |
+    { "key": "demo-key-reporting-0001", "metadata": { "app": "reporting-app", "group": "analytics" } }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: key-support-bot, namespace: flow-08, labels: { flow-08: api-keys } }
+type: Opaque
+stringData:
+  support-bot: |
+    { "key": "demo-key-support-0002", "metadata": { "app": "support-bot", "group": "support" } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-08, namespace: flow-08 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-08 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-08-api-keys, namespace: flow-08 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-08 } ]
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector: { matchLabels: { flow-08: api-keys } }
+    transformation:
+      request:
+        set:
+          - { name: x-app, value: 'apiKey.app' }
+          - { name: x-group, value: 'apiKey.group' }

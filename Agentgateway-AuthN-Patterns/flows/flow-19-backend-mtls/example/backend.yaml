@@ -1,0 +1,60 @@
+# Flow 19 backend: an NGINX server that requires a client certificate signed by the test CA, and answers
+# with the subject of the certificate it got. Needs Secrets nginx-server-cert (tls) and nginx-client-ca.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: nginx-mtls-conf, namespace: flow-19 }
+data:
+  nginx.conf: |
+    events {}
+    http {
+      server {
+        listen                 8443 ssl;
+        ssl_certificate        /etc/nginx/certs/tls.crt;
+        ssl_certificate_key    /etc/nginx/certs/tls.key;
+        ssl_client_certificate /etc/nginx/client-ca/ca.crt;
+        ssl_verify_client      on;
+        location / {
+          default_type text/plain;
+          return 200 "hello from the backend, client certificate: $ssl_client_s_dn\n";
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: nginx-mtls, namespace: flow-19 }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: nginx-mtls } }
+  template:
+    metadata: { labels: { app: nginx-mtls } }
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports: [ { containerPort: 8443 } ]
+          readinessProbe: { tcpSocket: { port: 8443 }, periodSeconds: 2 }
+          volumeMounts:
+            - { name: conf, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf }
+            - { name: server-cert, mountPath: /etc/nginx/certs, readOnly: true }
+            - { name: client-ca, mountPath: /etc/nginx/client-ca, readOnly: true }
+      volumes:
+        - { name: conf, configMap: { name: nginx-mtls-conf } }
+        - { name: server-cert, secret: { secretName: nginx-server-cert } }
+        - { name: client-ca, secret: { secretName: nginx-client-ca } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: nginx-mtls, namespace: flow-19 }
+spec:
+  selector: { app: nginx-mtls }
+  ports: [ { name: https, port: 8443, targetPort: 8443 } ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-19, namespace: flow-19 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-19 } } ]
+      backendRefs: [ { name: nginx-mtls, port: 8443 } ]

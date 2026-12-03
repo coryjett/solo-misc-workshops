@@ -1,0 +1,13 @@
+# Step 2 of flow 19: the same policy, now with the gateway's client certificate (Secret gateway-client-cert,
+# type kubernetes.io/tls). The backend accepts the connection and names the certificate it got.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-19-backend-tls, namespace: flow-19 }
+spec:
+  targetRefs: [ { group: "", kind: Service, name: nginx-mtls } ]
+  backend:
+    tls:
+      caCertificateRefs: [ { name: nginx-client-ca, kind: Secret } ]
+      sni: nginx-mtls.flow-19.svc.cluster.local
+      verifySubjectAltNames: [ nginx-mtls.flow-19.svc.cluster.local ]
+      mtlsCertificateRef: [ { name: gateway-client-cert } ]

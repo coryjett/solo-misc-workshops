@@ -25,7 +25,8 @@ TOKEN="$(kc_token alice)" || die "no token from Keycloak"
 claims "$TOKEN" | jq '{iss, sub, aud, preferred_username}'
 expect_code "valid token is accepted (200)" 200 -H "Authorization: Bearer $TOKEN" "$GW_URL/flow-01/hello"
 R="$(curl -s -H "Authorization: Bearer $TOKEN" "$GW_URL/flow-01/hello")"
-expect_eq "backend saw the request for alice" alice "$(printf '%s' "$R" | jq -r '.authorization_claims.preferred_username // "none"')"
+expect_eq "backend got the verified user (x-user)" alice "$(printf '%s' "$R" | jq -r '.headers["x-user"] // "none"')"
+expect_eq "backend did not get the bearer token" false "$(printf '%s' "$R" | jq -r '.headers | has("authorization")')"
 
 step "6. A token from another issuer"
 # A token signed by a key the gateway does not trust (self-made HS256 token with the right issuer).

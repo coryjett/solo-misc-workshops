@@ -70,10 +70,10 @@
    TOKEN=$(curl -s http://localhost:8080/realms/agw/protocol/openid-connect/token \
      -d grant_type=password -d client_id=agw-client -d client_secret=agw-client-secret \
      -d username=alice -d password=alice -d scope=openid | jq -r .access_token)
-   curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8888/flow-01/hello | jq '.authorization_claims | {iss, aud, preferred_username}'
+   curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8888/flow-01/hello | jq '{user: .headers["x-user"], issuer: .headers["x-issuer"], token_forwarded: (.headers | has("authorization"))}'
    ```
 
-   Expected: HTTP 200, and the backend reports `preferred_username: "alice"` with issuer `http://keycloak.keycloak.svc.cluster.local:8080/realms/agw`.
+   Expected: HTTP 200, `user: "alice"`, issuer `http://keycloak.keycloak.svc.cluster.local:8080/realms/agw`, and `token_forwarded: false`. The gateway strips the bearer token after it validates it; the policy's transformation passes the verified identity on as headers instead.
 
 6. Call with a forged token (right issuer, wrong signature).
 

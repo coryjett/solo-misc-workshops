@@ -58,46 +58,6 @@
       ]
     }
   ],
-  "clientScopes": [
-    {
-      "name": "downstream-audience",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "false"
-      },
-      "protocolMappers": [
-        {
-          "name": "aud-downstream-api",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.client.audience": "downstream-api",
-            "access.token.claim": "true",
-            "id.token.claim": "false"
-          }
-        }
-      ]
-    },
-    {
-      "name": "exchanger-audience",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "false"
-      },
-      "protocolMappers": [
-        {
-          "name": "aud-agw-exchanger",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.client.audience": "agw-exchanger",
-            "access.token.claim": "true",
-            "id.token.claim": "false"
-          }
-        }
-      ]
-    }
-  ],
   "clients": [
     {
       "clientId": "agw-client",
@@ -112,15 +72,6 @@
       ],
       "webOrigins": [
         "*"
-      ],
-      "defaultClientScopes": [
-        "basic",
-        "acr",
-        "roles",
-        "web-origins",
-        "profile",
-        "email",
-        "exchanger-audience"
       ],
       "protocolMappers": [
         {
@@ -193,6 +144,16 @@
             "userinfo.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "aud-agw-exchanger",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agw-exchanger",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
         }
       ]
     },
@@ -208,14 +169,17 @@
       "attributes": {
         "standard.token.exchange.enabled": "true"
       },
-      "defaultClientScopes": [
-        "basic",
-        "acr",
-        "roles",
-        "web-origins",
-        "profile",
-        "email",
-        "downstream-audience"
+      "protocolMappers": [
+        {
+          "name": "aud-downstream-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "downstream-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
       ]
     },
     {

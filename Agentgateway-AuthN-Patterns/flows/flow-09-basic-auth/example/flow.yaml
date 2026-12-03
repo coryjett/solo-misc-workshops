@@ -1,0 +1,24 @@
+# Flow 09: HTTP basic auth at the gateway, for legacy clients that can only send a user name and password.
+# Users are htpasswd entries (APR1 hashes). Demo passwords: ops / ops-demo-pass, audit / audit-demo-pass.
+# Make your own entry with: htpasswd -nbm <user> <password>   (or: openssl passwd -apr1 <password>)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-09, namespace: flow-09 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-09 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-09-basic, namespace: flow-09 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-09 } ]
+  traffic:
+    basicAuthentication:
+      mode: Strict
+      realm: flow-09
+      users:
+        - "ops:$apr1$flow09ab$Gk.eeAfn58jgmUpsqevJf1"
+        - "audit:$apr1$flow09cd$7wWChKW6S/ESpRSXSMg9G1"
