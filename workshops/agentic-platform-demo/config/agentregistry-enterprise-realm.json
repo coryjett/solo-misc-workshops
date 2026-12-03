@@ -453,6 +453,18 @@
       "webOrigins": []
     },
     {
+      "clientId": "g4-external-sts",
+      "name": "G4 variant: the external token service checks user tokens here by introspection (no sign-in flows)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "g4-external-sts-demo-secret-not-for-prod",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": []
+    },
+    {
       "clientId": "g8-nameless",
       "name": "G8 negative test: user tokens with no user name or groups claims",
       "enabled": true,

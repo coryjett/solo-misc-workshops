@@ -6,24 +6,33 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_QUIET=1 . "$DIR/env.sh"
 K="kubectl --context $KCTX"
-REALM_SHA="$(shasum -a 256 "$DIR/config/agentregistry-enterprise-realm.json" | cut -c1-16)"
+REALM_SHA="$(cat "$DIR"/config/*realm*.json | shasum -a 256 | cut -c1-16)"
 
 $K create namespace keycloak --dry-run=client -o yaml | $K apply -f - >/dev/null
-# Realm signing key: generated once per machine into .secrets/ (gitignored) and rendered into the realm,
-# so tokens stay valid across Keycloak restarts without a key in the repo.
+# Realm signing keys: generated once per machine into .secrets/ (gitignored) and rendered into each realm,
+# so tokens stay valid across Keycloak restarts without a key in the repo. One key per realm: a token
+# service that trusts one realm's keys must not accept another realm's tokens.
 mkdir -p "$DIR/.secrets" && chmod 700 "$DIR/.secrets"
-if [ ! -f "$DIR/.secrets/realm-signing.key" ]; then
-  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=agentic-demo" \
-    -keyout "$DIR/.secrets/realm-signing.key" -out "$DIR/.secrets/realm-signing.crt" 2>/dev/null
-  chmod 600 "$DIR/.secrets/realm-signing.key"
-fi
-REALM_RENDERED="$(mktemp)"; trap 'rm -f "$REALM_RENDERED"' EXIT
-REALM_KEY="$(openssl pkcs8 -topk8 -nocrypt -in "$DIR/.secrets/realm-signing.key" -outform DER | base64 | tr -d '\n')" \
-REALM_CRT="$(openssl x509 -in "$DIR/.secrets/realm-signing.crt" -outform DER | base64 | tr -d '\n')" \
-python3 -c 'import os,sys; t=open(sys.argv[1]).read(); t=t.replace("__REALM_PRIVATE_KEY__",os.environ["REALM_KEY"]).replace("__REALM_CERTIFICATE__",os.environ["REALM_CRT"]); open(sys.argv[2],"w").write(t)' \
-  "$DIR/config/agentregistry-enterprise-realm.json" "$REALM_RENDERED"
-$K -n keycloak create configmap keycloak-realm --from-file=agentregistry-enterprise-realm.json="$REALM_RENDERED" \
-  --dry-run=client -o yaml | $K apply -f - >/dev/null
+RENDER_DIR="$(mktemp -d)"; trap 'rm -rf "$RENDER_DIR"' EXIT
+# render_realm <template> <output name> <key name> [realm name] [user id] [second user id]
+render_realm() {
+  local key="$DIR/.secrets/$3.key" crt="$DIR/.secrets/$3.crt"
+  if [ ! -f "$key" ]; then
+    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=agentic-demo $3" -keyout "$key" -out "$crt" 2>/dev/null
+    chmod 600 "$key"
+  fi
+  REALM_KEY="$(openssl pkcs8 -topk8 -nocrypt -in "$key" -outform DER | base64 | tr -d '\n')" \
+  REALM_CRT="$(openssl x509 -in "$crt" -outform DER | base64 | tr -d '\n')" REALM_NAME="${4:-}" USER_ID="${5:-}" USER_ID2="${6:-}" \
+  python3 -c 'import os,sys; t=open(sys.argv[1]).read(); e=os.environ
+t=t.replace("__REALM_PRIVATE_KEY__",e["REALM_KEY"]).replace("__REALM_CERTIFICATE__",e["REALM_CRT"]).replace("__REALM__",e["REALM_NAME"]).replace("__USER_ID__",e["USER_ID"]).replace("__USER_ID2__",e["USER_ID2"])
+open(sys.argv[2],"w").write(t)' "$1" "$RENDER_DIR/$2"
+}
+render_realm "$DIR/config/agentregistry-enterprise-realm.json" agentregistry-enterprise-realm.json realm-signing
+# G9: a second IdP the gateway's token service trusts (partner-idp), and one it does not (untrusted-idp).
+# Same users, groups and may_act in both; only the issuer and signing key differ.
+render_realm "$DIR/config/second-idp-realm.json" partner-idp-realm.json partner-idp-signing partner-idp 00000000-0000-0000-0000-000000000301 00000000-0000-0000-0000-000000000303
+render_realm "$DIR/config/second-idp-realm.json" untrusted-idp-realm.json untrusted-idp-signing untrusted-idp 00000000-0000-0000-0000-000000000302 00000000-0000-0000-0000-000000000304
+$K -n keycloak create configmap keycloak-realm --from-file="$RENDER_DIR" --dry-run=client -o yaml | $K apply -f - >/dev/null
 
 cat <<EOF | $K apply -f -
 apiVersion: apps/v1

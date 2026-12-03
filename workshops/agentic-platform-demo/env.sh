@@ -25,7 +25,7 @@ export AGW_VERSION="${AGW_VERSION:-v2026.12.0}"
 export KAGENT_VERSION="${KAGENT_VERSION:-2026.11.2}"   # Solo Enterprise for kagent (no leading v)
 # Every *_VERSION above can be overridden from the environment (CI runs candidate versions this way).
 export TOOLS_NS=demo-tools
-export TOOLS_IMAGE=agw-demo-tools:2
+export TOOLS_IMAGE=agw-demo-tools:3
 export GW_URL="http://localhost:${GW_HOST_PORT}"
 
 # One issuer for browser, CLI and server. *.localhost resolves to loopback on the Mac with no DNS,

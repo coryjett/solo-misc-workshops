@@ -1,0 +1,152 @@
+{
+  "realm": "__REALM__",
+  "displayName": "G9 second identity provider (template: scripts/01-keycloak.sh renders it as partner-idp and untrusted-idp)",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 3600,
+  "groups": [
+    {
+      "name": "partner-engineering",
+      "attributes": {
+        "may_act": [
+          "{\"sub\":\"system:serviceaccount:demo-tools:partner-agent\"}"
+        ],
+        "description": [
+          "Engineering at the second organization (partner-* groups: this IdP's own names)"
+        ]
+      }
+    },
+    {
+      "name": "team-engineering",
+      "attributes": {
+        "may_act": [
+          "{\"sub\":\"system:serviceaccount:demo-tools:partner-agent\"}"
+        ],
+        "description": [
+          "Negative test: the second IdP claims the lab's group name. The gateway must not trust it."
+        ]
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "partner-dev",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "partner-dev@example.org",
+      "firstName": "Partner",
+      "lastName": "Developer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "partner-dev",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/partner-engineering"
+      ],
+      "id": "__USER_ID__"
+    },
+    {
+      "username": "partner-spoof",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "partner-spoof@example.org",
+      "firstName": "Spoofed",
+      "lastName": "Claim",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "partner-spoof",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/team-engineering"
+      ],
+      "id": "__USER_ID2__"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "research-assistant",
+      "name": "G9 research assistant at the second IdP (its user tokens carry may_act from the user's groups)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "research-assistant-demo-secret-not-for-prod",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "aud-agentgateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "agentgateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "may-act-from-groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "may_act",
+            "aggregate.attrs": "false",
+            "multivalued": "false",
+            "claim.name": "may_act",
+            "jsonType.label": "JSON",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "name": "demo-fixed-rsa",
+        "providerId": "rsa",
+        "subComponents": {},
+        "config": {
+          "privateKey": [
+            "__REALM_PRIVATE_KEY__"
+          ],
+          "certificate": [
+            "__REALM_CERTIFICATE__"
+          ],
+          "priority": [
+            "200"
+          ],
+          "enabled": [
+            "true"
+          ],
+          "active": [
+            "true"
+          ],
+          "algorithm": [
+            "RS256"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+# G4 variant: an external token service instead of the gateway's built-in STS, on its own route
+# localhost:8081/opaque/mcp. The gateway validates the user's IdP token, then exchanges it (RFC 8693,
+# backend.auth.oauthTokenExchange) at g4-external-sts as its own client. That service returns an OPAQUE token
+# (64 random characters, no claims); the backend resolves who it belongs to by introspection (RFC 7662) at the
+# same service. The backend never sees the user's IdP token.
+# Same three systems as /mcp, with the same team rules and guardrails, so it is not a way around them.
+# The token service itself is tools/external_sts.py (demo credentials, not for production).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: g4-external-sts, namespace: ${TOOLS_NS}, labels: { app: g4-external-sts } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: g4-external-sts } }
+  template:
+    metadata: { labels: { app: g4-external-sts } }
+    spec:
+      containers:
+        - name: g4-external-sts
+          image: ${TOOLS_IMAGE}
+          imagePullPolicy: Never
+          command: ["python", "-u", "external_sts.py"]
+          env:
+            - { name: TOOLS_NS, value: "${TOOLS_NS}" }
+            - { name: KC_INTROSPECT_URL, value: "http://keycloak.keycloak.svc.cluster.local:8080/realms/${KC_REALM}/protocol/openid-connect/token/introspect" }
+          ports: [ { containerPort: 8000, name: http } ]
+          readinessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 3 }
+          resources: { requests: { cpu: 10m, memory: 32Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: g4-external-sts, namespace: ${TOOLS_NS}, labels: { app: g4-external-sts } }
+spec:
+  selector: { app: g4-external-sts }
+  ports: [ { name: http, port: 8000, targetPort: 8000 } ]
+---
+# The gateway's client at the external token service (demo secret, not for production).
+apiVersion: v1
+kind: Secret
+metadata: { name: g4-exchanger-client, namespace: agentgateway-system }
+type: Opaque
+stringData:
+  clientSecret: g4-exchanger-demo-secret-not-for-prod
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: g4-external-sts, namespace: agentgateway-system }
+spec:
+  static: { host: g4-external-sts.${TOOLS_NS}.svc.cluster.local, port: 8000 }
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: g4-opaque-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: g4-opaque-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /opaque/mcp } } ]
+      backendRefs: [ { name: g4-opaque-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# Same sign-in check as /mcp (G1): a valid IdP token for audience agentgateway. preserveToken keeps it in
+# Authorization so the exchange below can read it; the exchange then replaces it before the backend.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g4-opaque-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: g4-opaque-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/${KC_REALM}/protocol/openid-connect/certs
+              cacheDuration: 5m
+---
+# Same team rules as /mcp (G1).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g4-opaque-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g4-opaque-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+# Same data guardrails as /mcp (G3).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g4-opaque-guardrails, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g4-opaque-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# The exchange, in place of the built-in STS's On-Behalf-Of: RFC 8693 at the external token service, with the
+# gateway's own client credentials. The answer (an opaque token) replaces the user's token toward the backend.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g4-opaque-token-exchange, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g4-opaque-mcp } ]
+  backend:
+    auth:
+      oauthTokenExchange:
+        backendRef: { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g4-external-sts }
+        path: /token
+        grantType: TokenExchange
+        audiences: [ records ]
+        clientAuth:
+          clientId: agentgateway
+          method: ClientSecretBasic
+          secretRef: { name: g4-exchanger-client, key: clientSecret }

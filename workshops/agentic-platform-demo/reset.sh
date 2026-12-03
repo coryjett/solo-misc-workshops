@@ -36,6 +36,7 @@ kubectl --context "$KCTX" -n agentgateway-system delete enterpriseagentgatewaypo
 kubectl --context "$KCTX" -n agentgateway-system get deploy x3-cedar >/dev/null 2>&1 && ./tools/x3-cedar/setup.sh >/dev/null   # X3 Cedar policy and replicas back to default
 ./modules/files/l8-usage.sh --reset >/dev/null 2>&1 || true   # L8 coding-tool token counters, if any
 ./tools/g8-dual/g8.py forget >/dev/null   # G8 saved (possibly signed-out) session, if left behind
+rm -f .secrets/g9.jwt   # G9's delegated token (lab or second-IdP user), if left behind
 echo "== 2. delete demo deployment and artifacts"
 # every managed Deployment (a UI deploy may have used a generated name); kagent removes its pods
 arctl get deployments -o json 2>/dev/null | python3 -c '

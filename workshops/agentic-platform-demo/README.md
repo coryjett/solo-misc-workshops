@@ -70,8 +70,8 @@ One governed front door for tools: federation, per-user tool access, guardrails 
 
 How the user's identity flows to backends without handing them the user's token.
 
-- [G4 · Token flow: on-behalf-of, the backend never sees the user's token](modules/G4-token-flow-obo.md) _(4 min)_
-- [G9 · Delegation: the user and the agent in one token](modules/G9-delegation.md) _(5 min)_
+- [G4 · Token flow: on-behalf-of, the backend never sees the user's token](modules/G4-token-flow-obo.md) _(6 min)_
+- [G9 · Delegation: the user and the agent in one token](modules/G9-delegation.md) _(6 min)_
 
 ### A2A
 

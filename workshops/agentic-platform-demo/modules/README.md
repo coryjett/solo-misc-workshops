@@ -38,12 +38,12 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [G1](G1-mcp-per-team-tools.md) | MCP | One MCP endpoint for many systems, including a REST API as tools | 3 |
 | [G2](G2-mcp-down-scoped-saas.md) | MCP | Down-scoped SaaS tools (mail and code-hosting stand-ins) | 8 |
 | [G3](G3-mcp-guardrails.md) | MCP | Guardrails on tool calls: block destructive tools, mask PII | 4 |
-| [G4](G4-token-flow-obo.md) | Identity | Token flow: on-behalf-of, the backend never sees the user's token | 4 |
+| [G4](G4-token-flow-obo.md) | Identity | Token flow: on-behalf-of, the backend never sees the user's token | 6 |
 | [G5](G5-mcp-tool-search.md) | MCP | Tool search: hundreds of tools without filling the context | 5 |
 | [G6](G6-mcp-guardrail-service.md) | MCP | Your guardrail service: a third-party check on every tool call | 6 |
 | [G7](G7-mcp-tool-rate-limits.md) | MCP | Rate-limit one tool, not the endpoint | 4 |
 | [G8](G8-two-credentials.md) | MCP | Two credentials on one MCP route: a user token and a workload token | 5 |
-| [G9](G9-delegation.md) | Identity | Delegation: the user and the agent in one token | 5 |
+| [G9](G9-delegation.md) | Identity | Delegation: the user and the agent in one token | 6 |
 | [A1](A1-a2a-who-calls-whom.md) | A2A | A2A: who can call whom | 8 |
 | [A2](A2-a2a-kill-switch.md) | A2A | Stop an agent now: a kill switch at the gateway | 4 |
 | [K1](K1-kagent-agents-on-the-platform.md) | Agents | Agents on the platform: kagent behind the gateway | 5 |
@@ -97,8 +97,8 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 - [G8 · Two credentials on one MCP route: a user token and a workload token](G8-two-credentials.md) _(5 min)_
 
 ### Identity
-- [G4 · Token flow: on-behalf-of, the backend never sees the user's token](G4-token-flow-obo.md) _(4 min)_
-- [G9 · Delegation: the user and the agent in one token](G9-delegation.md) _(5 min)_
+- [G4 · Token flow: on-behalf-of, the backend never sees the user's token](G4-token-flow-obo.md) _(6 min)_
+- [G9 · Delegation: the user and the agent in one token](G9-delegation.md) _(6 min)_
 
 ### A2A
 - [A1 · A2A: who can call whom](A1-a2a-who-calls-whom.md) _(8 min)_
@@ -161,7 +161,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 | Audience | Chain | Min |
 |---|---|---|
 | [First look, gateway (any industry)](tracks/first-look-gateway-any-industry.md) | [S0](S0-preflight.md) > [P1](P1-platform-on-kubernetes.md) > [G1](G1-mcp-per-team-tools.md) > [G2](G2-mcp-down-scoped-saas.md) > [A1](A1-a2a-who-calls-whom.md) > [L1](L1-llm-routing-failover.md) > [P2](P2-observability.md) | 40 |
-| [Security-led](tracks/security-led.md) | [S0](S0-preflight.md) > [G1](G1-mcp-per-team-tools.md) > [G3](G3-mcp-guardrails.md) > [G4](G4-token-flow-obo.md) > [A1](A1-a2a-who-calls-whom.md) > [L2](L2-llm-access-by-identity.md) > [L3](L3-llm-prompt-guard.md) > [P2](P2-observability.md) | 37 |
+| [Security-led](tracks/security-led.md) | [S0](S0-preflight.md) > [G1](G1-mcp-per-team-tools.md) > [G3](G3-mcp-guardrails.md) > [G4](G4-token-flow-obo.md) > [A1](A1-a2a-who-calls-whom.md) > [L2](L2-llm-access-by-identity.md) > [L3](L3-llm-prompt-guard.md) > [P2](P2-observability.md) | 39 |
 | [Platform / Kubernetes team](tracks/platform-kubernetes-team.md) | [S0](S0-preflight.md) > [P1](P1-platform-on-kubernetes.md) > [G1](G1-mcp-per-team-tools.md) > [G2](G2-mcp-down-scoped-saas.md) > [X1](X1-extension-points.md) > [P2](P2-observability.md) | 32 |
 | [AI/agent developers](tracks/ai-agent-developers.md) | [S0](S0-preflight.md) > [G2](G2-mcp-down-scoped-saas.md) > [A1](A1-a2a-who-calls-whom.md) > [L1](L1-llm-routing-failover.md) > [L2](L2-llm-access-by-identity.md) > [X1](X1-extension-points.md) > [P2](P2-observability.md) | 37 |
 | [Governance and catalog (registry)](tracks/governance-and-catalog-registry.md) | [S0](S0-preflight.md) > [R1](R1-registry-catalog.md) > [R2](R2-registry-team-scoping.md) > [R3](R3-registry-approval.md) > [R4](R4-registry-publish-to-gateway.md) > [R6](R6-audit-trail.md) | 24 |
