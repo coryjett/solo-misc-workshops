@@ -1,5 +1,5 @@
 # Weekly upgrade check: find the newest released agentgateway, kagent and agentregistry versions,
-# run the full lab test with them, and open an issue if anything breaks. Bump the pins in env.sh
+# run the full lab test with them, and fail this run (with a summary) if anything breaks. Bump the pins in env.sh
 # once it passes.
 name: agentic-demo upgrade check
 on:
@@ -41,17 +41,16 @@ jobs:
     needs: [ resolve, test ]
     if: always() && needs.resolve.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    permissions: { issues: write }
     steps:
       - env:
-          GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.test.result }}
           VERSIONS: "agentgateway ${{ needs.resolve.outputs.agw }}, kagent ${{ needs.resolve.outputs.kagent }}, agentregistry ${{ needs.resolve.outputs.are }}"
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # No GitHub issues: the result goes in the run summary, and a failure fails the run (GitHub emails the owner).
           if [ "$RESULT" = "success" ]; then
-            echo "Upgrade check passed for $VERSIONS: safe to bump the pins in workshops/agentic-platform-demo/env.sh."
+            echo "Upgrade check passed for $VERSIONS: safe to bump the pins in workshops/agentic-platform-demo/env.sh." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "agentic demo breaks on $VERSIONS" \
-              --body "The weekly upgrade check failed with $VERSIONS. Report and screenshots: $RUN"
+            echo "Upgrade check FAILED for $VERSIONS. Report and screenshots: $RUN" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
