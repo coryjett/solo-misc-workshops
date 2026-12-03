@@ -7,16 +7,19 @@
 #   3. the delegated token: RFC 8693 exchange at the gateway's built-in STS (subject = 1, actor = 2)
 # The STS refuses unless the user token's may_act names the agent. The delegated token is saved to
 # .secrets/g9.jwt (gitignored) for ./scripts/mcp.py @.secrets/g9.jwt; a refusal removes it.
-# Usage: modules/files/g9-delegation.sh <user> <agent> [--aud <audience>]
+# Usage: modules/files/g9-delegation.sh <user> <agent> [--aud <audience>] [--idp <realm>]
 #   --aud  ask the STS for another audience (default agentgateway, the one /delegated/mcp accepts)
+#   --idp  sign the user in at another Keycloak realm: partner-idp (a second IdP the STS trusts) or
+#          untrusted-idp (same users and may_act, but an issuer the STS does not list). Default: the lab realm.
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")/../.." && pwd)"; ENV_QUIET=1 . "$DIR/env.sh" >/dev/null
-[ $# -ge 2 ] || { sed -n '2,11p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
 USER_NAME="$1"; AGENT="$2"; shift 2
-AUD=agentgateway; CLIENT=research-assistant
+AUD=agentgateway; CLIENT=research-assistant; ISSUER="$OIDC_ISSUER"
 while [ $# -gt 0 ]; do
   case "$1" in
     --aud) AUD="$2"; shift 2 ;;
+    --idp) ISSUER="$KC_URL/realms/$2"; shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -25,7 +28,7 @@ mkdir -p "$DIR/.secrets" && chmod 700 "$DIR/.secrets"
 rm -f "$OUT"
 
 # 1. The user signs in (password = username in this lab).
-UT="$(curl -s -m 20 -X POST "$OIDC_ISSUER/protocol/openid-connect/token" -d grant_type=password -d "client_id=$CLIENT" \
+UT="$(curl -s -m 20 -X POST "$ISSUER/protocol/openid-connect/token" -d grant_type=password -d "client_id=$CLIENT" \
   -d client_secret=research-assistant-demo-secret-not-for-prod \
   --data-urlencode "username=$USER_NAME" --data-urlencode "password=$USER_NAME" -d scope=openid |
   python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("access_token") or sys.exit("user sign-in failed: %s" % d))')" || exit 1
@@ -54,6 +57,7 @@ done
 UT="$UT" AT="$AT" RESP="$RESP" OUT="$OUT" CLIENT="$CLIENT" python3 - <<'PY'
 import base64, json, os, sys
 who = {"00000000-0000-0000-0000-0000000001%02d" % i: u for i, u in [(1, "admin"), (2, "approver"), (3, "eng-dev"), (4, "sales-dev"), (5, "auditor")]}
+who.update({"00000000-0000-0000-0000-000000000301": "partner-dev", "00000000-0000-0000-0000-000000000302": "partner-dev"})
 def claims(t):
     p = t.split(".")[1]
     return json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))
@@ -61,6 +65,7 @@ def name(sub):
     return "%s (%s)" % (sub, who[sub]) if sub in who else sub
 u, a = claims(os.environ["UT"]), claims(os.environ["AT"])
 print("user token     (Keycloak, client %s)" % os.environ["CLIENT"])
+print("  iss      %s" % u.get("iss"))
 print("  sub      %s" % name(u.get("sub")))
 print("  groups   %s" % u.get("groups"))
 print("  may_act  %s" % (json.dumps(u["may_act"]) if "may_act" in u else "(none)"))

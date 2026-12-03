@@ -8,10 +8,17 @@ tokenExchange:
   # G9 (delegation): carry the user's IdP groups into STS-issued tokens, so the gateway can check the
   # user's team and the acting agent (act claim) on one token.
   allowedSubjectClaims: [ groups ]
+  # Subject tokens (the user's) are accepted from each IdP listed here, checked against that IdP's keys and
+  # issuer. G9 adds a second IdP (Keycloak realm partner-idp); a token from any other issuer is refused.
   subjectValidators:
     - validatorType: remote
+      issuer: "${OIDC_ISSUER}"
       remoteConfig:
         url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/${KC_REALM}/protocol/openid-connect/certs"
+    - validatorType: remote
+      issuer: "http://keycloak.localhost:${KC_HOST_PORT}/realms/partner-idp"
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/partner-idp/protocol/openid-connect/certs"
   actorValidators:
     - validatorType: k8s
   apiValidators:

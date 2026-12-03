@@ -6,6 +6,9 @@
 # and this route admits a call only when BOTH match: an engineering user, acting through research-agent.
 # Same three systems as /mcp, with the same team rules, guardrails and On-Behalf-Of, so it is not a way around them.
 # modules/files/g9-delegation.sh mints the tokens (user, agent, exchange) for the demo.
+# The user may also come from a second IdP (Keycloak realm partner-idp): the STS lists it in its helm value
+# subjectValidators (config/helm-values.yaml), so it accepts that user token as the subject; this route still
+# accepts only the STS's tokens and the lab IdP's, so a second-IdP user gets in through delegation or not at all.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: research-agent, namespace: ${TOOLS_NS} }   # the agent users may delegate to (named in may_act)

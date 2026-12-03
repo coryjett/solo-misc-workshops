@@ -4,7 +4,7 @@
 [All modules](README.md) · [Identity](README.md#identity) · Previous: [G8](G8-two-credentials.md) · Next: [A1](A1-a2a-who-calls-whom.md)
 <!-- nav:end -->
 
-**Area:** Identity · **Time:** 5 min
+**Area:** Identity · **Time:** 6 min
 
 ## Framing
 
@@ -12,10 +12,10 @@
 - Pass only the user's token and the agent is invisible; give the agent its own token and the user is. Either way, policy cannot tell "eng-dev through the research agent" from "eng-dev through anything".
 - Next: the gateway's token service puts both in one signed token, and the gateway allows a call only when the user and the agent both match.
 
-**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match.
+**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match. The user may come from a second IdP the token service trusts; a token from an issuer it does not list is refused.
 
 
-**Needs:** [S0](S0-preflight.md). Same three systems as [G1](G1-mcp-per-team-tools.md) at a separate path, localhost:8081/delegated/mcp; /mcp is untouched. A lab built before G9 needs `./scripts/01-keycloak.sh`, `./scripts/03-agentgateway.sh` and `./scripts/04-gateway-config.sh` once.
+**Needs:** [S0](S0-preflight.md). Same three systems as [G1](G1-mcp-per-team-tools.md) at a separate path, localhost:8081/delegated/mcp; /mcp is untouched. Step 6 signs in at two more Keycloak realms (`partner-idp`, trusted; `untrusted-idp`, not). A lab built before G9 or before step 6 needs `./scripts/01-keycloak.sh`, `./scripts/02-tools.sh`, `./scripts/03-agentgateway.sh` and `./scripts/04-gateway-config.sh` once.
 
 ## Steps
 
@@ -66,6 +66,18 @@ export MCP_URL=$GW_URL/delegated/mcp
 - **Point:** `g9-delegated-user-and-agent`: `has(jwt.act) && jwt.act.sub == '...:research-agent' && 'team-engineering' in jwt.groups`.
 - **See:** the user's team and the acting agent in one expression, on one verified token. The same file keeps the team rules, masking and On-Behalf-Of of /mcp.
 
+**6. A user from a second IdP**
+
+- **Go to:** Terminal 1 (lab folder).
+- **Run:**
+```bash
+./modules/files/g9-delegation.sh partner-dev research-agent --idp partner-idp
+./scripts/mcp.py @.secrets/g9.jwt call records_whoami '{}'
+./modules/files/g9-delegation.sh partner-dev research-agent --idp untrusted-idp   # refused by the token service: issuer not trusted
+```
+- **See:** the user token's `iss` is the `partner-idp` realm, with the same `may_act`; the delegated token has `sub` partner-dev and `act` the research agent, and the records system sees `partner-dev`. Then the same user, groups and `may_act` from `untrusted-idp`: `STS refused: invalid_grant: invalid subject token: no key found for kid`.
+- **Point:** `config/helm-values.yaml`, `tokenExchange.subjectValidators`: one entry per trusted IdP, each with its issuer and its keys.
+
 ## Say
 
 - Delegation, not impersonation: the token says who the work is for (`sub`) and which agent does it (`act`), separately.
@@ -73,6 +85,7 @@ export MCP_URL=$GW_URL/delegated/mcp
 - The agent proves itself with its own platform identity, a Kubernetes ServiceAccount here; the token service validates it. Whoever can mint that ServiceAccount's token can act as the agent, so Kubernetes RBAC on `serviceaccounts/token` in the agent's namespace is part of the design.
 - The user side is scoped too: `may_act` comes from group membership in the IdP (team-engineering here), so a user outside it cannot delegate at all.
 - The rule is one line of CEL: change the team or the agent there, nowhere else.
+- More than one IdP: the token service accepts user tokens from each issuer it lists, and only those. The route still accepts only the token service's tokens and the lab IdP's, so a second IdP's user gets in through delegation, with `may_act`, or not at all.
 
 ## Don't claim
 
@@ -82,6 +95,8 @@ export MCP_URL=$GW_URL/delegated/mcp
 - That a kagent agent does this: the agent here is a ServiceAccount played by a script; kagent agents call the gateway with the user's token ([K2](K2-kagent-same-agent-different-user.md)).
 - That the backend sees the agent: this route's On-Behalf-Of, as on /mcp, gives the backend a token for the user only.
 - Chains of agents (one agent delegating to the next): the token service nests `act` per hop, but this module shows one hop.
+- That the second IdP is another product: both are Keycloak realms here; any OIDC IdP with a JWKS endpoint fits the same list.
+- That the delegated token records which IdP the user came from: it carries `sub` and the allowed claims (`groups`), not the original issuer.
 
 ## Cleanup
 

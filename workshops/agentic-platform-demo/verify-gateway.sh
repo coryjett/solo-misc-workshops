@@ -77,7 +77,43 @@ R="$("$G9" sales-dev research-agent 2>&1)"
 check "sales-dev's user token has no may_act"    "may_act  (none)" "$R"
 check "sales-dev (no may_act): STS refuses"      "does not contain may_act" "$R"
 check "agent not in may_act: STS refuses"        "does not match may_act" "$("$G9" eng-dev ops-agent 2>&1)"
+# G9 step 6: a user from a second IdP (Keycloak realm partner-idp), trusted by the STS (subjectValidators).
+R="$("$G9" partner-dev research-agent --idp partner-idp 2>&1)"
+check "second IdP: user token issued by partner-idp" "/realms/partner-idp" "$(echo "$R" | grep '^  iss' | head -1)"
+check "second IdP: user token carries may_act"   "research-agent" "$(echo "$R" | grep '^  may_act')"
+check "second IdP: STS issues a delegated token for partner-dev" "partner-dev" "$(echo "$R" | sed -n '/^delegated/,$p' | grep '^  sub')"
+check "second IdP: delegated token names the agent in act" "system:serviceaccount:${TOOLS_NS}:research-agent" "$(echo "$R" | grep '^  act')"
+check "second IdP: records system sees partner-dev" "partner-dev (sub" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
+check "second IdP: PII still masked"             "[DOB REDACTED]" "$(MCP_URL=$DG mcp "$G9T" call records_lookup_customer '{"customer_id":"C-1001"}')"
+PT="$(curl -s -m 20 -X POST "$KC_URL/realms/partner-idp/protocol/openid-connect/token" -d grant_type=password -d client_id=research-assistant \
+  -d client_secret=research-assistant-demo-secret-not-for-prod -d username=partner-dev -d password=partner-dev |
+  python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token",""))' 2>/dev/null)"
+check "second IdP's own token on /delegated/mcp -> 401 (only through the STS)" 401 "$(code -X POST "$DG" -H "Authorization: Bearer $PT" -H 'content-type: application/json' -d '{}')"
+R="$("$G9" partner-dev research-agent --idp untrusted-idp 2>&1)"
+check "untrusted IdP: user token has the same may_act" "research-agent" "$(echo "$R" | grep '^  may_act')"
+check "untrusted IdP: STS refuses the subject token" "invalid subject token" "$R"
+check "untrusted IdP: no delegated token saved"  "no-token" "$([ -f "$DIR/.secrets/g9.jwt" ] && echo saved || echo no-token)"
 rm -f "$DIR/.secrets/g9.jwt"
+echo "## external token service (/opaque/mcp): opaque token from an external RFC 8693 service, resolved by introspection (G4 variant)"
+OP="$GW_URL/opaque/mcp"; OPFAIL=$FAIL
+check "/opaque: no token -> 401"                 401 "$(code -X POST "$OP" -H 'content-type: application/json' -d '{}')"
+W="$(MCP_URL=$OP mcp eng-dev call records_whoami '{}')"
+check "/opaque: backend resolves eng-dev by introspection" "eng-dev (sub" "$W"
+check "/opaque: backend got an opaque token, not a JWT" "opaque token (64 characters, not a JWT)" "$W"
+check "/opaque: token issued by the external service" "issued by http://g4-external-sts" "$W"
+check "/opaque: eng-dev gets records tools"      "records_lookup_customer" "$(MCP_URL=$OP mcp eng-dev list)"
+check "/opaque: sales-dev gets 4 tools (same team rules)" "4 tools" "$(MCP_URL=$OP mcp sales-dev list | head -1)"
+check "/opaque: PII masked"                      "[DOB REDACTED]" "$(MCP_URL=$OP mcp eng-dev call records_lookup_customer '{"customer_id":"C-1001"}')"
+check "/opaque: destructive tool blocked"        "destructive tools are not available" "$(MCP_URL=$OP mcp eng-dev call records_delete_customer_record '{"customer_id":"C-1001"}')"
+check "/opaque: external service logged the exchange" "issued opaque token" "$(kubectl --context "$KCTX" -n "$TOOLS_NS" logs deploy/g4-external-sts --since=10m 2>&1)"
+check "/mcp still uses the built-in STS"         "agentgateway-system.svc.cluster.local:7777" "$(mcp eng-dev call records_whoami '{}')"
+if [ "$FAIL" != "$OPFAIL" ]; then   # diagnostics for a failed /opaque check (no tokens printed)
+  echo "      whoami on /opaque: $(echo "$W" | tr '\n' ' ' | cut -c1-300)"
+  for p in g4-opaque-jwt g4-opaque-authz g4-opaque-guardrails g4-opaque-token-exchange; do
+    echo "      $p: $(kubectl --context "$KCTX" -n agentgateway-system get enterpriseagentgatewaypolicy "$p" -o jsonpath='{.status}' 2>&1 | cut -c1-400)"; done
+  kubectl --context "$KCTX" -n "$TOOLS_NS" logs deploy/g4-external-sts --tail=10 2>&1 | sed 's/^/      sts: /'
+  kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since=3m 2>/dev/null | grep 'g4-opaque' | tail -6 | cut -c1-600 | sed 's/^/      /'
+fi
 echo "## two credentials (/dual/mcp): introspected user token + workload JWT, same team rules, guardrails, OBO"
 g8() { python3 -c 'import subprocess,sys; r=subprocess.run(sys.argv[1:],capture_output=True,text=True,timeout=60); print(r.stdout+r.stderr)' "$DIR/tools/g8-dual/g8.py" "$@" 2>&1; }
 G8FAIL=$FAIL
