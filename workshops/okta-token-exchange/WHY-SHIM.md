@@ -141,7 +141,7 @@ This is upstream work for the Solo team. **This workshop deliberately does not r
 
 ## Historical note: the Snowflake workshop tried this and pivoted
 
-The planning doc at `solo-misc-workshops/Snowflake-Token-Exchange-Workshop/docs/superpowers/plans/2026-04-09-snowflake-token-exchange-workshop.md:494-497` proposed these env vars:
+The planning doc for the former Snowflake token exchange workshop (removed from the repo, still in git history: `workshops/Snowflake-Token-Exchange-Workshop/docs/superpowers/plans/2026-04-09-snowflake-token-exchange-workshop.md:494-497`) proposed these env vars:
 
 ```yaml
 - name: STS_TOKEN_EXCHANGE_CLIENT_ID

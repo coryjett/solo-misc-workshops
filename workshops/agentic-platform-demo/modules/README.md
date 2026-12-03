@@ -196,12 +196,8 @@ These agentic workshops run on their own environments. Reach for one when the au
 | Module | Use when | Needs | Where |
 | :--- | :--- | :--- | :--- |
 | Standalone gateway (VM / binary) | no Kubernetes, VMs or edge | agentgateway binary, no cluster | [workshops/agw-standalone-demo](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/agw-standalone-demo) |
-| End-to-end agent identity and delegation | identity teams want every hop secured, registry plus gateway | own kind cluster, Keycloak | [e2e-agent-identity-delegation](https://github.com/coryjett/solo-misc-workshops/tree/main/e2e-agent-identity-delegation), [workshops/agent-identity-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/agent-identity-token-exchange) |
 | On-behalf-of token exchange | OBO with the built-in STS, or an external STS with opaque tokens | any cluster, Keycloak | [workshops/obo-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/obo-token-exchange), [flow13-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/flow13-token-exchange) |
 | Okta token exchange | the IdP is Okta and a downstream (data platform) needs its own audience and scope | Okta tenant | [workshops/okta-token-exchange](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/okta-token-exchange) |
-| Two credentials on one MCP route | user JWT plus a separate service credential (Snowflake example) | Snowflake account, IdP | [workshops/Snowflake-Token-Exchange-Workshop](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/Snowflake-Token-Exchange-Workshop) |
-| External authorization with Cedar | policy-as-code teams, bring-your-own ext_authz | own cluster | [workshops/cedar-extauthz](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/cedar-extauthz) |
-| Coding assistants through the gateway | developers' Claude Code LLM calls go through the gateway with per-user OIDC tokens | Okta (or other OIDC), Claude Code | [workshops/claude-code-llm-via-agw-oidc](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/claude-code-llm-via-agw-oidc) |
 
 ### Reference material (to send, not to demo)
 
