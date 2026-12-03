@@ -5,6 +5,9 @@ tokenExchange:
   enabled: true
   issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
   tokenExpiration: 1h
+  # G9 (delegation): carry the user's IdP groups into STS-issued tokens, so the gateway can check the
+  # user's team and the acting agent (act claim) on one token.
+  allowedSubjectClaims: [ groups ]
   subjectValidators:
     - validatorType: remote
       remoteConfig:
