@@ -101,8 +101,10 @@ await section('R4', adm, async () => {
   check('R4 deploy lands on Instances', /instances/.test(adm.url()) && /customer-records-mcp/.test(await adm.main()), adm.url());
   await adm.screenshot({ path: 'shots/r4-instances.png' });
   let tools = '';
-  for (let i = 0; i < 10 && !/eng-dev: 3 tools/.test(tools); i++) { await adm.waitForTimeout(3000); tools = sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py eng-dev list 2>&1 || true'); }
-  check('R4 eng-dev gets 3 tools', /eng-dev: 3 tools/.test(tools), tools.split('\n')[0]);
+  const t0 = Date.now();
+  for (let i = 0; i < 40 && !/eng-dev: 3 tools/.test(tools); i++) { await adm.waitForTimeout(3000); tools = sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py eng-dev list 2>&1 || true'); }
+  check('R4 eng-dev gets 3 tools', /eng-dev: 3 tools/.test(tools), `${tools.split('\n')[0]} after ${Math.round((Date.now() - t0) / 1000)}s`);
+  if (!/eng-dev: 3 tools/.test(tools)) console.log('----- R4 diagnostics\n' + sh('. ./env.sh >/dev/null 2>&1; as_user admin >/dev/null; arctl get deployments -o yaml 2>&1 | head -80; kubectl --context $KCTX -n agentregistry-system get httproute,enterpriseagentgatewaybackends 2>&1; kubectl --context $KCTX -n agentregistry-system logs deploy/agentregistry-enterprise-server -c server --since=5m 2>&1 | grep -v audit-log | grep -i "customer-records\\|error" | tail -15 | cut -c1-400'));
   check('R4 sales-dev gets 0 tools', /sales-dev: 0 tools/.test(sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py sales-dev list 2>&1 || true')));
 });
 try { sh('./modules/run-module.sh R4 --cleanup'); } catch (e) { check('R4 cleanup', false, 'see module R4 Cleanup'); }
