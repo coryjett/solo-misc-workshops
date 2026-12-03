@@ -2,7 +2,7 @@ module agw-demo/x3-cedar
 
 go 1.23.0
 
-// Adapted from workshops/cedar-extauthz/cedar-authz-server. The ext_authz Authorization/Check gRPC
+// Adapted from an earlier Cedar ext_authz example in this repo (git history). The ext_authz Authorization/Check gRPC
 // stubs come from go-control-plane; the decisions come from cedar-go.
 require (
 	github.com/cedar-policy/cedar-go v1.8.0

@@ -15,7 +15,6 @@
 **Proves:** A coding tool that speaks the Anthropic Messages API (`/v1/messages`, streaming and `count_tokens`) works through the gateway against an OpenAI model, with the developer's own Keycloak token: no token is refused, the model is allowed by group, the prompt guard blocks an injection, and each call is logged with its tokens and dollar cost and counted against a token budget under the developer's name. The provider key never leaves the gateway, and the developer's token never reaches the provider.
 
 - Claude Code needs only `ANTHROPIC_BASE_URL` and a token: `ANTHROPIC_AUTH_TOKEN`, or an `apiKeyHelper` that prints a fresh one. Either way it arrives as `Authorization: Bearer` (an `apiKeyHelper` value also as `x-api-key`, which the route drops).
-- Deeper dive with an Okta login and token refresh: [workshops/claude-code-llm-via-agw-oidc](https://github.com/coryjett/solo-misc-workshops/tree/main/workshops/claude-code-llm-via-agw-oidc).
 
 **Needs:** [S0](S0-preflight.md). Uses its own route localhost:8081/code (model "code-assist", OpenAI gpt-4.1-mini, for team-engineering and admins) so no other module changes. Config: `gateway/52-coding-tools.yaml`. Claude Code itself is not needed: the steps send the same requests it sends.
 

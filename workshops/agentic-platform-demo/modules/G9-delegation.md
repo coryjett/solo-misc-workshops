@@ -14,7 +14,6 @@
 
 **Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match.
 
-- Adapted from the [agent identity and token exchange workshop](../../agent-identity-token-exchange/WORKSHOP.md) (Part 2).
 
 **Needs:** [S0](S0-preflight.md). Same three systems as [G1](G1-mcp-per-team-tools.md) at a separate path, localhost:8081/delegated/mcp; /mcp is untouched. A lab built before G9 needs `./scripts/01-keycloak.sh`, `./scripts/03-agentgateway.sh` and `./scripts/04-gateway-config.sh` once.
 

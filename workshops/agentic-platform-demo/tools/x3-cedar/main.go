@@ -1,5 +1,5 @@
 // x3-cedar: a small Envoy ext_authz gRPC server whose decisions come from a Cedar policy (cedar-go).
-// Module X3 of the agentic platform demo. Adapted from workshops/cedar-extauthz/cedar-authz-server.
+// Module X3 of the agentic platform demo. Adapted from an earlier Cedar ext_authz example in this repo (git history).
 //
 // The gateway calls Check for every request on /cedar/mcp with the headers and the JSON-RPC body.
 // Only tools/call is judged; the handshake, tools/list and session GET/DELETE pass. For a tool call
