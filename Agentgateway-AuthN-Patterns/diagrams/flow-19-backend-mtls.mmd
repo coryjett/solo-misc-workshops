@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant B as Backend (requires client cert)
+    C->>GW: Request
+    GW->>B: TLS handshake + gateway client certificate
+    B->>B: Verify against its CA
+    GW->>B: Request
+    B-->>C: Response (via gateway)

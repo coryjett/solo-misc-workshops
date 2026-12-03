@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant B as Backend
+    C->>GW: Request + Bearer JWT
+    GW->>GW: jwtAuthentication validates and strips
+    GW->>B: Request + Bearer JWT (backend.auth.passthrough)
+    B->>B: Validate the same token
+    B-->>C: Response (via gateway)

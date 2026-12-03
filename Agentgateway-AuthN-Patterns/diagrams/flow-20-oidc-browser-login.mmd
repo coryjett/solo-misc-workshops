@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant U as Browser
+    participant GW as agentgateway
+    participant EA as Solo ext auth service
+    participant IdP as Identity provider
+    participant B as Backend
+    U->>GW: GET /app (no session)
+    GW->>EA: entExtAuth check
+    EA-->>U: 302 to IdP /authorize
+    U->>IdP: Log in
+    IdP-->>U: 302 to callbackPath with code
+    U->>GW: GET callback?code=...
+    GW->>EA: entExtAuth check
+    EA->>IdP: Exchange code for tokens
+    IdP-->>EA: ID token + access token
+    EA-->>U: Set session cookie, 302 to /app
+    U->>GW: GET /app + cookie
+    GW->>EA: Check session (Redis)
+    EA-->>GW: Allow (+ ID token header if configured)
+    GW->>B: Request
+    B-->>U: Response (via gateway)

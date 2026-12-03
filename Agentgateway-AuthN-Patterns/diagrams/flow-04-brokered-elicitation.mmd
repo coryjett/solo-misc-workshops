@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant A as Agent (has IdP token)
+    participant GW as agentgateway
+    participant STS as Solo STS (OAuth issuer)
+    participant U as User's browser
+    participant Up as Upstream OAuth provider
+    participant M as MCP server
+    A->>GW: MCP request + Bearer IdP token
+    GW->>STS: Elicitation token exchange
+    STS-->>GW: No stored token: upstream authorize URL
+    GW-->>A: 400 with the URL
+    A->>U: Show the URL
+    U->>Up: Approve
+    Up-->>STS: Code, then token (stored encrypted)
+    A->>GW: Retry MCP request
+    GW->>STS: Exchange
+    STS-->>GW: User's upstream token
+    GW->>M: Request + upstream token
+    M-->>A: Result (via gateway)

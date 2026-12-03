@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant AS as Authorization server
+    participant B as Backend
+    C->>GW: Request + Bearer user token
+    GW->>GW: jwtAuthentication (preserveToken: true)
+    GW->>AS: POST token: subject_token (or assertion), audience, scope, client auth
+    AS-->>GW: Backend token
+    GW->>B: Request + Bearer backend token
+    B-->>C: Response (via gateway)

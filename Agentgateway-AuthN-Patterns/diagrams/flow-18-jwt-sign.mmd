@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant API as Upstream API
+    C->>GW: Request
+    GW->>GW: Sign JWT (static claims, iat, exp = now + ttl) with signingKeyRef
+    GW->>API: Request + Bearer signed JWT
+    API->>API: Verify with the registered public key
+    API-->>C: Response (via gateway)

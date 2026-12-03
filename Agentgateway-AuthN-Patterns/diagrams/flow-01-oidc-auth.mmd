@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant C as Client
+    participant IdP as Identity provider
+    participant GW as agentgateway
+    participant B as Backend
+    C->>IdP: Sign in (any OIDC flow)
+    IdP-->>C: Access token (JWT)
+    C->>GW: Request + Authorization: Bearer JWT
+    GW->>IdP: Fetch JWKS (cached)
+    GW->>GW: Check signature, iss, aud, exp
+    alt valid
+        GW->>B: Request (token removed unless preserveToken)
+        B-->>GW: Response
+        GW-->>C: Response
+    else invalid or missing
+        GW-->>C: 401
+    end

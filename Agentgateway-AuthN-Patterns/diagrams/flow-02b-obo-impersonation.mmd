@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant STS as Solo STS (controller :7777)
+    participant B as Backend
+    C->>GW: Request + Bearer user JWT
+    GW->>GW: jwtAuthentication (preserveToken: true)
+    GW->>STS: RFC 8693 exchange (subject = user JWT)
+    STS->>STS: Validate subject (JWKS), narrow scope, cap lifetime
+    STS-->>GW: STS-signed JWT (sub = user, no act)
+    GW->>B: Request + Bearer STS JWT
+    B->>STS: Fetch /.well-known/jwks.json (cached)
+    B-->>C: Response (via gateway)

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant MC as MCP client
+    participant GW as agentgateway
+    participant IdP as Identity provider
+    participant M as MCP server
+    MC->>GW: MCP request, no token
+    GW-->>MC: 401 + protected resource metadata URL
+    MC->>GW: GET /.well-known/oauth-protected-resource
+    GW-->>MC: Resource metadata (authorization server)
+    MC->>GW: Dynamic client registration
+    GW->>IdP: Register client (adapted for the IdP)
+    IdP-->>MC: client_id (via gateway)
+    MC->>IdP: Authorization code + PKCE (user signs in)
+    IdP-->>MC: Access token (JWT)
+    MC->>GW: MCP request + Bearer JWT
+    GW->>GW: Validate (jwtAuthentication providers)
+    GW->>M: MCP request
+    M-->>MC: Result (via gateway)

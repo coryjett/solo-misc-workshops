@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant E as Entra ID
+    participant API as Downstream API
+    C->>GW: Request + Entra token (aud = mid-tier app)
+    GW->>GW: jwtAuthentication (preserveToken: true)
+    GW->>E: POST /{tenantId}/oauth2/v2.0/token (jwt-bearer, on_behalf_of, client auth, scopes)
+    E-->>GW: Token for the downstream API
+    GW->>API: Request + Bearer OBO token
+    API-->>C: Response (via gateway)

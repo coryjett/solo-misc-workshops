@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant W as Workload
+    participant GW as agentgateway listener
+    participant B as Backend
+    W->>GW: TLS handshake + client certificate
+    GW->>GW: Validate against caCertificateRefs
+    alt valid (or AllowInsecureFallback)
+        W->>GW: HTTP request
+        GW->>B: Request
+        B-->>GW: Response
+        GW-->>W: Response
+    else invalid
+        GW--xW: Handshake fails
+    end

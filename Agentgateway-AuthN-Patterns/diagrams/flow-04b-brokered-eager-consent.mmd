@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant MC as MCP client
+    participant GW as agentgateway
+    participant ISS as OAuth issuer (Solo STS)
+    participant IdP as Your IdP
+    participant Up as Upstream OAuth provider
+    participant M as MCP server
+    MC->>GW: MCP request, no token
+    GW-->>MC: 401 + metadata (issuer = gateway /oauth-issuer)
+    MC->>ISS: Register + authorize
+    ISS->>IdP: Downstream login (OIDC)
+    IdP-->>ISS: ID token + access token
+    ISS->>Up: Upstream authorization (consent screen optional)
+    Up-->>ISS: User's upstream token (stored encrypted)
+    ISS-->>MC: Code, then the IdP access token
+    MC->>GW: MCP request + Bearer IdP token
+    GW->>ISS: Elicitation exchange
+    ISS-->>GW: User's upstream token
+    GW->>M: Request + upstream token
+    M-->>MC: Result (via gateway)

@@ -75,8 +75,18 @@ pre{background:var(--code);border-radius:8px;padding:12px;overflow-x:auto;font:1
 .btn{all:unset;cursor:pointer;padding:6px 12px;border:1px solid var(--rule);border-radius:8px;font-size:13.5px;font-weight:500}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .status{font-size:13px;color:var(--muted)}
-table{border-collapse:collapse;width:100%;font-size:14px}
-.tablewrap{overflow-x:auto}
+.grp{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:8px 0 -2px}
+.grp:first-child{margin-top:0}
+.note{font-size:13px;color:var(--muted);margin:12px 0 0}
+.seq{margin:0 0 10px}
+.seq summary{cursor:pointer;font-size:13px;color:var(--muted);margin-bottom:6px}
+.diagram{overflow-x:auto;background:var(--code);border-radius:8px;padding:8px}
+.diagram svg{max-width:100%;height:auto;display:block;margin:0 auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.tablewrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+#matrix thead th{min-width:96px;max-width:130px;white-space:normal;vertical-align:bottom;font-size:11px}
+#matrix th[scope="row"],#matrix thead th:first-child{position:sticky;left:0;z-index:2;background:var(--card);min-width:150px;max-width:180px;border-right:1px solid var(--rule)}
+#matrix thead th:first-child{z-index:3}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
 td.c{text-align:center;font-weight:600}
@@ -91,7 +101,7 @@ footer{margin-top:28px;font-size:13px;color:var(--muted)}
 <body>
 <main>
   <h1>Agentgateway auth picker</h1>
-  <p class="sub">Every request through Solo Enterprise for agentgateway (v2026.11.1) answers two questions: who is calling, and what the backend receives. Pick one of each to see whether they combine, the module that demos it, and the config to start from. The <a href="README.md">one-page guide</a> has the same content as tables.</p>
+  <p class="sub">Every request through Solo Enterprise for agentgateway v2026.12.0 (latest) answers two questions: who is calling, and what the backend receives. Pick one of each to see whether they combine, the module that demos it, and the config to start from. The <a href="README.md">one-page guide</a> has the same content as tables.</p>
 
   <div class="steps">
     <section class="panel inb" aria-labelledby="qin">
@@ -103,6 +113,7 @@ footer{margin-top:28px;font-size:13px;color:var(--muted)}
       <h2>2 · Outbound</h2>
       <p class="q" id="qout">What should the backend receive?</p>
       <div class="opts" id="out-opts" role="group" aria-labelledby="qout"></div>
+      <p class="note"><b>Not available natively:</b> OAuth client credentials, where the gateway fetches its own token with a client ID and secret. v2026.12.0 has no backend auth method for that grant. Use a static key, a signed JWT or cloud IAM instead.</p>
     </section>
   </div>
 
@@ -114,18 +125,39 @@ footer{margin-top:28px;font-size:13px;color:var(--muted)}
     <p class="legend">✓ works · ~ works with a condition · ✕ does not fit. Click a cell to open it above.</p>
   </section>
 
-  <footer>Config sketches come from the working lab (<code>workshops/agentic-platform-demo/gateway</code>) unless marked otherwise. Field names are for v2026.11.1; check the linked docs before production use. Modules marked <span class="soon">coming</span> are being built.</footer>
+  <footer>Config sketches come from the working lab (<code>workshops/agentic-platform-demo/gateway</code>) unless marked otherwise; the lab runs v2026.11.1. Field names are checked against the v2026.12.0 API; check the linked docs before production use. Modules marked <span class="soon">coming</span> are on branches.</footer>
 </main>
 
 <script>
-const DOCS = "https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/";
+const DOCS = "https://docs.solo.io/agentgateway/kubernetes/latest/documentation/";
 const MOD = "https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/modules/";
 const m = (id, file, title, soon) => ({ id, file, title, soon });
+const LAB = "API reference, not the lab";
 
+// u: what the inbound pattern leaves the gateway to work with for outbound.
+//   jwt = a user JWT validated by jwtAuthentication; maybe = a user JWT only if the route also validates one;
+//   intro = a user token checked by introspection; session = a browser session from an OIDC login;
+//   none = no user token (keys, passwords, certificates, workload identity)
+const IN_GROUPS = ["Users", "Apps and workloads", "Your own decision"];
 const IN = [
-  { k:"jwt", name:"JWT authentication", field:"jwtAuthentication", hint:"Caller already holds a token from your IdP (Keycloak, Entra ID, Okta)",
+  { k:"mcp", g:"Users", name:"MCP OAuth sign-in", field:"traffic.jwtAuthentication.mcp", hint:"A user signs in from an MCP client (Claude Code, VS Code)",
+    when:"MCP clients discover the IdP and run the sign-in themselves, with dynamic client registration or a pre-registered client. The result is a user JWT the gateway validates.",
+    u:"jwt", mods:[],
+    docs:[["About MCP auth","mcp/auth/about/"],["Set up MCP auth","mcp/auth/setup/"]],
+    snip:`  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers: [ ... ]           # same provider block as JWT authentication
+      mcp:
+        provider: Keycloak         # Auth0, Keycloak, Okta, Descope, Authentik or Entra
+        clientId: \${MCP_CLIENT_ID} # optional: a pre-registered public client instead of dynamic registration
+        resourceMetadata:          # served at the MCP OAuth discovery endpoints
+          resource: \${MCP_RESOURCE}
+          scopesSupported: [ email ]
+          bearerMethodsSupported: [ header ]`, from:LAB },
+  { k:"jwt", g:"Users", name:"JWT authentication", field:"traffic.jwtAuthentication", hint:"Caller already holds a token from your IdP (Keycloak, Entra ID, Okta)",
     when:"Callers hold a token from your IdP; policy keys on its claims (user, groups, client).",
-    jwt:true, mods:[m("L2","L2-llm-access-by-identity","Model access by identity"), m("K2","K2-kagent-same-agent-different-user","Same agent, different user"), m("A1","A1-a2a-who-calls-whom","A2A: who can call whom")],
+    u:"jwt", mods:[m("L2","L2-llm-access-by-identity","Model access by identity"), m("K2","K2-kagent-same-agent-different-user","Same agent, different user"), m("A1","A1-a2a-who-calls-whom","A2A: who can call whom"), m("L8","L8-coding-tools","Coding tools through the gateway",true)],
     docs:[["About JWT authentication","security/extauth/jwt/about/"]],
     snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
@@ -143,32 +175,73 @@ spec:
             remote:
               backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
               jwksPath: /realms/\${KC_REALM}/protocol/openid-connect/certs`, from:"gateway/20-identity.yaml" },
-  { k:"mcp", name:"MCP OAuth sign-in", field:"jwtAuthentication.mcp", hint:"A user signs in from an MCP client (Claude Code, VS Code)",
-    when:"MCP clients discover the IdP and run the sign-in themselves. The result is a user JWT the gateway validates.",
-    jwt:true, mods:[m("L8","L8-coding-tools","Coding tools through the gateway",true)],
-    docs:[["About MCP auth","mcp/auth/about/"],["Set up MCP auth","mcp/auth/setup/"]],
-    snip:`  traffic:
-    jwtAuthentication:
-      mode: Strict
-      providers: [ ... ]           # same provider block as JWT authentication
-      mcp:
-        provider: Entra            # or Keycloak and others; see docs
-        clientId: \${MCP_CLIENT_ID} # a public client (PKCE); no client secret here`, from:"API reference, not the lab" },
-  { k:"apikey", name:"API keys", field:"apiKeyAuthentication", hint:"An app, script or batch job with no login",
+  { k:"oidc", g:"Users", name:"OIDC browser login", field:"traffic.entExtAuth (AuthConfig oauth2.oidcAuthorizationCode)", hint:"A person in a browser, redirected to your IdP to log in",
+    when:"Browser apps. The Solo ext auth service runs the authorization code flow and keeps a session cookie (Redis); it can forward the ID token to the backend as a header.",
+    u:"session", mods:[], docs:[["Authorization code","security/extauth/oauth/authorization-code/"],["About OAuth","security/extauth/oauth/about/"]], snip:null },
+  { k:"introspect", g:"Users", name:"Token introspection", field:"traffic.entExtAuth (AuthConfig oauth2.accessTokenValidation.introspection)", hint:"Opaque or revocable tokens, checked live with the IdP",
+    when:"The IdP issues opaque tokens, or a revoked token must stop working at once. The Solo ext auth service asks the IdP on each request.",
+    u:"intro", mods:[m("G8","G8-two-credentials","Two credentials on one MCP route",true)],
+    docs:[["Access token validation","security/extauth/oauth/access-token/"]],
+    snip:`apiVersion: extauth.solo.io/v1
+kind: AuthConfig
+metadata: { name: g8-user-introspection, namespace: agentgateway-system }
+spec:
+  configs:
+    - oauth2:
+        accessTokenValidation:
+          introspection:
+            introspectionUrl: http://keycloak.keycloak.svc.cluster.local:8080/realms/\${KC_REALM}/protocol/openid-connect/token/introspect
+            clientId: g8-introspect
+            clientSecretRef: { name: g8-introspect-secret, namespace: agentgateway-system }
+---
+  traffic:
+    entExtAuth:
+      authConfigRef: { name: g8-user-introspection, namespace: agentgateway-system }`, from:"gateway/54-dual-credential.yaml (G8 branch), trimmed" },
+  { k:"apikey", g:"Apps and workloads", name:"API keys", field:"traffic.apiKeyAuthentication", hint:"An app, script or batch job with no login",
     when:"Apps and jobs that cannot do an OIDC login but still need an identity, limits and revocation.",
-    jwt:false, mods:[m("L7","L7-llm-api-keys","API keys and virtual keys")],
+    u:"none", mods:[m("L7","L7-llm-api-keys","API keys and virtual keys")],
     docs:[["API key authentication","security/extauth/apikey/"],["API keys (LLM)","llm/api-keys/"]],
     snip:`  traffic:
     apiKeyAuthentication:
       mode: Strict
       secretSelector: { matchLabels: { l7-demo: virtual-keys } }   # one Secret per key, with app and group metadata`, from:"gateway/49-api-keys.yaml" },
-  { k:"two", name:"Two credentials on one route", field:"jwtAuthentication + ext auth", hint:"Both the user and an approved workload must be present",
-    when:"A backend must know the user and the workload acting for them; either one alone is refused.",
-    jwt:"maybe", mods:[m("G8","G8-two-credentials","Two credentials on one MCP route",true)],
-    docs:[["About JWT authentication","security/extauth/jwt/about/"]], snip:null },
-  { k:"extauthz", name:"ext_authz", field:"extAuth", hint:"Your own auth or policy service decides (OPA, Cedar, LDAP)",
-    when:"Your own decision service answers allow or deny for every request.",
-    jwt:"maybe", mods:[m("X2","X2-ext-authz-policy-engine","OPA over ext_authz"), m("X3","X3-cedar-policy-engine","Cedar as the policy engine",true)],
+  { k:"two", g:"Apps and workloads", name:"Two credentials on one route", field:"traffic.jwtAuthentication (location.header) + traffic.entExtAuth", hint:"Both the user and an approved workload must be present",
+    when:"A backend must know the user and the workload acting for them; either one alone is refused. The workload JWT comes in its own header; the user token is checked by introspection.",
+    u:"maybe", mods:[m("G8","G8-two-credentials","Two credentials on one MCP route",true)],
+    docs:[["About JWT authentication","security/extauth/jwt/about/"],["Access token validation","security/extauth/oauth/access-token/"]],
+    snip:`  traffic:
+    jwtAuthentication:             # credential 1: the workload
+      mode: Strict
+      location:
+        header: { name: x-workload-token }
+      providers:
+        - issuer: https://workload-idp.lab.internal
+          audiences: [ g8-dual-mcp ]
+          jwks: { inline: '\${G8_JWKS}' }
+---
+  traffic:
+    entExtAuth:                    # credential 2: the user, Authorization: Bearer, introspected
+      authConfigRef: { name: g8-user-introspection, namespace: agentgateway-system }`, from:"gateway/54-dual-credential.yaml (G8 branch), trimmed" },
+  { k:"mtls", g:"Apps and workloads", name:"mTLS", field:"Gateway spec.tls.frontend", hint:"A workload presents a client certificate",
+    when:"Workloads authenticate with a client certificate at the listener (AllowValidOnly or AllowInsecureFallback). Needs Gateway API 1.5 or later, or the experimental channel on 1.4.",
+    u:"none", mods:[], docs:[["mTLS listeners","setup/listeners/mtls/"]],
+    snip:`apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+spec:
+  tls:
+    frontend:
+      default:
+        validation:
+          mode: AllowValidOnly
+          caCertificateRefs: [ { kind: ConfigMap, name: client-ca } ]`, from:LAB },
+  { k:"wimse", g:"Apps and workloads", name:"Workload identity (WIMSE)", field:"CEL source.identity, traffic.entWptEnforcement", hint:"Mesh workloads, with agentgateway as an ambient waypoint",
+    when:"Service-to-service calls in an ambient mesh. Policy reads the caller's SPIFFE identity and workload claims; proof tokens can be required. Waypoint deployments only.",
+    u:"none", mods:[], docs:[["WIMSE workload identity","security/wimse/"]], snip:null },
+  { k:"basic", g:"Apps and workloads", name:"Basic auth", field:"traffic.basicAuthentication", hint:"A legacy client with only a username and password",
+    when:"Legacy clients that can only send a username and password (htpasswd hashes, inline or in a Secret).", u:"none", mods:[], docs:[["Basic auth","security/extauth/basic/"]], snip:null },
+  { k:"extauthz", g:"Your own decision", name:"ext_authz", field:"traffic.extAuth", hint:"Your own auth or policy service decides (OPA, Cedar)",
+    when:"Your own decision service answers allow or deny for every request, over gRPC or HTTP.",
+    u:"maybe", mods:[m("X2","X2-ext-authz-policy-engine","OPA over ext_authz"), m("X3","X3-cedar-policy-engine","Cedar as the policy engine",true)],
     docs:[["BYO ext auth service","security/extauth/byo-ext-auth-service/"]],
     snip:`  traffic:
     extAuth:
@@ -176,15 +249,17 @@ spec:
       grpc: {}
       forwardBody: { maxSize: 8192 }
       failureMode: FailClosed      # deny if the decision service is down`, from:"gateway/48-ext-authz.yaml" },
-  { k:"mtls", name:"mTLS", field:"FrontendTLS", hint:"A workload presents a client certificate",
-    when:"Workloads authenticate with a client certificate at the listener.", jwt:false, mods:[], docs:[["mTLS (FrontendTLS)","setup/listeners/mtls/"]], snip:null },
-  { k:"basic", name:"Basic auth", field:"basic auth", hint:"A legacy client with only a username and password",
-    when:"Legacy clients that can only send a username and password.", jwt:false, mods:[], docs:[["Basic auth","security/extauth/basic/"]], snip:null },
+  { k:"opa", g:"Your own decision", name:"OPA in Solo ext auth", field:"traffic.entExtAuth (AuthConfig OPA)", hint:"Rego policies, run by the Solo ext auth service",
+    when:"You want Rego decisions without running your own ext_authz service.",
+    u:"maybe", mods:[], docs:[["About OPA","security/extauth/opa/about/"]], snip:null },
 ];
 
+// needs: what the outbound pattern requires from the inbound side.
+const OUT_GROUPS = ["Shared credential", "The user's identity", "Cloud and external", "Per-user SaaS"];
 const OUT = [
-  { k:"static", name:"Static key", field:"policies.auth.secretRef", hint:"One shared credential, such as an LLM provider key",
+  { k:"static", g:"Shared credential", name:"Static key", field:"backend.auth.secretRef (policies.auth.secretRef)", hint:"One shared credential, such as an LLM provider key",
     when:"Every caller uses one credential that never leaves the gateway.", needs:"any",
+    anyWhy:"The gateway swaps in its own credential, whoever the caller is. The caller's identity still drives policy, logs and budgets.",
     mods:[m("L7","L7-llm-api-keys","API keys and virtual keys"), m("L8","L8-coding-tools","Coding tools through the gateway",true)],
     docs:[["Static keys and passthrough","security/backend-authn/key/"]],
     snip:`apiVersion: agentgateway.dev/v1alpha1
@@ -193,12 +268,33 @@ spec:
   provider: OpenAI
   policies:
     auth: { secretRef: { name: openai-key } }   # the key lives in the gateway, not on laptops`, from:"gateway/40-models.yaml" },
-  { k:"pass", name:"Passthrough", field:"backend auth passthrough", hint:"The caller's token, unchanged",
-    when:"The backend validates the caller's own token itself and trusts the same IdP.", needs:"jwt",
+  { k:"headers", g:"Shared credential", name:"Extra credential headers", field:"backend.auth.credentials[]", hint:"Two or more credentials in different headers",
+    when:"The backend wants more than one credential, such as a key plus a token, each in its own header (up to 8, from Secrets or Google Cloud).", needs:"any",
+    anyWhy:"The gateway adds the configured credentials on every request, whoever the caller is.",
     mods:[], docs:[["Static keys and passthrough","security/backend-authn/key/"]], snip:null },
-  { k:"imp", name:"STS token exchange: impersonation", field:"backend.tokenExchange", hint:"A gateway-issued, short-lived token for the user",
-    when:"The backend needs the user's identity but never the raw IdP token.", needs:"jwt",
-    mods:[m("G4","G4-token-flow-obo","Token flow: on-behalf-of")],
+  { k:"jwtsign", g:"Shared credential", name:"Signed per-request JWT", field:"backend.auth.jwtSign", hint:"A short-lived JWT signed with a gateway-held key",
+    when:"The upstream requires a keypair JWT per request (for example some data platform SQL APIs) instead of a static credential.", needs:"any",
+    anyWhy:"The gateway signs the token with its own key and static claims, whoever the caller is.",
+    mods:[], docs:[["Signed JWT","security/backend-authn/jwt-sign/"]],
+    snip:`  backend:
+    auth:
+      jwtSign:
+        signingKeyRef: { name: upstream-signing-key }   # Secret key signingKey, PEM RSA or EC
+        claims: { iss: agentgateway, aud: upstream-api }
+        ttl: 300s`, from:LAB },
+  { k:"bmtls", g:"Shared credential", name:"Backend mTLS", field:"backend.tls.mtlsCertificateRef", hint:"A client certificate toward the backend",
+    when:"The upstream requires a client certificate. The certificate comes from a Secret, or, since v2026.12.0, from files on the proxy pod (kind: File).", needs:"any",
+    anyWhy:"The client certificate is the gateway's, so it works whoever the caller is.",
+    mods:[], docs:[["Backend TLS","security/backendtls/"]],
+    snip:`  backend:
+    tls:
+      mtlsCertificateRef: [ { name: backend-client-cert } ]   # tls.crt, tls.key, optional ca.cert`, from:LAB },
+  { k:"pass", g:"The user's identity", name:"Passthrough", field:"backend.auth.passthrough", hint:"The caller's token, unchanged",
+    when:"The backend validates the caller's own token itself and trusts the same IdP. Re-adds only a JWT that JWT authentication validated; preferred over preserveToken.", needs:"jwt",
+    mods:[], docs:[["Static keys and passthrough","security/backend-authn/key/"]], snip:null },
+  { k:"imp", g:"The user's identity", name:"STS token exchange: impersonation", field:"backend.tokenExchange", hint:"A gateway-issued, short-lived token for the user",
+    when:"The backend needs the user's identity but never the raw IdP token; the backends you own trust one issuer, the Solo STS.", needs:"jwt",
+    mods:[m("G4","G4-token-flow-obo","Token flow: on-behalf-of"), m("G8","G8-two-credentials","Two credentials on one MCP route",true)],
     docs:[["About Solo STS token exchange","security/backend-authn/token-exchange/sts/about/"],["Impersonation","security/backend-authn/token-exchange/sts/impersonation/"]],
     snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
@@ -208,13 +304,51 @@ spec:
   backend:
     tokenExchange:
       mode: ExchangeOnly           # needs jwtAuthentication with preserveToken: true on the route`, from:"gateway/23-obo.yaml" },
-  { k:"del", name:"STS token exchange: delegation", field:"backend.tokenExchange + actor token", hint:"One token naming the user and the agent",
-    when:"Policy and audit must see the user (sub) and the agent (act), only where the user's token allows it (may_act).", needs:"jwt+actor",
+  { k:"del", g:"The user's identity", name:"STS token exchange: delegation", field:"STS Helm tokenExchange (actor validators) + jwtAuthentication trusting the STS", hint:"One token naming the user and the agent",
+    when:"Policy and audit must see the user (sub) and the agent (act). Your agent, not the gateway, calls the STS with the user's token (which must name it in may_act) and its own service account token; the route then accepts the STS as an issuer.", needs:"del",
     mods:[m("G9","G9-delegation","Delegation: the user and the agent in one token",true)],
-    docs:[["Delegation","security/backend-authn/token-exchange/sts/delegation/"]], snip:null },
-  { k:"entra", name:"Entra on-behalf-of preset", field:"backend.entTokenExchange.entra", hint:"An Entra token for a downstream API",
-    when:"The IdP is Entra ID and a downstream API needs an Entra token for its own audience. Entra issues it; the gateway holds no standing access.", needs:"entra",
-    mods:[], docs:[["Microsoft Entra ID","security/backend-authn/token-exchange/idps/entra/"]],
+    docs:[["Delegation","security/backend-authn/token-exchange/sts/delegation/"]],
+    snip:`  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: \${OIDC_ISSUER}                                         # plain user tokens
+          audiences: [ agentgateway ]
+          jwks: { remote: { backendRef: { name: keycloak, namespace: keycloak, port: 8080 }, jwksPath: /realms/\${KC_REALM}/protocol/openid-connect/certs } }
+        - issuer: enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777   # delegated tokens from the STS
+          audiences: [ agentgateway ]
+          jwks: { remote: { backendRef: { name: enterprise-agentgateway, namespace: agentgateway-system, port: 7777 }, jwksPath: /.well-known/jwks.json } }
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions: [ "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:\${TOOLS_NS}:research-agent'" ]`, from:"gateway/51-delegation.yaml (G9 branch), trimmed" },
+  { k:"oauth", g:"The user's identity", name:"Token exchange at your IdP", field:"backend.auth.oauthTokenExchange", hint:"Your IdP (Keycloak, Okta, Auth0) issues the backend token",
+    when:"One authorization server can issue the backend token from the incoming one: RFC 8693 token exchange or RFC 7523 JWT bearer, with optional actorToken and mayAct: Required.", needs:"xjwt",
+    mods:[], docs:[["Token exchange","security/backend-authn/token-exchange/"],["Standard token exchange","security/backend-authn/token-exchange/standard/"],["JWT bearer","security/backend-authn/token-exchange/jwt-bearer/"]],
+    snip:`  backend:
+    auth:
+      oauthTokenExchange:
+        backendRef: { name: idp, port: 443 }    # or url: https://idp.example.com/oauth2/token
+        path: /oauth2/token
+        grantType: TokenExchange                # or JwtBearer
+        audiences: [ downstream-api ]
+        scopes: [ read ]
+        clientAuth:
+          clientId: agentgateway
+          secretRef: { name: idp-client }       # key clientSecret
+# Keep jwtAuthentication (preserveToken: true) on the route: the exchange does not validate the token.`, from:LAB },
+  { k:"cloud", g:"Cloud and external", name:"Cloud IAM", field:"backend.auth.aws | azure | gcp, backend.entAws", hint:"Bedrock, Vertex AI or Azure OpenAI with the gateway's cloud identity",
+    when:"The backend is an AWS, Azure or Google Cloud service. The gateway uses workload identity (IRSA or Pod Identity, Azure workload or managed identity, GKE Workload Identity), so no key is stored. entAws chains several AssumeRole hops.", needs:"any",
+    anyWhy:"The gateway authenticates with its own cloud identity, whoever the caller is. The caller still drives policy and budgets.",
+    mods:[], docs:[["Cloud providers","security/backend-authn/providers/"],["AWS role chaining","security/backend-authn/providers/aws-assume-role-chain/"]],
+    snip:`  backend:
+    auth:
+      aws:                         # aws: {} uses the default AWS SDK chain
+        assumeRole: { roleArn: "arn:aws:iam::\${ACCOUNT_ID}:role/\${ROLE}" }
+      # azure: {}  or  gcp: {}     # one method per policy`, from:LAB },
+  { k:"entra", g:"Cloud and external", name:"Entra on-behalf-of preset", field:"backend.entTokenExchange.entra", hint:"An Entra token for a downstream API",
+    when:"The IdP is Entra ID and a downstream API (Microsoft Graph, Azure AI Foundry, your own) needs an Entra token for its own audience. Entra issues it; the gateway holds no standing access.", needs:"entra",
+    mods:[], docs:[["Microsoft Entra ID","security/backend-authn/token-exchange/idps/entra/"],["Azure AI Foundry","security/backend-authn/token-exchange/idps/entra-foundry/"]],
     snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata: { name: entra-obo, namespace: agentgateway-system }
@@ -228,42 +362,94 @@ spec:
         clientAuth:
           clientId: "\${MIDTIER_CLIENT_ID}"            # must equal the aud of the incoming user token
           clientSecretRef: { name: entra-obo-client-secret, key: client_secret }
+          # or certificateKeyPairRef: { name: entra-obo-cert }   # tls.key and tls.crt
         backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-login }
 # This does not validate the user token: keep jwtAuthentication (preserveToken: true) on the route.`, from:"docs and API reference, not the lab" },
-  { k:"conn", name:"Connectors", field:"entConnector", hint:"The user's own account at a third-party SaaS, connected any time",
-    when:"Each user connects their own account (code hosting, ticketing); one grant per MCP target; the agent never sees the credential.", needs:"user",
+  { k:"okta", g:"Cloud and external", name:"Okta on-behalf-of preset", field:"backend.entTokenExchange.okta", hint:"An Okta token for the backend's own audience",
+    when:"The IdP is Okta (custom authorization server). Okta issues a token for the backend's audience and scopes, naming the user in sub and the gateway app in act.", needs:"okta",
+    mods:[], docs:[["Okta","security/backend-authn/token-exchange/idps/okta/"]], snip:null },
+  { k:"google", g:"Cloud and external", name:"Google STS preset", field:"backend.entTokenExchange.google", hint:"A Google Cloud token for the end user",
+    when:"Google Cloud APIs should authorize the end user through Workload Identity Federation, so IAM and audit logs show the user, not the gateway.", needs:"google",
+    mods:[], docs:[["Google Cloud","security/backend-authn/token-exchange/idps/google/"]], snip:null },
+  { k:"xaa", g:"Cloud and external", name:"Cross App Access (draft spec)", field:"backend.auth.crossAppAccess, backend.entCrossAppAccess", hint:"Another organization's API, called as the signed-in user",
+    when:"The IdP that signed the user in and the authorization server for the resource are different parties (ID-JAG). Based on an IETF draft; the IdP must support it. entCrossAppAccess adds SAML subjects.", needs:"xaa",
+    mods:[], docs:[["Cross App Access","security/backend-authn/token-exchange/cross-app-access/"]], snip:null },
+  { k:"conn", g:"Per-user SaaS", name:"Connectors", field:"backend.entConnector", hint:"The user's own account at a third-party SaaS, connected any time",
+    when:"Each user connects their own account (code hosting, ticketing); one grant per MCP target; the agent never sees the credential. Needs the identity service and an EnterpriseIdentityConfig that trusts the user's token issuer.", needs:"user",
     mods:[m("G2","G2-mcp-down-scoped-saas","Down-scoped SaaS tools (front door only)")],
-    docs:[["About connectors","mcp/connectors/about/"]], snip:null },
-  { k:"brok", name:"Brokered elicitation", field:"brokered elicitation", hint:"The user's SaaS account, consented up front by the MCP client",
-    when:"The MCP client runs the upstream OAuth through the gateway's OAuth issuer when it connects, with no UI step.", needs:"mcp",
-    mods:[], docs:[["About brokered elicitation","mcp/elicitation/brokered/about/"]], snip:null },
+    docs:[["About connectors","mcp/connectors/about/"],["About the identity service","install/identity-service/about/"]], snip:null },
+  { k:"brok", g:"Per-user SaaS", name:"Brokered elicitation", field:"backend.entElicitation.brokered + backend.entTokenExchange.solo.elicitation", hint:"The user's SaaS account, consented through the gateway's OAuth issuer",
+    when:"The MCP client runs the upstream OAuth through the gateway's OAuth issuer when it connects, with no UI step. Agents that already hold an IdP token get the upstream consent link the first time they call.", needs:"mcp",
+    mods:[], docs:[["About brokered elicitation","mcp/elicitation/brokered/about/"],["Agent flow","mcp/elicitation/brokered/agent/"]], snip:null },
 ];
 
 // Does inbound i fit outbound o? Returns [level, reason].
 function fit(i, o){
-  const userJwt = i.jwt === true, maybe = i.jwt === "maybe";
+  const u = i.u;
+  const extOnly = i.k === "extauthz" || i.k === "opa";
+  const noUser = {
+    apikey:"API keys identify an app, not a user token",
+    basic:"Basic auth gives the gateway a password, not a token",
+    mtls:"A client certificate is not a user token",
+    wimse:"Workload identity names a workload, not a user"
+  }[i.k];
+  const sessionWarn = "Not covered by the docs: the OIDC login leaves a session cookie, and can forward the ID token as a header (headers.idTokenHeader). An outbound step would have to read and accept that ID token. Test before relying on it.";
   switch (o.needs){
-    case "any": return ["ok", "The gateway swaps in its own credential, whoever the caller is. The caller's identity still drives policy, logs and budgets."];
+    case "any": return ["ok", o.anyWhy];
     case "jwt":
-      if (userJwt) return ["ok", `The gateway uses the caller's validated token${o.k==="imp" ? " as the subject of the exchange (set preserveToken: true)" : ""}.`];
-      if (maybe) return ["warn", i.k==="extauthz" ? "Only if the route also runs JWT authentication: ext_authz decides allow or deny but does not give the gateway a token to pass on or exchange." : "Only if the user credential is a JWT. An opaque token checked by introspection cannot be passed on or exchanged."];
-      return ["no", `${i.name} gives the gateway no user token to ${o.k==="pass" ? "pass on" : "exchange"}. Use a static key, or move callers to JWT or MCP sign-in.`];
-    case "jwt+actor":
-      if (userJwt) return ["warn", "The user's token must carry may_act for the agent, and the agent presents its own token as the actor. Without both, the exchange is refused."];
-      if (maybe) return ["warn", "Needs a user JWT (with may_act) plus the agent's token. Add JWT authentication on the route for the user."];
-      return ["no", "Delegation needs a user JWT and an agent token. This caller type provides neither."];
+      if (u === "jwt") return ["ok", o.k === "imp" ? "The gateway uses the caller's validated token as the subject of the exchange (set preserveToken: true)." : "The gateway re-adds the token that JWT authentication validated."];
+      if (o.k === "pass"){
+        if (u === "maybe" || u === "intro") return ["warn", "The passthrough field re-adds only a JWT that JWT authentication validated. With ext auth alone the Authorization header is not stripped, so it reaches the backend anyway."];
+        if (u === "session") return ["warn", sessionWarn];
+        return ["no", `${noUser}, and the credential is stripped before the backend. Use a static key, or move callers to JWT or MCP sign-in.`];
+      }
+      if (u === "maybe") return ["warn", i.k === "two" ? "Works when the user token is a JWT the STS trusts (G8 does this with Keycloak). An opaque token cannot be exchanged." : "Only if a user JWT reaches the gateway: add JWT authentication with preserveToken. ext auth decides allow or deny but gives the gateway no token."];
+      if (u === "intro") return ["warn", "Works when the introspected token is a JWT the STS also trusts (G8 does this). A truly opaque token cannot be exchanged."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `${noUser} to exchange. Use a static key, or move callers to JWT or MCP sign-in.`];
+    case "del":
+      if (i.k === "mcp") return ["warn", "An off-the-shelf MCP client does not call the STS. You need an agent you control that exchanges the user's token (with may_act naming the agent) plus its own service account token, then calls the route with the result."];
+      if (u === "jwt") return ["warn", "Your agent exchanges the user's token (which must carry may_act for it) plus its own token at the STS. The route validates the result with JWT authentication that trusts the STS issuer."];
+      if (u === "maybe" || u === "intro") return ["warn", "The agent needs the user's JWT (with may_act) that the STS can validate, plus its own token. The route must then accept the STS as an issuer."];
+      if (u === "session") return ["no", "The agent needs the user's IdP token as the subject; a browser session is not one."];
+      return ["no", `Delegation needs a user JWT and an agent token. ${noUser}.`];
+    case "xjwt":
+      if (u === "jwt") return ["ok", "The gateway reads the caller's validated token (keep preserveToken: true) and your authorization server issues the backend token. The server must trust the token's issuer and support the grant."];
+      if (u === "maybe" || u === "intro") return ["warn", "Only if the user token is one your authorization server accepts. Add JWT authentication with preserveToken so bad tokens stop at the edge."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `${noUser} to exchange.`];
+    case "okta":
+      if (u === "jwt") return ["warn", "The incoming token must be an Okta access token from the custom authorization server the preset points at. Tokens from other IdPs are refused."];
+      if (u === "maybe" || u === "intro") return ["warn", "Only with an Okta user token on the route, validated by JWT authentication with preserveToken."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Okta on-behalf-of needs an Okta user token. ${noUser}.`];
+    case "google":
+      if (u === "jwt") return ["warn", "The token must come from an IdP registered as a provider in your Google workload identity pool; Google then maps its sub to a federated identity."];
+      if (u === "maybe" || u === "intro") return ["warn", "Only with a JWT from a federated IdP on the route. Opaque tokens cannot be exchanged at Google STS."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Google STS needs a JWT from a federated IdP. ${noUser}.`];
+    case "xaa":
+      if (u === "jwt") return ["warn", "The subject defaults to an OIDC ID token from the Authorization header; set subjectToken for other types. Both the IdP and the resource authorization server must support ID-JAG."];
+      if (u === "maybe" || u === "intro") return ["warn", "Only if the user's ID token (or a SAML assertion with entCrossAppAccess) reaches the gateway, and both servers support ID-JAG."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Cross App Access needs the user's ID token. ${noUser}.`];
     case "entra":
-      if (userJwt) return ["warn", "The incoming token must be an Entra token whose audience is the mid-tier app (clientId). Tokens from other IdPs cannot be exchanged with Entra."];
-      if (maybe) return ["warn", "Only with an Entra user JWT on the route (validated by JWT authentication with preserveToken)."];
-      return ["no", "Entra on-behalf-of needs an Entra user token to exchange. API keys, certificates and passwords are not one."];
+      if (u === "jwt") return ["warn", "The incoming token must be an Entra token whose audience is the mid-tier app (clientId). Tokens from other IdPs cannot be exchanged with Entra."];
+      if (u === "maybe" || u === "intro") return ["warn", "Only with an Entra user JWT on the route (validated by JWT authentication with preserveToken)."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Entra on-behalf-of needs an Entra user token to exchange. ${noUser}.`];
     case "user":
-      if (userJwt) return ["ok", "Grants are per user, so the gateway needs to know who the user is; a signed-in user token gives it that."];
-      if (maybe) return ["warn", "Works when the route identifies the user (a user JWT). A workload-only identity has no user to hold the grant."];
-      return ["no", "Connector grants belong to a user. This caller type does not identify one."];
+      if (u === "jwt") return ["ok", "Grants are per user, and the proxy exchanges the user's JWT at the identity service. List that token's issuer in EnterpriseIdentityConfig trust.issuers."];
+      if (u === "maybe") return ["warn", "Works when the route carries a user JWT from an issuer the identity service trusts. A workload-only identity has no user to hold the grant."];
+      if (u === "intro") return ["warn", "The identity service exchanges a JWT. Works only if the introspected token is a JWT from a trusted issuer; an opaque token cannot hold a grant."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Connector grants belong to a user. ${noUser}.`];
     case "mcp":
-      if (i.k==="mcp") return ["ok", "The MCP client signs in through the gateway and runs the upstream consent in the same flow."];
-      if (userJwt) return ["warn", "Brokered elicitation is driven by an MCP client during sign-in. Callers that arrive with a ready-made token never see the consent step: use connectors instead."];
-      return ["no", "Needs an MCP client signing in through the gateway. Use connectors or a static key."];
+      if (i.k === "mcp") return ["ok", "The MCP client signs in through the gateway's OAuth issuer and runs the upstream consent in the same flow."];
+      if (u === "jwt") return ["warn", "Works through the agent (upstream-only) flow: the first call returns the upstream consent link in a 400, the user approves once in a browser, and later calls carry the stored credential."];
+      if (u === "maybe" || u === "intro") return ["warn", "The STS needs a valid IdP JWT on the request to start the agent flow. Works only if the route carries one."];
+      if (u === "session") return ["warn", sessionWarn];
+      return ["no", `Brokered elicitation needs a signed-in user: an MCP client sign-in or an agent holding an IdP token. ${noUser}.`];
   }
 }
 
@@ -279,28 +465,93 @@ function modLinks(list){
 const docLinks = list => list.map(([t,p]) => `<a href="${DOCS}${p}">${t}</a>`).join(" · ");
 const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 
+const REPO = "https://github.com/coryjett/solo-misc-workshops/tree/main/Agentgateway-AuthN-Patterns/";
+// Walkthroughs per option; the first one's sequence diagram is shown in the card.
+const FLOWS = {
+  in: { jwt:["flow-01-oidc-auth"], mcp:["flow-11-mcp-oauth-dcr","flow-11b-mcp-oauth-clientid"], oidc:["flow-20-oidc-browser-login"],
+        introspect:["flow-21-token-introspection"], apikey:["flow-08-api-key-auth"], two:["flow-12-multi-header-auth"],
+        mtls:["flow-mtls"], basic:["flow-09-basic-auth"], extauthz:["flow-10-byo-ext-auth"], opa:[], wimse:[] },
+  out: { static:["flow-06-static-secret","flow-07-claim-based-mapping"], headers:["flow-06-static-secret"], jwtsign:["flow-18-jwt-sign"],
+         bmtls:["flow-19-backend-mtls"], pass:["flow-05-passthrough"], imp:["flow-02b-obo-impersonation","flow-13-gateway-mediated-exchange"],
+         del:["flow-02a-obo-delegation"], oauth:["flow-15-oauth-token-exchange","flow-13-gateway-mediated-exchange"], cloud:["flow-14-cloud-iam"],
+         entra:["flow-17-entra-obo"], okta:["flow-16-okta-google-presets"], google:["flow-16-okta-google-presets"], xaa:["flow-22-cross-app-access"],
+         conn:["flow-03-connectors"], brok:["flow-04b-brokered-eager-consent","flow-04-brokered-elicitation"] }
+};
+const flowName = s => s.replace(/^flow-/, "Flow ").replace(/^Flow (\w+?)-(.*)$/, (_, n, rest) => `Flow ${n}: ${rest.replace(/-/g, " ")}`);
+
 function card(p, side){
+  const fl = FLOWS[side][p.k] || [];
+  const walk = fl.length ? fl.map(s => `<a href="${REPO}flows/${s}">${flowName(s)}</a>`).join("<br>") : '<span class="empty">None yet: start from the docs</span>';
   return `<div class="card">
     <div class="tag ${side}">${side==="in" ? "Inbound" : "Outbound"}</div>
     <h3>${p.name}</h3>
     <p class="when">${p.when}</p>
     <dl><dt>Field</dt><dd><code>${p.field}</code></dd>
+        <dt>Walkthrough</dt><dd>${walk}</dd>
         <dt>Demo</dt><dd>${modLinks(p.mods)}</dd>
         <dt>Docs</dt><dd>${docLinks(p.docs)}</dd></dl>
+    ${fl.length ? `<details class="seq" open><summary>Sequence diagram</summary><div class="diagram" data-slug="${fl[0]}"><p class="empty">Loading diagram...</p></div></details>` : ""}
     ${p.snip ? `<pre><code>${esc(p.snip)}</code></pre><p class="snip-note">From ${p.from}.</p>` : `<p class="snip-note">No config sketch here: start from the docs.</p>`}
   </div>`;
 }
 
-function renderOpts(){
-  $("#in-opts").innerHTML = IN.map(p => `<button class="opt" data-side="in" data-k="${p.k}" aria-pressed="${sel.in===p.k}">
-      <i class="dot"></i><b>${p.name}</b><span>${p.hint}</span></button>`).join("");
-  const i = IN.find(p => p.k === sel.in);
-  $("#out-opts").innerHTML = OUT.map(o => {
-    let f = "";
-    if (i){ const [lv] = fit(i,o); f = `<span class="fit ${lv}">${lv==="ok"?"✓ fits":lv==="warn"?"~ with a condition":"✕ does not fit"}</span>`; }
-    return `<button class="opt" data-side="out" data-k="${o.k}" aria-pressed="${sel.out===o.k}">
-      <i class="dot"></i><b>${o.name}</b><span>${o.hint}</span>${f}</button>`;
+// Mermaid is loaded only when a diagram is first shown. If the script or the .mmd cannot load,
+// the card shows the diagram source (or a link to it) instead.
+const MERMAID_SRC = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js";
+let mermaidP = null, mmdCache = {}, diagN = 0;
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+};
+function loadMermaid(){
+  if (!mermaidP) mermaidP = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = MERMAID_SRC; s.async = true;
+    s.onload = () => window.mermaid ? ok(window.mermaid) : fail(new Error("no mermaid"));
+    s.onerror = () => fail(new Error("mermaid did not load"));
+    document.head.appendChild(s);
+  });
+  return mermaidP;
+}
+async function getMmd(slug){
+  if (!(slug in mmdCache)) mmdCache[slug] = fetch(`diagrams/${slug}.mmd`).then(r => r.ok ? r.text() : Promise.reject(new Error(r.status)));
+  return mmdCache[slug];
+}
+async function drawDiagrams(){
+  for (const el of document.querySelectorAll(".diagram[data-slug]")){
+    const slug = el.dataset.slug;
+    let src;
+    try { src = await getMmd(slug); }
+    catch { el.innerHTML = `<p class="empty">Diagram not available offline: <a href="${REPO}diagrams/${slug}.mmd">diagrams/${slug}.mmd</a></p>`; continue; }
+    try {
+      const mm = await loadMermaid();
+      mm.initialize({ startOnLoad:false, securityLevel:"strict", theme: isDark() ? "dark" : "default",
+        fontFamily:'"IBM Plex Sans",system-ui,sans-serif', sequence:{ useMaxWidth:true } });
+      const { svg } = await mm.render(`seq-${++diagN}`, src);
+      if (el.isConnected) el.innerHTML = svg;
+    } catch {
+      if (el.isConnected) el.innerHTML = `<pre><code>${esc(src)}</code></pre><p class="snip-note">Mermaid did not load; this is the diagram source.</p>`;
+    }
+  }
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (sel.in || sel.out) renderResult(); });
+
+function optButtons(list, side, groups, extra){
+  return groups.map(g => {
+    const items = list.filter(p => p.g === g);
+    return `<div class="grp">${g}</div>` + items.map(p => `<button class="opt" data-side="${side}" data-k="${p.k}" aria-pressed="${sel[side]===p.k}">
+      <i class="dot"></i><b>${p.name}</b><span>${p.hint}</span>${extra ? extra(p) : ""}</button>`).join("");
   }).join("");
+}
+
+function renderOpts(){
+  $("#in-opts").innerHTML = optButtons(IN, "in", IN_GROUPS);
+  const i = IN.find(p => p.k === sel.in);
+  $("#out-opts").innerHTML = optButtons(OUT, "out", OUT_GROUPS, o => {
+    if (!i) return "";
+    const [lv] = fit(i,o);
+    return `<span class="fit ${lv}">${lv==="ok"?"✓ fits":lv==="warn"?"~ with a condition":"✕ does not fit"}</span>`;
+  });
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => choose(b.dataset.side, b.dataset.k));
 }
 
@@ -327,6 +578,7 @@ function renderResult(){
     try { await navigator.clipboard.writeText(location.href); $("#st").textContent = "Link copied."; }
     catch { $("#st").textContent = "Copy the address bar to share this combination."; }
   };
+  drawDiagrams();
 }
 
 function renderMatrix(){

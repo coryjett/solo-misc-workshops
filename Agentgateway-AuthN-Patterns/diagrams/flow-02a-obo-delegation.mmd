@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant U as User
+    participant A as Agent (service account)
+    participant STS as Solo STS (controller :7777)
+    participant GW as agentgateway
+    participant M as MCP server
+    U->>A: Request + user JWT (with may_act naming the agent)
+    A->>STS: RFC 8693 exchange: subject = user JWT, actor = SA token
+    STS->>STS: Validate subject (JWKS) and actor (Kubernetes), check may_act
+    STS-->>A: Delegated JWT (sub = user, act.sub = agent)
+    A->>GW: Request + Bearer delegated JWT
+    GW->>GW: jwtAuthentication trusts the STS issuer
+    GW->>GW: authorization on jwt.act.sub and user claims
+    GW->>M: Request
+    M-->>A: Result (via gateway)

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant IdP as User's IdP
+    participant RAS as Resource authorization server
+    participant API as Resource API
+    C->>GW: Request + Bearer ID token
+    GW->>IdP: RFC 8693 exchange, requested type ID-JAG, audience = RAS
+    IdP-->>GW: ID-JAG
+    GW->>RAS: RFC 7523 jwt-bearer with the ID-JAG
+    RAS-->>GW: Access token
+    GW->>API: Request + Bearer access token
+    API-->>C: Response (via gateway)
