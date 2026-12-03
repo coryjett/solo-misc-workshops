@@ -24,6 +24,9 @@ spec:
           scopes: [ email ]
           session:
             failOnFetchFailure: true
+            # The example serves plain HTTP on localhost, so the session cookie must not be Secure-only.
+            # Drop this line behind HTTPS.
+            cookieOptions: { notSecure: true }
             redis:
               cookieName: flow-20-session
               options:

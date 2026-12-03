@@ -56,7 +56,7 @@
        callbackPath: /flow-20/callback
        clientId: agw-client
        issuerUrl: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/
-       session: { redis: { cookieName: flow-20-session, options: { host: ext-cache-enterprise-agentgateway.agentgateway-system.svc.cluster.local:6379 } } }
+       session: { cookieOptions: { notSecure: true }, redis: { cookieName: flow-20-session, options: { host: ext-cache-enterprise-agentgateway.agentgateway-system.svc.cluster.local:6379 } } }
        headers: { idTokenHeader: x-id-token }
    ```
 

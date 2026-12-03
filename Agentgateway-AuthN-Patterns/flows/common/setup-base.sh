@@ -47,6 +47,13 @@ if [ "$WANT_KC" = 1 ]; then
   K apply -f "$COMMON_DIR/manifests/keycloak.yaml" >/dev/null
 fi
 
+if [ "$WANT_STS" = 1 ] || [ "$WANT_ID" = 1 ]; then
+  # The STS and the identity service fetch Keycloak's keys at start and back off when Keycloak is not up yet,
+  # so wait for Keycloak first.
+  step "Waiting for Keycloak (before the STS starts)"
+  K -n keycloak rollout status deploy/keycloak --timeout=600s || die "Keycloak not ready"
+fi
+
 step "Solo Enterprise for agentgateway $AGW_VERSION"
 CRD_ARGS=()
 [ "$WANT_ID" = 1 ] && CRD_ARGS+=(--set installIdentityConfigCRD=true)
@@ -70,6 +77,8 @@ K wait --for=condition=Accepted gatewayclass/enterprise-agentgateway --timeout=1
 step "Shared Gateway agw"
 K apply -f "$COMMON_DIR/manifests/gateway.yaml" >/dev/null
 K -n agentgateway-system wait --for=condition=Programmed gateway/agw --timeout=300s >/dev/null || die "Gateway agw not programmed"
+# The controller can report the Gateway programmed a moment before it creates the proxy Deployment.
+for i in $(seq 1 90); do K -n agentgateway-system get deploy/agw >/dev/null 2>&1 && break; sleep 2; done
 K -n agentgateway-system rollout status deploy/agw --timeout=300s >/dev/null || die "proxy agw not ready"
 
 if [ "$WANT_KC" = 1 ]; then

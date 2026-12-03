@@ -25,7 +25,7 @@ expect_match "with the gateway's callback" 'redirect_uri=http%3A%2F%2Flocalhost%
 step "4. Sign in as alice in the (scripted) browser"
 JAR="$WORK/flow-20.cookies"; rm -f "$JAR"
 OUT="$(python3 "$COMMON_DIR/browser.py" "$GW_URL/flow-20/app" --user alice --password alice --cookies "$JAR")"
-echo "browser ended at: $(printf '%s' "$OUT" | jq -r '"\(.status) \(.url)"')"
+echo "browser ended at: $(printf '%s' "$OUT" | jq -r '"\(.status) \(.url)"')"; printf '%s' "$OUT" | jq -r '.hops[]?' 
 expect_eq "after sign-in the app answers (200)" 200 "$(printf '%s' "$OUT" | jq -r .status)"
 IDT="$(printf '%s' "$OUT" | jq -r '.body | fromjson? | .headers["x-id-token"] // empty')"
 expect_eq "app receives alice's ID token in x-id-token" alice "$(claims "$IDT" | jq -r '.preferred_username // "none"')"

@@ -91,6 +91,7 @@ def main():
 
     url, method, data = a.url, a.method.upper(), (a.data.encode() if a.data else None)
     status, body, location, logged_in, consented = 0, "", "", False, False
+    hops = []  # status and URL without query string, for diagnosing redirect loops
     for _ in range(40):
         req = urllib.request.Request(url, data=data if method == "POST" else None, method=method)
         if method == "POST":
@@ -100,6 +101,7 @@ def main():
             status, headers, body = resp.status, resp.headers, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             status, headers, body = e.code, e.headers, e.read().decode("utf-8", "replace")
+        hops.append("%s %s %s" % (status, method, url.split("?", 1)[0]))
         if 300 <= status < 400 and headers.get("Location"):
             nxt = urllib.parse.urljoin(url, headers["Location"])
             if a.stop_prefix and nxt.startswith(a.stop_prefix):
@@ -130,7 +132,7 @@ def main():
         break
     if a.cookies:
         jar.save(ignore_discard=True, ignore_expires=True)
-    print(json.dumps({"status": status, "url": url, "location": location, "body": body[:4000]}))
+    print(json.dumps({"status": status, "url": url, "location": location, "hops": hops[-12:], "body": body[:4000]}))
 
 
 if __name__ == "__main__":

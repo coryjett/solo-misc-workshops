@@ -58,12 +58,15 @@
 
    ```sh
    UT=$(curl -s http://localhost:8080/realms/agw/protocol/openid-connect/token \
-     -d grant_type=password -d client_id=agw-client -d client_secret=agw-client-secret \
+     -d grant_type=password -d client_id=exchange-app -d client_secret=exchange-app-secret \
      -d username=alice -d password=alice | jq -r .access_token)
    curl -s -H "Authorization: Bearer $UT" http://localhost:8888/flow-15/accounts | jq -c '.authorization_claims | {aud, azp, sub}'
    ```
 
    Expected: `aud` is `downstream-api`, `azp` is `agw-exchanger`, `sub` is alice's id.
+
+   - The demo client `exchange-app` issues tokens without a `may_act` claim.
+   - Keycloak refuses a standard exchange of a token that carries a delegation claim, so a token from `agw-client` (which adds `may_act` for flow 02a) returns `400` here.
 
 5. Call without a token.
 

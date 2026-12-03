@@ -16,11 +16,14 @@ wait_policy flow-15 flow-15-jwt
 wait_policy flow-15 flow-15-token-exchange
 
 step "3. Keycloak can do the exchange (a direct call, as the gateway will make it)"
-UT="$(kc_token alice)" || die "no token for alice"
+# Client exchange-app signs alice in. Its tokens carry no may_act claim: Keycloak refuses a standard
+# exchange of a token that has one (flow 02a's client adds it).
+UT="$(kc_token alice exchange-app exchange-app-secret)" || die "no token for alice"
 D="$(curl -s -u agw-exchanger:agw-exchanger-secret "$KC_LOCAL/realms/agw/protocol/openid-connect/token" \
   -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange --data-urlencode "subject_token=$UT" \
   -d subject_token_type=urn:ietf:params:oauth:token-type:access_token -d audience=downstream-api)"
-expect_match "Keycloak issues an exchanged token" 'access_token' "$(printf '%s' "$D" | jq -c 'with_entries(select(.key!="access_token" and .key!="refresh_token")) + {access_token: (.access_token != null)}' 2>/dev/null || printf '%s' "$D" | head -c 300)"
+expect_eq "Keycloak issues an exchanged token" true "$(printf '%s' "$D" | jq -r '.access_token != null' 2>/dev/null)"
+printf '%s' "$D" | jq -c 'del(.access_token, .refresh_token)' 2>/dev/null
 
 step "4. No token"
 expect_code "no token is refused (401)" 401 "$GW_URL/flow-15/accounts"
