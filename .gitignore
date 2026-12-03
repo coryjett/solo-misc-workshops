@@ -10,3 +10,7 @@ Agentgateway-AuthN-Patterns/flows/**/.workload/
 .env
 .env.*
 !.env.example
+
+# Local-only: generated workload keys and agent worktrees
+**/.workload/
+.claude/worktrees/
