@@ -1,0 +1,65 @@
+# POC workshop: test the open source to Enterprise migration path end to end on a fresh GitHub runner
+# (kind). Two independent jobs so the agentgateway result is reported even if the kagent one fails.
+# Secrets: SOLO_LICENSE_KEY (agentgateway and kagent), OPENAI_API_KEY. Nothing runs on a laptop.
+name: poc-workshop migration
+on:
+  push:
+    branches: [poc-workshop-ci]
+  workflow_dispatch:
+    inputs:
+      skip_canary: { description: "skip cutover A (canary Gateway)", type: boolean, default: false }
+permissions: { contents: read }
+concurrency:
+  group: poc-workshop-migration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  migrate:
+    name: migrate (${{ matrix.phase }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [agw, kagent]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
+      - name: Tools (kind, helm, kubectl, yq)
+        run: |
+          kind version || { curl -sLo /tmp/kind https://kind.sigs.k8s.io/dl/latest/kind-linux-amd64 && sudo install /tmp/kind /usr/local/bin/kind; }
+          helm version --short; kubectl version --client; yq --version
+          sudo apt-get -qq install -y gettext-base jq >/dev/null
+      - name: Migration test (${{ matrix.phase }})
+        env:
+          SOLO_LICENSE_KEY: ${{ secrets.SOLO_LICENSE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PHASE: ${{ matrix.phase }}
+          SKIP_CANARY: ${{ inputs.skip_canary && '1' || '0' }}
+          REPORT: ${{ github.workspace }}/report-${{ matrix.phase }}.md
+          ARTIFACTS: ${{ github.workspace }}/artifacts-${{ matrix.phase }}
+        run: workshops/poc-oss-to-enterprise/test/migrate.sh
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-${{ matrix.phase }}-${{ github.run_id }}
+          path: |
+            report-${{ matrix.phase }}.md
+            artifacts-${{ matrix.phase }}/
+          if-no-files-found: ignore
+  report:
+    needs: migrate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "migration-*", merge-multiple: true, path: r }
+      - name: Combined report
+        run: |
+          { echo "# POC workshop: OSS to Enterprise migration test"; echo
+            for p in agw kagent; do [ -f r/report-$p.md ] && { cat r/report-$p.md; echo; } || echo "## $p: no report (job failed before writing one)"; done
+          } > migration-report.md
+          cat migration-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: migration-report-${{ github.run_id }}, path: migration-report.md }
