@@ -47,6 +47,8 @@ Source: Lab: `workshops/agentic-platform-demo/gateway/48-ext-authz.yaml`.
 
 - ext_authz decides allow or deny. It gives the gateway no user token: add JWT authentication if an outbound step needs one.
 - `failureMode` defaults matter: choose `FailClosed` for security decisions.
+- Never decide on a header the client can set (`x-role: admin` is not an identity). Put `jwtAuthentication` on the same route: it runs before ext_authz, and with no `grpc.requestMetadata` set the gateway sends the verified claims to the service in `metadata_context.filter_metadata["envoy.filters.http.jwt_authn"].jwt_payload`.
+- Match paths exactly or with a trailing slash, never with a bare prefix (`startswith(path, "/public")` also matches `/publicX`), strip the query, and refuse dot segments.
 
 ## Docs
 
