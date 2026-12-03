@@ -16,7 +16,8 @@ kc_admin() { curl -s -m 20 "$KC_LOCAL/realms/master/protocol/openid-connect/toke
   -d grant_type=password -d client_id=admin-cli -d username=admin -d password=admin | jq -r '.access_token // empty'; }
 
 # MCP helpers with the protocol version that has URL-mode elicitation.
-# init <token>: sets SID and INIT (the initialize result JSON); prints the HTTP status.
+# init <token>: sets CODE (HTTP status), SID and INIT (the initialize result JSON).
+# Call it directly, not in $(...): a subshell would lose SID.
 init() {
   local code
   code="$(curl -s -m 30 -D "$WORK/h" -o "$WORK/b" -w '%{http_code}' "$MCP" -H "Authorization: Bearer $1" \
@@ -25,7 +26,7 @@ init() {
   SID="$(grep -i '^mcp-session-id:' "$WORK/h" | awk '{print $2}' | tr -d '\r')"
   INIT="$(sed -n 's/^data: //p' "$WORK/b")"; [ -n "$INIT" ] || INIT="$(cat "$WORK/b")"
   rpc "$1" '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
-  printf '%s' "$code"
+  CODE="$code"
 }
 # rpc <token> <json>: one request in the current session; prints the JSON-RPC response.
 rpc() {
@@ -90,7 +91,7 @@ step "5. Alice's agent opens an MCP session before she connected"
 TA="$(kc_token alice)" || die "no token for alice"
 expect_code "MCP without a token is refused (401)" 401 -X POST -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' "$MCP"
-for i in $(seq 1 30); do code="$(init "$TA")"; [ "$code" = 200 ] && break; sleep 3; done
+for i in $(seq 1 30); do init "$TA"; code="$CODE"; [ "$code" = 200 ] && break; sleep 3; done
 expect_eq "initialize succeeds (200)" 200 "$code"
 INSTR="$(printf '%s' "$INIT" | jq -r '.result.instructions // ""' 2>/dev/null)"
 echo "instructions: $INSTR"
@@ -123,7 +124,7 @@ G="$(curl -s -H "Authorization: Bearer $TA" "$UI_URL/api/connectors/v1/grants" |
 expect_eq "connectors API: alice's grant is authorized" authorized "$G"
 
 step "7. A new session: the gateway sends alice's SaaS token to the MCP server"
-code="$(init "$TA")"
+init "$TA"; code="$CODE"
 expect_eq "new session (200)" 200 "$code"
 expect_eq "tools/list now includes the saas target" '["open_whoami","saas_whoami"]' "$(tools "$TA")"
 W="$(call "$TA" saas_whoami | jq -r '.result.content[0].text // "{}"' 2>/dev/null)"
@@ -134,7 +135,7 @@ expect_eq "for alice's SaaS account" alice "$(printf '%s' "$W" | jq -r '.authori
 
 step "8. Bob has not connected: same backend, no SaaS token for him"
 TB="$(kc_token bob)" || die "no token for bob"
-init "$TB" >/dev/null
+init "$TB"
 R="$(call "$TB" saas_whoami)"
 expect_eq "bob gets URL elicitation (-32042)" "-32042" "$(printf '%s' "$R" | jq -r '.error.code // "none"' 2>/dev/null)"
 expect_eq "connectors API: bob's target unauthorized" unauthorized "$(curl -s -G -H "Authorization: Bearer $TB" \

@@ -15,7 +15,7 @@ red() { python3 "$COMMON/redact.py"; }
 
 [ -f "$SETUP" ] || { echo "no $SETUP" >&2; exit 1; }
 start=$(date +%s)
-# The raw output never reaches the log: it is redacted line by line on its way out.
+# The raw output never reaches the log: all of it goes through the redactor first.
 bash "$SETUP" 2>&1 | red | tee "$OUT/$FLOW.log"
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))

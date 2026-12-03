@@ -183,20 +183,27 @@ apply_echo() {
   K -n "$1" rollout status deploy/echo --timeout=180s
 }
 
-# Diagnostics for a failed run (pods, recent warnings, controller and proxy logs).
+# Diagnostics for a failed run: only the example's own namespaces (agentgateway-system, keycloak, identity-db
+# and the flow-* namespaces). run-flow.sh pipes all of it through redact.py before it reaches a log.
+diag_namespaces() {
+  K get ns -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -E '^(agentgateway-system|keycloak|identity-db|flow-.*)$'
+}
 diagnose() {
   echo "::group::diagnostics"
-  K get pods -A -o wide 2>&1 | grep -v kube-system
-  K get gateway,httproute -A 2>&1
+  local ns p
+  for ns in $(diag_namespaces); do
+    echo "--- namespace $ns"
+    K -n "$ns" get pods -o wide 2>&1
+    K -n "$ns" get events --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -10
+    for p in $(K -n "$ns" get pods --field-selector=status.phase=Pending -o jsonpath='{range .items[*]}{.metadata.name}{" "}{end}' 2>/dev/null); do
+      echo "--- pending pod $ns/$p"; K -n "$ns" describe pod "$p" 2>&1 | sed -n '/^Events:/,$p' | tail -8
+    done
+    for p in $(K -n "$ns" get pods -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==false)]}{.metadata.name}{" "}{end}' 2>/dev/null); do
+      echo "--- not ready pod $ns/$p (log tail)"; K -n "$ns" logs "$p" --tail=15 2>&1
+    done
+  done
+  K get gateway,httproute -A 2>&1 | grep -E '^(NAMESPACE|agentgateway-system|flow-)'
   K get enterpriseagentgatewaypolicy -A -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,STATUS:.status.ancestors[*].conditions[*].message' 2>&1
-  K get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -30
-  local p
-  for p in $(K get pods -A --field-selector=status.phase=Pending -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{end}' 2>/dev/null); do
-    echo "--- pending pod $p"; K -n "${p%%/*}" describe pod "${p#*/}" 2>&1 | sed -n '/^Events:/,$p' | tail -8
-  done
-  for p in $(K get pods -A -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==false)]}{.metadata.namespace}/{.metadata.name}{" "}{end}' 2>/dev/null); do
-    echo "--- not ready pod $p (log tail)"; K -n "${p%%/*}" logs "${p#*/}" --tail=15 2>&1
-  done
   echo "--- controller log (tail)"; K -n agentgateway-system logs deploy/enterprise-agentgateway --tail=60 2>&1
   echo "--- proxy log (tail)";      K -n agentgateway-system logs deploy/agw --tail=60 2>&1
   echo "::endgroup::"

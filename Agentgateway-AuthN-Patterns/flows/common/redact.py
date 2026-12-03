@@ -6,6 +6,10 @@ variable named in REDACT_VARS (space separated). Each value of 8 characters or m
 form, JSON-escaped, and base64 (standard and URL-safe) at all three byte alignments; any base64 blob that
 decodes to text holding a secret is masked too. Shorter values are ignored, because they would mask
 unrelated text.
+
+Independently of the environment, it also masks credential-shaped text: JWTs (eyJ...), Bearer and Basic
+credentials, and the value of any key named like client_secret, password, secret, token or key in
+key=value, key: value and JSON forms.
 """
 import base64
 import binascii
@@ -49,4 +53,10 @@ if secrets:
     data = re.sub(r"[A-Za-z0-9+/_-]{16,}={0,2}", scrub, data)
     for f in sorted((f for f in forms if len(f) >= 8), key=len, reverse=True):
         data = data.replace(f, "***")
+
+# Credential-shaped text, whether or not it matches a known secret.
+data = re.sub(r"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*", "***JWT***", data)
+data = re.sub(r'(?i)\b(Bearer|Basic)([ \t]+)(?!\*\*\*)(?![a-z_]+=")[A-Za-z0-9._~+/=-]{8,}', r'\1\2***', data)
+KEYS = r"[A-Za-z0-9_.-]*(?:secret|password|passwd|token|api[_-]?key|private[_-]?key|access[_-]?key|license[_-]?key)"
+data = re.sub(r"(?i)(\b" + KEYS + r"[\"']?[ \t]*[:=][ \t]*[\"']?)(?!\*\*\*)([^\s\"'&,;}{\]\[]{6,})", r"\1***", data)
 sys.stdout.write(data)
