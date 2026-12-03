@@ -1,0 +1,25 @@
+# The shared Gateway "agw" (HTTP on 8080). Every flow attaches its own HTTPRoute from its own namespace
+# and targets its policies at that route, so flows do not affect each other.
+# The parameters point the proxy at the built-in security token service (STS) for the flows that use it;
+# they are harmless when the STS is off.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayParameters
+metadata: { name: agw-params, namespace: agentgateway-system }
+spec:
+  env:
+    - { name: STS_URI, value: "http://enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777/oauth2/token" }
+    - { name: STS_AUTH_TOKEN, value: /var/run/secrets/xds-tokens/xds-token }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: agw, namespace: agentgateway-system }
+spec:
+  gatewayClassName: enterprise-agentgateway
+  infrastructure:
+    parametersRef: { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayParameters, name: agw-params }
+  listeners:
+    - name: http
+      port: 8080
+      protocol: HTTP
+      allowedRoutes:
+        namespaces: { from: All }

@@ -1,0 +1,122 @@
+# AuthN patterns: run every flow example (Agentgateway-AuthN-Patterns/flows/*/example/setup.sh) on its own
+# fresh kind cluster on a GitHub runner, and report PASS, FAIL or SKIP per flow. Nothing runs on a laptop.
+# A flow that needs an external account (cloud IAM, Okta, Google, Entra ID, Cross App Access) is SKIP
+# unless its secrets are set.
+# Secrets: SOLO_LICENSE_KEY (required). Optional, per external flow: see the env block of the run step.
+# To run a subset on push, put "[flows: flow-01-oidc-auth,flow-08-api-key-auth]" in the commit message.
+name: authn-examples
+on:
+  push:
+    branches: [authn-examples]
+  workflow_dispatch:
+    inputs:
+      flows: { description: "comma-separated flow folders; empty = all", required: false, default: "" }
+      agw_version: { description: "agentgateway Enterprise version; empty = pinned in common/lib.sh", required: false, default: "" }
+permissions: { contents: read }
+concurrency:
+  group: authn-examples-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      flows: ${{ steps.list.outputs.flows }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          INPUT_FLOWS: ${{ inputs.flows }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          want="$INPUT_FLOWS"
+          if [ -z "$want" ]; then
+            want="$(printf '%s' "$COMMIT_MSG" | sed -n 's/.*\[flows: *\([^]]*\)\].*/\1/p' | head -1)"
+          fi
+          all="$(cd Agentgateway-AuthN-Patterns/flows && ls -d flow-*/example/setup.sh | cut -d/ -f1)"
+          if [ -n "$want" ]; then sel="$(printf '%s' "$want" | tr ', ' '\n\n' | grep -Fx -f - <(printf '%s\n' "$all"))"; else sel="$all"; fi
+          echo "flows=$(printf '%s\n' "$sel" | jq -R . | jq -sc 'map(select(length>0))')" >> "$GITHUB_OUTPUT"
+          printf 'Selected:\n%s\n' "$sel"
+  flow:
+    needs: plan
+    name: ${{ matrix.flow }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flow: ${{ fromJSON(needs.plan.outputs.flows) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (kind pinned, helm, kubectl, jq)
+        run: |
+          # kind pinned and checked against a sha256 kept in this file.
+          KIND_VERSION=v0.33.0 KIND_SHA256=aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+          if ! kind version 2>/dev/null | grep -q "kind $KIND_VERSION "; then
+            curl -sfLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+            echo "$KIND_SHA256  /tmp/kind" | sha256sum -c - && sudo install /tmp/kind /usr/local/bin/kind
+          fi
+          kind version; helm version --short; kubectl version --client
+          sudo apt-get -qq install -y jq >/dev/null
+          # The examples' Keycloak issuer is its in-cluster name; the READMEs ask for the same hosts line.
+          echo "127.0.0.1 keycloak.keycloak.svc.cluster.local" | sudo tee -a /etc/hosts
+      - name: Run ${{ matrix.flow }}
+        env:
+          AGENTGATEWAY_LICENSE_KEY: ${{ secrets.SOLO_LICENSE_KEY }}
+          SOLO_LICENSE_KEY: ${{ secrets.SOLO_LICENSE_KEY }}
+          AGW_VERSION_INPUT: ${{ inputs.agw_version }}
+          FLOW: ${{ matrix.flow }}
+          OUT: ${{ github.workspace }}/authn-results
+          # External accounts (flows 14, 16, 17, 22). Unset secrets leave the flow as SKIP.
+          AWS_ACCESS_KEY_ID: ${{ secrets.AUTHN_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AUTHN_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AUTHN_AWS_REGION }}
+          OKTA_DOMAIN: ${{ secrets.AUTHN_OKTA_DOMAIN }}
+          OKTA_CLIENT_ID: ${{ secrets.AUTHN_OKTA_CLIENT_ID }}
+          OKTA_CLIENT_SECRET: ${{ secrets.AUTHN_OKTA_CLIENT_SECRET }}
+          ENTRA_TENANT_ID: ${{ secrets.AUTHN_ENTRA_TENANT_ID }}
+          ENTRA_CLIENT_ID: ${{ secrets.AUTHN_ENTRA_CLIENT_ID }}
+          ENTRA_CLIENT_SECRET: ${{ secrets.AUTHN_ENTRA_CLIENT_SECRET }}
+          REDACT_VARS: >-
+            AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY OKTA_CLIENT_ID OKTA_CLIENT_SECRET
+            ENTRA_CLIENT_ID ENTRA_CLIENT_SECRET
+        run: |
+          [ -n "$AGW_VERSION_INPUT" ] && export AGW_VERSION="$AGW_VERSION_INPUT"
+          Agentgateway-AuthN-Patterns/flows/common/run-flow.sh "$FLOW"
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authn-${{ matrix.flow }}
+          path: authn-results/
+          if-no-files-found: ignore
+  report:
+    needs: flow
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "authn-*", merge-multiple: true, path: r }
+      - name: Summary table
+        run: |
+          {
+            echo "# AuthN flow examples"
+            echo
+            echo "| Flow | Result | Time | Note |"
+            echo "|---|---|---|---|"
+            for f in r/*.result; do
+              [ -e "$f" ] || continue
+              IFS='|' read -r flow status secs reason < "$f"
+              echo "| $flow | $status | ${secs}s | ${reason} |"
+            done
+            echo
+            echo "PASS: $(cat r/*.result 2>/dev/null | cut -d'|' -f2 | grep -c '^PASS$')," \
+                 "FAIL: $(cat r/*.result 2>/dev/null | cut -d'|' -f2 | grep -c '^FAIL$')," \
+                 "SKIP: $(cat r/*.result 2>/dev/null | cut -d'|' -f2 | grep -c '^SKIP$')"
+            echo
+            for f in r/*.md; do [ -e "$f" ] && { cat "$f"; echo; }; done
+          } > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: authn-summary-${{ github.run_id }}
+          path: summary.md

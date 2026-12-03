@@ -1,0 +1,26 @@
+# Flow 01: the client signs in with the IdP (Keycloak realm agw) and sends the JWT as a bearer token.
+# The gateway validates signature, issuer, audience and expiry on its own route, then forwards to echo.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-01, namespace: flow-01 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-01 } } ]
+      backendRefs: [ { name: echo, port: 8080 } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-01-jwt, namespace: flow-01 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-01 } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+              cacheDuration: 5m

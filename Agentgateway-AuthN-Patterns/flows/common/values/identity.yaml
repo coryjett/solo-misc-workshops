@@ -1,0 +1,15 @@
+# The identity service (connectors) and the Connectors page of the UI.
+# The UI logs users in with Keycloak realm agw (clients agw-ui-frontend and agw-ui-backend, which flow 03 adds).
+identity:
+  enabled: true
+ui:
+  enabled: true
+  oidc:
+    issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw"
+    clientId: agw-ui-frontend
+  backend:
+    oidc:
+      clientId: agw-ui-backend
+      secretRef: solo-enterprise-backend-secret
+  features:
+    connectors: true

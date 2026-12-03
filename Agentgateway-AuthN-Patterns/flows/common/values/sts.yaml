@@ -1,0 +1,16 @@
+# The built-in security token service (STS), port 7777 on the controller Service.
+# It accepts user tokens from Keycloak realm agw (subject) and Kubernetes ServiceAccount tokens (actor).
+tokenExchange:
+  enabled: true
+  issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
+  tokenExpiration: 1h
+  subjectValidators:
+    - validatorType: remote
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
+  actorValidators:
+    - validatorType: k8s
+  apiValidators:
+    - validatorType: remote
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
