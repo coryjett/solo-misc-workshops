@@ -1,8 +1,25 @@
 # OBO Token Exchange in Agent Gateway
 
-> **Documentation:** [About OBO & Elicitations](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/about/) · [OBO Token Exchange](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/obo/) · [Helm Values](https://docs.solo.io/agentgateway/2.2.x/reference/helm/agentgateway/)
-> **API:** [TokenExchangeMode](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#tokenexchangemode) · [TokenExchangeCfg](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#tokenexchangecfg) · [EnterpriseAgentgatewayPolicy](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#enterpriseagentgatewaytrafficpolicy)
-> **Standard:** [RFC 8693 — OAuth 2.0 Token Exchange](https://datatracker.ietf.org/doc/html/rfc8693)
+> **Version:** Solo Enterprise for agentgateway v2026.11.1 (the 2026.11 LTS). Updated December 2026.
+> **Documentation:** [Token exchange options](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/) · [About the STS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/about/) · [STS impersonation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/impersonation/) · [STS delegation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/delegation/) · [Entra OBO](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/) · [Connectors](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/about/)
+> **API:** [Enterprise API reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/api/solo/) · [Helm reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/helm/)
+> **Standard:** [RFC 8693: OAuth 2.0 Token Exchange](https://datatracker.ietf.org/doc/html/rfc8693)
+
+## What changed in 2026.11.1
+
+This guide was first written for the 2.2.x release. These changes matter most:
+
+- **Connectors replace interactive elicitation.** Per-user upstream OAuth credentials (a user's own GitHub token, for example) now come from connectors: `entConnector`, the identity service and the **Connectors** page. The old `tokenExchange.elicitation` and `entElicitation.interactive` are deprecated. Brokered elicitation stays.
+- **Entra on-behalf-of preset:** `backend.entTokenExchange.entra`. The proxy calls Entra directly; no STS. The old `backend.tokenExchange.entra` is deprecated.
+- **Generic exchange in the proxy:** `backend.auth.oauthTokenExchange` sends RFC 8693 (or JWT bearer) requests to any token endpoint, such as Okta or Keycloak. Presets: `entTokenExchange.okta` and `entTokenExchange.google`.
+- **Built-in STS:** delegation with actor tokens, `may_act`, and nested `act` claims for agent chains.
+  - Requested scopes must be held by the subject token, or the STS returns `invalid_scope` (2026.11.0).
+  - `tokenExpiration` is a maximum, default `1h`. A token never outlives the subject or actor token.
+  - STS validators are lists: `subjectValidators`, `actorValidators`, `apiValidators`. The singular forms are deprecated.
+  - `actorValidators[].k8sConfig.audiences` adds a Kubernetes TokenReview of each actor token (2026.11.1).
+- **Inbound JWT:** `backend.mcp.authentication` is deprecated. Use `traffic.jwtAuthentication` (with `mcp:` for MCP OAuth discovery). When the proxy exchanges the token afterwards, set `preserveToken: true`.
+- **Tool authorization:** `backend.mcp.authorization` with CEL rules over `jwt.*` and `mcp.tool.*`.
+- **Hands-on:** the Flow 13 labs are retired. Gateway-mediated impersonation runs in [module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md) of the agentic platform demo. A delegation module (G9) is coming.
 
 ---
 
@@ -19,7 +36,7 @@ This guide takes you from foundational concepts to implementation. If you're new
 | 5 | [Gateway-Mediated vs Agent-Initiated](#gateway-mediated-vs-agent-initiated-exchange) | Who calls the STS and why it matters |
 | 6 | [End-to-End Walkthrough](#end-to-end-walkthrough) | Concrete scenario with Alice, an agent, and an MCP server |
 | 7 | [STS Configuration](#sts-configuration) | Copy-paste deployment examples |
-| 8 | **Hands-on labs** | [Flow 13](../flow13-token-exchange/flow13-gateway-mediated-token-exchange/) (JWT) or [Flow 13b](../flow13-token-exchange/flow13b-external-sts-opaque-token/) (opaque) |
+| 8 | **Hands-on** | [Module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md): gateway-mediated impersonation. Delegation module G9 is coming. |
 | 9 | [Customer Conversation Guide](#customer-conversation-guide) | Discovery questions, pattern selection, objection handling |
 | 10 | [External IdP / STS Provider Guide](#external-idp--sts-provider-guide) | Integrating with Okta, Entra ID, etc. |
 | 11 | [Troubleshooting](#troubleshooting) | Common errors and how to fix them |
@@ -28,6 +45,7 @@ This guide takes you from foundational concepts to implementation. If you're new
 
 ## Table of Contents
 
+0. [What changed in 2026.11.1](#what-changed-in-2026111)
 1. [Prerequisites](#prerequisites)
 2. [Why Token Exchange?](#why-token-exchange)
 3. [Overview](#overview)
@@ -43,6 +61,7 @@ This guide takes you from foundational concepts to implementation. If you're new
 8. [Audience, Scopes, and Claim Generation](#audience-scopes-and-claim-generation)
 9. [STS Configuration](#sts-configuration)
    - [Deployment Examples](#deployment-examples)
+   - [Upstream OAuth Credentials: Connectors](#upstream-oauth-credentials-connectors)
 10. [Downstream Policy Enforcement](#downstream-policy-enforcement)
 11. [End-to-End Walkthrough](#end-to-end-walkthrough)
 12. [Troubleshooting](#troubleshooting)
@@ -274,7 +293,7 @@ Both modes work identically across MCP and non-MCP (LLM, HTTP) downstreams — t
 
 ### How Token Exchange Relates to JWT Auth and MCP Auth
 
-Token exchange is **not** an authentication method — it's a **token transformation layer**. It takes a JWT the client already has and swaps it for an OBO JWT before the request reaches the downstream. But there's important nuance in how it interacts with [JWT Auth](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/) and [MCP Auth](https://docs.solo.io/agentgateway/2.2.x/mcp/auth/setup/).
+Token exchange is **not** an authentication method. It is a **token transformation layer**: it takes a JWT the client already has and swaps it for an OBO JWT before the request reaches the downstream. It sits next to [JWT authentication](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/) and [MCP auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/), and the two interact.
 
 **There are two separate concerns:**
 
@@ -297,30 +316,29 @@ Token exchange is **not** an authentication method — it's a **token transforma
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**The overlap:** [JWT Auth](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/) and token exchange both validate JWTs — they use the same mechanism (`issuer`, `audiences`, `jwks` fields on `EnterpriseAgentgatewayPolicy`). The difference is **what issuer they trust** and **where in the flow they sit**:
+**Who validates what:**
 
-| Scenario | Who validates the IdP JWT? | `mcp.authentication` issuer | What does the downstream receive? |
-|---|---|---|---|
-| **[JWT Auth](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/) only** (no exchange) | `mcp.authentication` or `traffic.jwtAuthentication` policy | IdP (Keycloak, Okta, etc.) | Original IdP JWT — downstream must trust the IdP |
-| **Token exchange only** | STS `subjectValidator` (during exchange) | STS (`enterprise-agentgateway:7777`) | OBO JWT — downstream trusts only the STS |
-| **JWT Auth + token exchange** | Both validate the IdP JWT (redundant) | STS | OBO JWT — double validation, not harmful |
+- **The gateway validates the inbound token**, the one the client sent. Use `traffic.jwtAuthentication` with your IdP's issuer and JWKS. For MCP clients that discover auth through the MCP authorization spec, add `jwtAuthentication.mcp`. The older `backend.mcp.authentication` is deprecated.
+- **The exchange happens after that**, on the way to the backend. With the Solo STS, the STS's `subjectValidators` check the IdP token again.
+- **The downstream validates the OBO token.** An MCP server or API that you own trusts the STS issuer and its JWKS.
 
-The key insight: **when token exchange is enabled, the STS's `subjectValidator` already validates the IdP JWT**. A separate [JWT Auth](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/) policy is not required — the exchange itself handles validation. Adding one isn't wrong, but it's redundant.
+| Scenario | Gateway validates (inbound) | Downstream receives |
+|---|---|---|
+| JWT auth only, no exchange | IdP token | The IdP token (only with `preserveToken: true` or `backendAuth.passthrough`; stripped by default) |
+| Gateway-mediated exchange | IdP token, with `preserveToken: true` | STS-signed OBO token |
+| Agent-initiated exchange | STS-signed token from the agent | The same STS-signed token |
 
-The `mcp.authentication` block you see in the token exchange examples (e.g., Example 1 Step 4) is the **same** [`JWTAuthentication`](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#jwtauthentication) mechanism documented in the [JWT Auth setup guide](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/) — it's just configured to trust the **STS issuer** instead of the IdP issuer, because after the exchange, the downstream only sees OBO tokens signed by the STS.
+**Set `preserveToken: true`.** JWT authentication strips the token after validation. Without it, the proxy's `backend.tokenExchange` finds no subject token. The [G4 module](../agentic-platform-demo/modules/G4-token-flow-obo.md) runs this way. JWT auth in front of the exchange is optional, but it rejects bad tokens at the gateway and gives CEL rules the user's claims (`jwt.*`).
 
-What token exchange does **not** replace is the **client-side auth flow** — how the client obtains the JWT in the first place. [MCP OAuth + DCR](https://docs.solo.io/agentgateway/2.2.x/mcp/auth/about/), OIDC Authorization Code Flow, etc. are about client registration and token acquisition. Token exchange is about what the gateway does with that token after it arrives.
+**What token exchange does not replace:** the client-side flow that gets the JWT in the first place, such as [MCP OAuth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/) or OIDC sign-in.
 
-**Example: MCP OAuth + DCR with token exchange**
+**Example: MCP OAuth with gateway-mediated exchange**
 
-1. MCP client (Claude Code, VS Code) discovers the gateway, registers via DCR, completes OAuth → gets IdP JWT *(client-side — [MCP Auth](https://docs.solo.io/agentgateway/2.2.x/mcp/auth/setup/))*
-2. Client sends MCP request with IdP JWT → gateway
-3. Gateway proxy intercepts, calls STS with IdP JWT as `subject_token`
-4. STS validates IdP JWT (`subjectValidator`), issues OBO JWT *(gateway-side — token exchange)*
-5. Proxy forwards request with OBO JWT → MCP backend
-6. MCP backend validates OBO JWT against STS issuer (`mcp.authentication` — same mechanism as [JWT Auth](https://docs.solo.io/agentgateway/2.2.x/security/jwt/setup/), different issuer)
-
-MCP Auth handles step 1 (how the client gets the token). Token exchange handles steps 3-5 (what the gateway does with it). Step 6 uses the same JWT validation mechanism as JWT Auth, just pointed at the STS.
+1. The MCP client discovers the gateway's auth metadata, signs in at the IdP and gets an IdP JWT (`jwtAuthentication.mcp`).
+2. The client sends the MCP request with the IdP JWT.
+3. The gateway validates it (`jwtAuthentication`, `preserveToken: true`) and applies tool authorization on `jwt.*`.
+4. The proxy calls the STS with the IdP JWT as `subject_token`. The STS issues an OBO JWT.
+5. The proxy forwards the request with the OBO JWT. The MCP server validates it against the STS issuer.
 
 ---
 
@@ -378,6 +396,8 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 
 The proxy auto-sets `resource` to the upstream Kubernetes service name. When an agent calls the STS directly, it can set `resource`, `audience`, and/or `scope` per RFC 8693.
 
+> **Proxy-side actor tokens elsewhere:** the generic `backend.auth.oauthTokenExchange` can send an actor token that it reads from the request, and can require a matching `may_act` (`actorToken.mayAct: Required`). That policy targets an external RFC 8693 token endpoint. Delegation with the Solo STS stays agent-initiated.
+
 ---
 
 ## Delegation (Dual Identity)
@@ -388,7 +408,7 @@ Delegation preserves **both** the user's identity and the agent's identity in th
 
 1. The **subject token** (user JWT from IdP) must contain a `may_act` claim authorizing the specific agent
 2. The **actor token** (K8s service account JWT) must be provided in the exchange request
-3. The STS validates that the actor token's `sub` and `iss` match the `may_act` claim in the subject token
+3. The STS checks that the actor token's `sub` equals `may_act.sub` in the subject token
 
 ### Flow
 
@@ -396,7 +416,7 @@ Delegation preserves **both** the user's identity and the agent's identity in th
 User ──► Agent ──► AGW STS ──► Downstream
          │         │
          │         ├─ Validate subject token (JWKS)
-         │         ├─ Validate actor token (K8s TokenReview)
+         │         ├─ Validate actor token (k8s validator)
          │         ├─ Cross-validate: actor matches may_act
          │         └─ Issue OBO JWT with sub + act
          │
@@ -428,9 +448,17 @@ User ──► Agent ──► AGW STS ──► Downstream
 | `sub` | Subject token | The user's identity, copied from the original IdP JWT |
 | `act` | Actor token | Nested object with the agent's `sub` and `iss` from its K8s SA token |
 | `aud` | Exchange request | The target service — set from `resource` parameter (auto-populated by proxy to upstream service name) |
-| `scope` | Subject token | Scopes from the original user JWT, preserved as-is |
-| `exp` | STS config | Expiration based on `tokenExchange.tokenExpiration` (default: 24h) |
+| `scope` | Subject token | Scopes from the original user JWT, or the narrower set the request asks for |
+| `exp` | STS config | At most `tokenExchange.tokenExpiration` (default `1h`), and never later than the subject or actor token |
 | `iat` | STS | Timestamp when the STS issued the token |
+
+**Agent chains (nested `act`):** if the subject token is itself a delegation token (it already has `act`), the STS nests the earlier actor under the new one, so the whole chain stays visible:
+
+```json
+"act": { "sub": "agent-b", "act": { "sub": "agent-a" } }
+```
+
+The outermost `act` is the current actor. A delegation token also keeps the user's `may_act` claim.
 
 ### The `may_act` Claim
 
@@ -496,7 +524,7 @@ Subject Token                          Actor Token
 │ Validator       │                │ Validator        │
 │ (remote/JWKS)   │                │ (k8s)            │
 │                 │                │                  │
-│ ✓ Signature     │                │ ✓ TokenReview    │
+│ ✓ Signature     │                │ ✓ SA token (*)   │
 │ ✓ Issuer        │                │ ✓ SA exists      │
 │ ✓ Expiration    │                │ ✓ Extract sub/iss│
 │ ✓ Extract sub   │                └────────┬─────────┘
@@ -511,8 +539,6 @@ Subject Token                          Actor Token
           │ Cross-validate: │
           │ actor.sub ==    │
           │ may_act.sub     │
-          │ actor.iss ==    │
-          │ may_act.iss     │
           └────────┬────────┘
                    │ ✓ Match
                    ▼
@@ -521,6 +547,8 @@ Subject Token                          Actor Token
           │ sub + act       │
           └─────────────────┘
 ```
+
+(*) With `actorValidators[].k8sConfig.audiences` set (2026.11.1), the STS also runs a Kubernetes TokenReview: the token must carry one of those audiences and its service account must still exist.
 
 </details>
 
@@ -568,7 +596,7 @@ User ──► Agent ──► AGW STS ──► Downstream
 | Replace IdP token to avoid leaking IdP-specific claims downstream | **Impersonation** |
 | IdP doesn't support custom claims like `may_act` | **Impersonation** |
 
-> **Try it yourself:** The [Flow 13 lab](../flow13-token-exchange/flow13-gateway-mediated-token-exchange/) demonstrates gateway-mediated impersonation end-to-end. The `echo_token` MCP tool lets you inspect the OBO token and verify there's no `act` claim.
+> **Try it yourself:** [Module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md) shows gateway-mediated impersonation end to end. Its `workiq_whoami` tool reports the caller and that the token came from the gateway's token service, not the IdP.
 
 ---
 
@@ -601,7 +629,7 @@ spec:
     name: mcp          # works the same for non-MCP routes
   backend:
     tokenExchange:
-      mode: ExchangeOnly    # or ElicitationOnly, or omit for both
+      mode: ExchangeOnly    # ElicitationOnly and the no-mode default are for deprecated elicitation
 ```
 
 The proxy is **auto-configured** with the STS connection via `EnterpriseAgentgatewayParameters`:
@@ -624,56 +652,37 @@ The Gateway references this via `infrastructure.parametersRef`, and the control 
 - **`STS_URI`** — the STS `/oauth2/token` endpoint URL
 - **`STS_AUTH_TOKEN`** — path to a token file the proxy uses to authenticate its own calls to the STS (validated by the API Validator). Falls back to `/var/run/secrets/sts-tokens/sts-token` if the file exists, otherwise disabled.
 
-**For MCP backends**, the downstream MCP authentication policy validates the OBO token against the **STS issuer** (not the original IdP):
+**If the gateway also validates the inbound token** (recommended), keep the token for the exchange with `preserveToken: true`. This is the pattern module G4 runs:
 
 ```yaml
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata:
-  name: mcp-jwt-policy
+  name: mcp-jwt
   namespace: agentgateway-system
 spec:
   targetRefs:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     name: mcp
-  backend:
-    mcp:
-      authentication:
-        issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-        jwks:
-          backendRef:
-            name: enterprise-agentgateway
-            namespace: agentgateway-system
-            port: 7777
-          jwksPath: .well-known/jwks.json
-    tokenExchange:
-      mode: ExchangeOnly
-```
-
-**For non-MCP backends**, use a JWT authentication policy on the route's `traffic` section instead:
-
-```yaml
-apiVersion: enterpriseagentgateway.solo.io/v1alpha1
-kind: EnterpriseAgentgatewayPolicy
-metadata:
-  name: llm-jwt-policy
-  namespace: agentgateway-system
-spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: openai
   traffic:
     jwtAuthentication:
       mode: Strict
+      preserveToken: true            # keep the IdP token so the exchange can read it
       providers:
-      - issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
+      - issuer: "https://keycloak.example.com/realms/my-realm"   # the IdP, not the STS
+        audiences: [agentgateway]
         jwks:
-          inline: '<STS JWKS>'
+          remote:
+            backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+            jwksPath: /realms/my-realm/protocol/openid-connect/certs
 ```
 
-**Key behavior:** The downstream never sees the original IdP token — it receives only the STS-signed OBO JWT. For MCP backends, CEL-based RBAC policies on MCP tools can reference `sub` (user) from the OBO token for access control.
+The same works for MCP and non-MCP routes.
+
+**Key behavior:**
+- The downstream never sees the original IdP token. It receives only the STS-signed OBO JWT, and validates it against the STS issuer and its JWKS (`/.well-known/jwks.json` on port 7777).
+- CEL rules at the gateway (`backend.mcp.authorization`) see the inbound token's claims as `jwt.*`, such as `jwt.groups`.
 
 ### Agent-Initiated Exchange
 
@@ -763,7 +772,7 @@ The plugin hooks into Google ADK's `before_run_callback` — before each agent r
 | STS discovery | Auto-configured via `EnterpriseAgentgatewayParameters` | SDK fetches `/.well-known/oauth-authorization-server` → `token_endpoint` |
 | When to use | Downstream only needs user identity; zero agent code changes | Agent needs control over exchange (delegation for audit trails, or impersonation with custom scopes/audience) |
 
-> **Try it yourself:** [Flow 13](../flow13-token-exchange/flow13-gateway-mediated-token-exchange/) walks through gateway-mediated exchange (zero agent code changes). [Flow 13b](../flow13-token-exchange/flow13b-external-sts-opaque-token/) shows the same flow with an external STS returning opaque tokens — demonstrating the JWT vs opaque trade-off in practice.
+> **Try it yourself:** [Module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md) runs gateway-mediated exchange with no agent code changes. Agent-initiated delegation gets its own module (G9), coming.
 
 ---
 
@@ -787,16 +796,21 @@ The STS uses this value as the `aud` claim in the OBO token. This means the OBO 
 
 In practice, AGW's built-in STS treats `resource` as the primary parameter for setting `aud`.
 
-**Audience validation downstream:** When a downstream service validates the OBO token, it should check that the `aud` claim matches its own identity. In AGW, the MCP authentication policy can be configured with an `audiences` list:
+**Audience validation downstream:** When a downstream service validates the OBO token, it should check that the `aud` claim matches its own identity. When the gateway itself validates an STS-signed token (the agent-initiated case), set the `audiences` list on the JWT provider:
 
 ```yaml
-backend:
-  mcp:
-    authentication:
-      issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
+traffic:
+  jwtAuthentication:
+    mode: Strict
+    providers:
+    - issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
       audiences:
       - "service/default/mcp-backend.default.svc.cluster.local:8080"
       - "http://localhost:8888/mcp"    # alternative audience for local dev
+      jwks:
+        remote:
+          backendRef: { name: enterprise-agentgateway, namespace: agentgateway-system, port: 7777 }
+          jwksPath: /.well-known/jwks.json
 ```
 
 If the `aud` claim in the OBO token doesn't match any configured audience, the request is rejected.
@@ -821,7 +835,7 @@ scope: "openid profile             scope: "openid profile
 
 #### Downscoping (With `scope` Parameter)
 
-When the exchange request includes a `scope` parameter, the STS issues a token with only the **intersection** of the requested scopes and the original scopes. Per RFC 8693:
+When the exchange request includes a `scope` parameter, the STS issues only the requested scopes, and only if the subject token holds every one of them (2026.11.0 and later; earlier releases ignored the requested scope). Per RFC 8693:
 
 > The requested scope MUST NOT include any scope not originally granted by the resource owner.
 
@@ -833,7 +847,7 @@ scope: "openid    +    scope: "openid     ──►   scope: "openid
   read write"          (narrower)                (downscoped)
 ```
 
-If the request asks for a scope not present in the original token, the STS rejects the request with an OAuth error.
+If the request asks for a scope not present in the original token, the STS returns `400` with `invalid_scope`. A subject token with no `scope` claim at all (an Entra token has `scp`, not `scope`) is not checked in 2026.11.1. See [Scope and lifetime of issued tokens](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/about/#scope-lifetime).
 
 #### Why Downscope?
 
@@ -863,12 +877,12 @@ The scope handling is identical regardless of backend type. However, in practice
 | `act` | `{sub, iss}` of agent | **Not present** | Extracted from actor token |
 | `aud` | Target resource | Target resource | `resource` parameter in exchange request (auto-set by proxy to upstream service name) |
 | `scope` | Preserved or downscoped | Preserved or downscoped | From subject token; narrowed if `scope` parameter is in exchange request |
-| `exp` | STS-configured TTL | STS-configured TTL | `tokenExchange.tokenExpiration` (default: 24h) |
+| `exp` | Capped TTL | Capped TTL | At most `tokenExchange.tokenExpiration` (default `1h`), never later than the subject or actor token |
 | `iat` | Current time | Current time | Set by STS at issuance |
 
 ### Claims NOT Copied
 
-The STS does **not** blindly copy all claims from the subject token. IdP-specific claims like `azp` (authorized party), `realm_access`, `resource_access`, `session_state`, `nonce`, `auth_time`, `acr`, and custom IdP claims are **not** carried over to the OBO token.
+The STS does **not** blindly copy all claims from the subject token. Extra subject claims pass only if they are on the STS allowlist (`allowedSubjectClaims`; empty by default). IdP-specific claims like `azp` (authorized party), `realm_access`, `resource_access`, `session_state`, `nonce`, `auth_time`, `acr`, and custom IdP claims are **not** carried over to the OBO token.
 
 The OBO token is a **clean JWT from the STS trust domain** with only the standard claims listed above. This is by design:
 
@@ -885,13 +899,16 @@ The OBO token is a **clean JWT from the STS trust domain** with only the standar
 | Validator | Purpose | Common Type | What It Validates |
 |---|---|---|---|
 | **Subject** | Validates the user's JWT (the token being exchanged) | `remote` (JWKS) | Signature, issuer, expiration, `may_act` (delegation) |
-| **Actor** | Validates the agent's identity token | `k8s` | K8s SA token via TokenReview API |
-| **API** | Validates the caller's auth to the STS `/oauth2/token` endpoint | `remote` or `k8s` | Prevents unauthorized parties from calling the STS |
+| **Actor** | Validates the agent's identity token | `k8s` | K8s SA token (TokenReview when `k8sConfig.audiences` is set) |
+| **API** | Validates calls to the STS management (elicitation) API, such as from the UI | `remote` or `k8s` | Required even if you don't use elicitation, or the controller doesn't start |
+
+In 2026.11.1 each validator is a **list**, tried in order: `subjectValidators`, `actorValidators`, `apiValidators`. The singular `subjectValidator` style is deprecated.
 
 **Validator types:**
 
 - **`remote`** — Validates JWT signatures against a remote JWKS endpoint (e.g., Keycloak, Auth0, Okta). Requires `remoteConfig.url`.
-- **`k8s`** — The STS does **not** validate the token locally. Instead, it sends the token to the Kubernetes API server via `POST /apis/authentication.k8s.io/v1/tokenreviews`. K8s verifies the token signature, checks expiration, confirms the service account exists, and returns the validated identity (`sub`, `iss`). The STS then uses that identity for the `act` claim. No additional config needed — the STS uses its own in-cluster credentials to call the K8s API.
+- **`k8s`** validates Kubernetes service account tokens, the usual actor token. The STS uses the validated identity (`sub`, `iss`) for the `act` claim.
+  - Set `k8sConfig.audiences` (2026.11.1) to also run a Kubernetes TokenReview of each actor token. The token must carry one of those audiences, and its service account must still exist.
 - **`static`** — Validates against a static JWKS loaded from a file or inline.
 
 ### Deployment Examples
@@ -902,12 +919,13 @@ Every token exchange deployment requires **three things**: (1) the STS itself (H
 
 | Scenario | Result | Helm `tokenExchange` | `EnterpriseAgentgatewayParameters` | `EnterpriseAgentgatewayPolicy` |
 |---|---|---|---|---|
-| [**Built-in STS + gateway-mediated**](#example-1-built-in-sts--gateway-mediated-exchange-impersonation) | Impersonation (always) | `enabled: true` + validators | `STS_URI` + `STS_AUTH_TOKEN` → Gateway `parametersRef` | `tokenExchange.mode: ExchangeOnly` + `mcp.authentication` with STS issuer |
-| [**Built-in STS + agent-initiated**](#example-2-built-in-sts--agent-initiated-exchange) | Delegation or impersonation | `enabled: true` + validators | Not needed (agent calls STS directly) | `mcp.authentication` with STS issuer + optional `rbac` on `act` (no `tokenExchange` on policy) |
-| [**Built-in STS + non-MCP backend**](#example-3-built-in-sts--non-mcp-backend-llm--http-api) | Impersonation (always) | `enabled: true` + validators | `STS_URI` + `STS_AUTH_TOKEN` → Gateway `parametersRef` | `tokenExchange.mode: ExchangeOnly` + `traffic.jwtAuthentication` with STS issuer |
-| [**External STS**](#example-4-external-sts) | Impersonation (always) | Not needed | `STS_URI` pointing to external STS → Gateway `parametersRef` | `tokenExchange.mode: ExchangeOnly` + `mcp.authentication` with external issuer |
-| **External STS + agent-initiated** | Depends on external STS | Not needed | Not needed (agent calls external STS directly) | `mcp.authentication` with external STS issuer (no `tokenExchange` on policy) |
-| [**Elicitation + exchange**](#example-5-elicitation--exchange-double-oauth) | Impersonation + credential gathering | `enabled: true` + `elicitation.secretName` | `STS_URI` + `STS_AUTH_TOKEN` → Gateway `parametersRef` | `tokenExchange: {}` (no mode = both) |
+| [**Built-in STS + gateway-mediated**](#example-1-built-in-sts--gateway-mediated-exchange-impersonation) | Impersonation (always) | `enabled: true` + validators | `STS_URI` + `STS_AUTH_TOKEN` on the Gateway's `parametersRef` | `backend.tokenExchange.mode: ExchangeOnly` (+ JWT auth with `preserveToken: true`) |
+| [**Built-in STS + agent-initiated**](#example-2-built-in-sts--agent-initiated-exchange) | Delegation or impersonation | `enabled: true` + validators | Not needed (agent calls STS directly) | JWT auth on the STS issuer + optional authorization on `jwt.act` (no `tokenExchange`) |
+| [**Built-in STS + non-MCP backend**](#example-3-built-in-sts--non-mcp-backend-llm--http-api) | Impersonation (always) | `enabled: true` + validators | `STS_URI` + `STS_AUTH_TOKEN` on the Gateway's `parametersRef` | Same as the first row, on the HTTP route |
+| [**External authorization server**](#example-4-external-sts) | Whatever that server issues | Not needed | Not needed | `backend.auth.oauthTokenExchange` (or the `okta` / `google` presets) |
+| **Microsoft Entra ID** | Entra OBO token | Not needed | Not needed | `backend.entTokenExchange.entra` (see [Entra](#microsoft-entra-id-azure-ad)) |
+| **External STS + agent-initiated** | Depends on external STS | Not needed | Not needed | JWT auth on the external STS issuer (no exchange policy) |
+| **Per-user upstream OAuth** (GitHub, Atlassian) | The user's own upstream token | Not the STS: the identity service | Not needed | `entConnector` (see [Connectors](#upstream-oauth-credentials-connectors)) |
 
 **Notes:**
 - **Agent-initiated** supports both delegation (include `actor_token` → `act` claim in OBO JWT) and impersonation (omit `actor_token` → no `act` claim). The infrastructure deployment is identical — the difference is in the agent code.
@@ -920,7 +938,7 @@ Every token exchange deployment requires **three things**: (1) the STS itself (H
 
 The simplest setup. The built-in STS runs on the control plane, and the proxy swaps tokens automatically. No agent code changes needed.
 
-> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT (via [MCP OAuth + DCR](flows/flow-11-mcp-oauth-dcr.md), [OIDC](flows/flow-01-oidc-auth.md), etc.). The STS's `subjectValidator` validates the IdP JWT during exchange — a separate `JWTAuthentication` policy is not required but can be added. See [How Token Exchange Relates to Inbound Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
+> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT, such as [MCP auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/) or [JWT authentication](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/). The STS's `subjectValidators` check the IdP JWT during the exchange. A JWT policy at the gateway is optional; if you add one, set `preserveToken: true`. See [How Token Exchange Relates to JWT Auth and MCP Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
 
 **Step 1 — Enable the built-in STS (Helm values):**
 
@@ -929,20 +947,20 @@ The simplest setup. The built-in STS runs on the control plane, and the proxy sw
 tokenExchange:
   enabled: true
   issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-  tokenExpiration: 24h
+  tokenExpiration: 1h                    # maximum lifetime; never outlives the subject token
 
-  subjectValidator:                      # Validates the user's IdP JWT
-    validatorType: remote
+  subjectValidators:                     # Validate the user's IdP JWT
+  - validatorType: remote
     remoteConfig:
       url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
 
-  actorValidator:                        # Validates agent K8s SA tokens (delegation only)
-    validatorType: k8s
+  actorValidators:                       # Validate agent K8s SA tokens (delegation only)
+  - validatorType: k8s
+    k8sConfig:
+      audiences: [agentgateway-sts]      # optional (2026.11.1): TokenReview each actor token
 
-  apiValidator:                          # Validates the proxy's auth to the STS
-    validatorType: remote
-    remoteConfig:
-      url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
+  apiValidators:                         # Required; validates calls to the STS management API
+  - validatorType: k8s
 ```
 
 **Step 2 — Tell the proxy where the STS is (Gateway + Parameters):**
@@ -1021,7 +1039,32 @@ spec:
       name: mcp-backend
 ```
 
-**Step 4 — Enable token exchange + downstream auth on the route:**
+**Step 4 (optional) - Validate the inbound IdP token at the gateway:**
+
+```yaml
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: mcp-jwt
+  namespace: default
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: mcp-route
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true                            # the exchange needs the token
+      providers:
+      - issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm"
+        jwks:
+          remote:
+            backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+            jwksPath: /realms/my-realm/protocol/openid-connect/certs
+```
+
+**Step 5 - Enable token exchange on the backend:**
 
 ```yaml
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
@@ -1035,28 +1078,18 @@ spec:
     kind: AgentgatewayBackend
     name: mcp-backend
   backend:
-    mcp:
-      authentication:                                # Downstream validates OBO tokens
-        mode: Strict
-        issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-        audiences:
-        - "service/default/mcp-server.default.svc.cluster.local:80"
-        jwks:
-          backendRef:
-            name: enterprise-agentgateway
-            namespace: agentgateway-system
-            port: 7777
-          jwksPath: .well-known/jwks.json
     tokenExchange:
       mode: ExchangeOnly                             # Gateway-mediated (impersonation)
 ```
 
+The MCP server then validates the OBO token itself: issuer `enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777`, JWKS at `/.well-known/jwks.json` on port 7777.
+
 **What happens at runtime:**
-1. Client sends request with IdP JWT → proxy intercepts
-2. Proxy calls built-in STS at `STS_URI` with `subject_token` + `resource` (no `actor_token`)
-3. STS validates IdP JWT (subject validator), issues OBO JWT with `sub` only
-4. Proxy replaces the Authorization header with the OBO JWT
-5. MCP backend validates the OBO JWT against the STS issuer and JWKS
+1. The client sends a request with the IdP JWT. The gateway validates it and keeps it (`preserveToken: true`).
+2. The proxy calls the built-in STS at `STS_URI` with `subject_token` and `resource` (no `actor_token`).
+3. The STS validates the IdP JWT (subject validators) and issues an OBO JWT with `sub` only.
+4. The proxy replaces the Authorization header with the OBO JWT.
+5. The MCP server validates the OBO JWT against the STS issuer and JWKS.
 
 </details>
 
@@ -1072,7 +1105,7 @@ Same STS, but the agent calls it directly. This supports **both** delegation and
 
 Requires the `agentsts-adk` SDK or direct HTTP calls.
 
-> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT (via [MCP OAuth + DCR](flows/flow-11-mcp-oauth-dcr.md), [OIDC](flows/flow-01-oidc-auth.md), etc.). The agent receives the user's JWT and exchanges it directly with the STS. See [How Token Exchange Relates to Inbound Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
+> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT, such as [MCP auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/) or [JWT authentication](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/). The agent receives the user's JWT and exchanges it directly with the STS. See [How Token Exchange Relates to JWT Auth and MCP Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
 
 **Step 1 — Enable the built-in STS (Helm values):**
 
@@ -1081,20 +1114,20 @@ Requires the `agentsts-adk` SDK or direct HTTP calls.
 tokenExchange:
   enabled: true
   issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-  tokenExpiration: 24h
+  tokenExpiration: 1h                    # maximum lifetime; never outlives the subject token
 
-  subjectValidator:                      # Validates the user's IdP JWT
-    validatorType: remote
+  subjectValidators:                     # Validate the user's IdP JWT
+  - validatorType: remote
     remoteConfig:
       url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
 
-  actorValidator:                        # Validates agent K8s SA tokens (delegation only)
-    validatorType: k8s
+  actorValidators:                       # Validate agent K8s SA tokens (delegation only)
+  - validatorType: k8s
+    k8sConfig:
+      audiences: [agentgateway-sts]      # optional (2026.11.1): TokenReview each actor token
 
-  apiValidator:                          # Validates the proxy's auth to the STS
-    validatorType: remote
-    remoteConfig:
-      url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
+  apiValidators:                         # Required; validates calls to the STS management API
+  - validatorType: k8s
 ```
 
 **Step 2 — No `EnterpriseAgentgatewayParameters` needed.** The agent calls the STS directly — it doesn't go through the proxy for the exchange. The agent discovers the STS via the well-known endpoint.
@@ -1132,15 +1165,35 @@ curl -X POST http://enterprise-agentgateway.agentgateway-system.svc.cluster.loca
   # No actor_token parameter → impersonation
 ```
 
-**Step 4 — Downstream policy:**
+**Step 4 - Gateway policy:** the agent now sends an STS-signed token, so the gateway validates that issuer.
 
-For **delegation**, validate both `sub` and `act`:
+For **delegation**, also check the agent in `act`:
 
 ```yaml
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata:
-  name: mcp-delegation-policy
+  name: mcp-sts-jwt
+  namespace: default
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: mcp-route
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+      - issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
+        jwks:
+          remote:
+            backendRef: { name: enterprise-agentgateway, namespace: agentgateway-system, port: 7777 }
+            jwksPath: /.well-known/jwks.json
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: mcp-delegation-authz
   namespace: default
 spec:
   targetRefs:
@@ -1149,49 +1202,17 @@ spec:
     name: mcp-backend
   backend:
     mcp:
-      authentication:
-        mode: Strict
-        issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-        jwks:
-          backendRef:
-            name: enterprise-agentgateway
-            namespace: agentgateway-system
-            port: 7777
-          jwksPath: .well-known/jwks.json
-      rbac:                                          # Per-agent tool access control
-      - tool: "query_database"
-        celExpression: >-
-          claims.act != null &&
-          claims.act.sub == "system:serviceaccount:default:chat-agent"
+      authorization:                               # per-agent tool access
+        action: Allow
+        policy:
+          matchExpressions:
+          - "mcp.tool.name != 'query_database'"
+          - "mcp.tool.name == 'query_database' && has(jwt.act) && jwt.act.sub == 'system:serviceaccount:default:chat-agent'"
 ```
 
-For **impersonation** (agent omits actor token), the policy is simpler — no RBAC on `act` since there is no agent identity:
+For **impersonation** (agent omits the actor token), use only the first policy: there is no agent identity to check.
 
-```yaml
-apiVersion: enterpriseagentgateway.solo.io/v1alpha1
-kind: EnterpriseAgentgatewayPolicy
-metadata:
-  name: mcp-impersonation-policy
-  namespace: default
-spec:
-  targetRefs:
-  - group: agentgateway.dev
-    kind: AgentgatewayBackend
-    name: mcp-backend
-  backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-        jwks:
-          backendRef:
-            name: enterprise-agentgateway
-            namespace: agentgateway-system
-            port: 7777
-          jwksPath: .well-known/jwks.json
-```
-
-**Note:** No `tokenExchange.mode` is set on either policy — the proxy is not performing the exchange. The agent handles it directly and sends the OBO JWT in the request.
+**Note:** No `tokenExchange` is set on either policy: the proxy does not exchange. The agent does it and sends the OBO JWT in the request. Do not add a `tokenExchange` policy to this backend either; the proxy would exchange the delegation token again and drop `act`.
 
 </details>
 
@@ -1200,9 +1221,9 @@ spec:
 <details>
 <summary><strong><a id="example-3-built-in-sts--non-mcp-backend-llm--http-api"></a>Example 3: Built-in STS + Non-MCP Backend (LLM / HTTP API)</strong></summary>
 
-Token exchange works the same for non-MCP backends. The difference is how the downstream validates the OBO token — use `traffic.jwtAuthentication` instead of `backend.mcp.authentication`.
+Token exchange works the same for non-MCP backends: the same policies, attached to an HTTP route.
 
-> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT (via [MCP OAuth + DCR](flows/flow-11-mcp-oauth-dcr.md), [OIDC](flows/flow-01-oidc-auth.md), etc.). The STS's `subjectValidator` validates the IdP JWT during exchange — a separate `JWTAuthentication` policy is not required but can be added. See [How Token Exchange Relates to Inbound Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
+> **Note:** This example shows the token exchange configuration only. Clients still need a way to obtain an IdP JWT, such as [MCP auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/) or [JWT authentication](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/). The STS's `subjectValidators` check the IdP JWT during the exchange. A JWT policy at the gateway is optional; if you add one, set `preserveToken: true`. See [How Token Exchange Relates to JWT Auth and MCP Auth](#how-token-exchange-relates-to-jwt-auth-and-mcp-auth).
 
 **Step 1 — Enable the built-in STS (Helm values):**
 
@@ -1211,20 +1232,15 @@ Token exchange works the same for non-MCP backends. The difference is how the do
 tokenExchange:
   enabled: true
   issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-  tokenExpiration: 24h
+  tokenExpiration: 1h
 
-  subjectValidator:
-    validatorType: remote
+  subjectValidators:
+  - validatorType: remote
     remoteConfig:
       url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
 
-  actorValidator:
-    validatorType: k8s
-
-  apiValidator:
-    validatorType: remote
-    remoteConfig:
-      url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
+  apiValidators:
+  - validatorType: k8s
 ```
 
 **Step 2 — Tell the proxy where the STS is (Gateway + Parameters):**
@@ -1284,7 +1300,7 @@ spec:
       port: 8080
 ```
 
-**Step 4 — Policy with JWT auth on the traffic section:**
+**Step 4 - Policy: validate the inbound IdP token, then exchange:**
 
 ```yaml
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
@@ -1298,80 +1314,42 @@ spec:
     kind: HTTPRoute
     name: api-route
   traffic:
-    jwtAuthentication:                               # Validates OBO token on non-MCP route
+    jwtAuthentication:                               # Validates the inbound IdP token
       mode: Strict
+      preserveToken: true
       providers:
-      - issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
+      - issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm"
         jwks:
-          backendRef:
-            name: enterprise-agentgateway
-            namespace: agentgateway-system
-            port: 7777
-          jwksPath: .well-known/jwks.json
+          remote:
+            backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+            jwksPath: /realms/my-realm/protocol/openid-connect/certs
   backend:
     tokenExchange:
       mode: ExchangeOnly
 ```
+
+The API behind `my-api-service` validates the OBO token against the STS issuer and JWKS.
 
 </details>
 
 ---
 
 <details>
-<summary><strong><a id="example-4-external-sts"></a>Example 4: External STS</strong></summary>
+<summary><strong><a id="example-4-external-sts"></a>Example 4: External Authorization Server (RFC 8693)</strong></summary>
 
-Instead of the built-in STS, you point the proxy at an external RFC 8693-compliant STS (e.g., a corporate STS, Okta Custom Authorization Server, or a cloud provider's token exchange endpoint).
+Instead of the built-in STS, the proxy exchanges the token at your own authorization server (Keycloak, Okta, PingFederate, a corporate STS). In 2026.11.1 this runs **in the proxy** with `backend.auth.oauthTokenExchange`. No STS, no `STS_URI`, no Helm `tokenExchange` settings.
 
-**Step 1 — No `tokenExchange` in Helm values** (the built-in STS is not used). You still need `tokenExchange.enabled: true` in the Helm chart if it's required for the CRDs, but the validators are unused — the external STS handles validation.
+- **Presets:** `backend.entTokenExchange.okta` and `.google` fill in provider details. Entra has its own preset (see [Entra](#microsoft-entra-id-azure-ad)).
+- **Grants:** RFC 8693 token exchange (default) or the RFC 7523 JWT bearer grant (`grantType: JwtBearer`).
+- **Actor token (optional):** `actorToken.source` reads one from the request; `actorToken.mayAct: Required` checks the subject's `may_act` first.
 
-**Step 2 — Point the proxy at the external STS:**
-
-```yaml
-apiVersion: enterpriseagentgateway.solo.io/v1alpha1
-kind: EnterpriseAgentgatewayParameters
-metadata:
-  name: external-sts-params
-  namespace: default
-spec:
-  env:
-  - name: STS_URI
-    value: https://sts.example.com/oauth2/token       # Your external STS endpoint
-  - name: STS_AUTH_TOKEN
-    value: /var/run/secrets/sts-tokens/sts-token       # Auth token for the external STS
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: my-gateway
-  namespace: default
-spec:
-  gatewayClassName: enterprise-agentgateway
-  infrastructure:
-    parametersRef:
-      group: enterpriseagentgateway.solo.io
-      kind: EnterpriseAgentgatewayParameters
-      name: external-sts-params
-  listeners:
-  - name: http
-    port: 80
-    protocol: HTTP
-    allowedRoutes:
-      namespaces:
-        from: All
-```
-
-**Step 3 — Policy:** `mcp.authentication` is **always required** — AGW must validate the inbound IdP JWT so it can extract it for exchange. What `mcp.authentication` points at depends on what the external STS returns:
-
-- **External STS returns JWTs:** `mcp.authentication` points at the **IdP issuer** (Keycloak, Okta, etc.) to validate the inbound JWT. AGW then also validates the exchanged JWT downstream if you add a second policy or the same policy trusts the external STS issuer.
-- **External STS returns opaque tokens:** `mcp.authentication` points at the **IdP issuer** to validate the inbound JWT. AGW cannot validate the opaque token downstream — the MCP server must handle introspection. See [Option B in the FAQ](#faq-why-jwts-and-not-opaque-tokens) and the [Flow 13b lab](../flow13-token-exchange/flow13b-external-sts-opaque-token/).
-
-Example policy (external STS returns JWTs):
+Example shape (not run in the lab; check field names against the [standard token exchange docs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/standard/)):
 
 ```yaml
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata:
-  name: mcp-external-sts-policy
+  name: mcp-external-exchange
   namespace: default
 spec:
   targetRefs:
@@ -1379,147 +1357,83 @@ spec:
     kind: AgentgatewayBackend
     name: mcp-backend
   backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "https://idp.example.com"              # IdP issuer (validates inbound JWT)
-        jwks:
-          url: "https://idp.example.com/.well-known/jwks.json"
-    tokenExchange:
-      mode: ExchangeOnly
+    auth:
+      oauthTokenExchange:
+        url: https://idp.example.com/oauth2/token     # or backendRef + path
+        audiences: ["api://mcp-backend"]
+        scopes: ["mcp:read"]
+        clientAuth:
+          clientId: agentgateway-exchange
+          secretRef: { name: exchange-client, key: client_secret }
 ```
 
-Example policy (external STS returns opaque tokens — e.g., [Flow 13b](../flow13-token-exchange/flow13b-external-sts-opaque-token/)):
+If the gateway also validates the inbound token, set `preserveToken: true` on that JWT policy.
 
-```yaml
-apiVersion: enterpriseagentgateway.solo.io/v1alpha1
-kind: EnterpriseAgentgatewayPolicy
-metadata:
-  name: mcp-external-sts-policy
-  namespace: default
-spec:
-  targetRefs:
-  - group: agentgateway.dev
-    kind: AgentgatewayBackend
-    name: mcp-backend
-  backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "https://idp.example.com"              # IdP issuer (validates inbound JWT)
-        audiences:
-        - account
-        - my-client-id
-        jwks:
-          backendRef:                                    # Or use url: for external JWKS
-            name: keycloak
-            kind: Service
-            namespace: keycloak
-            port: 8080
-          jwksPath: realms/my-realm/protocol/openid-connect/certs
-    tokenExchange:
-      mode: ExchangeOnly
-```
+**What the downstream receives** is whatever the server issues:
+- **JWT:** the downstream (or a second gateway policy) validates it against that server's issuer and JWKS.
+- **Opaque token:** the gateway can't validate it with JWKS. The MCP server must introspect it. See [Option B in the FAQ](#faq-why-jwts-and-not-opaque-tokens).
 
 </details>
 
 ---
 
-<details>
-<summary><strong><a id="example-5-elicitation--exchange-double-oauth"></a>Example 5: Elicitation + Exchange (Double OAuth)</strong></summary>
+### Upstream OAuth Credentials: Connectors
 
-When the upstream API requires separate OAuth credentials that may not exist yet. The gateway first elicits the credentials (user completes an OAuth flow), then exchanges the token on subsequent requests.
+Token exchange changes **which issuer** signs the user's token. Some upstreams (GitHub, Atlassian, Google) only accept **their own** tokens, issued to that user. That is a different problem: the user must authorize the upstream once, and the gateway must keep that credential.
 
-**Step 1 — Helm values include an elicitation secret:**
+In 2026.11.1 this is **connectors**. They replace the interactive elicitation flow (`tokenExchange.elicitation`, `entElicitation.interactive`, and the old "elicitation + exchange" example in this guide), which is deprecated.
 
-```yaml
-tokenExchange:
-  enabled: true
-  issuer: "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777"
-  tokenExpiration: 24h
-  elicitation:
-    secretName: "elicitation-oauth-secret"             # K8s secret with OAuth client credentials
-  subjectValidator:
-    validatorType: remote
-    remoteConfig:
-      url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
-  actorValidator:
-    validatorType: k8s
-  apiValidator:
-    validatorType: remote
-    remoteConfig:
-      url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/my-realm/protocol/openid-connect/certs"
-```
+- **Declare:** `entConnector` on an `EnterpriseAgentgatewayBackend`, on one MCP target, or on a policy. It names the provider's OAuth endpoints, your OAuth app and the scopes.
+- **Connect:** each user connects each target on the UI's **Connectors** page, or from a link the gateway returns when an agent calls a target the user has not connected.
+- **On demand:** clients that declare `elicitation.url` get a URL-mode `elicitation/create`; others get an error or tool result with the link.
+- **Store:** the identity service keeps the credential in its own PostgreSQL database, per user and per target. The agent and MCP client never see it.
+- **Per target:** one grant covers one MCP target, so a virtual MCP backend can use a different provider per target.
+- **Brokered elicitation** (`entElicitation.brokered`, the MCP-client-driven flow through the gateway's OAuth issuer) is still supported.
 
-**Step 2 — Policy with default mode (both elicitation and exchange):**
-
-```yaml
-apiVersion: enterpriseagentgateway.solo.io/v1alpha1
-kind: EnterpriseAgentgatewayPolicy
-metadata:
-  name: double-oauth-policy
-  namespace: default
-spec:
-  targetRefs:
-  - group: agentgateway.dev
-    kind: AgentgatewayBackend
-    name: mcp-backend
-  backend:
-    tokenExchange: {}                                  # No mode = both elicitation + exchange
-```
-
-When `mode` is omitted (or set to `TOKEN_EXCHANGE_MODE_UNSPECIFIED`), the gateway does both: elicit credentials if missing, then exchange the token on every request.
-
-</details>
+See [About connectors](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/about/), [Add a connector to a backend](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/configure/) and [Set up the identity service](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/identity-service/setup/).
 
 ---
 
 ## Downstream Policy Enforcement
 
-### CEL RBAC with OBO Claims
+### CEL Authorization with OBO Claims
 
-Downstream services (or AGW policies) can reference OBO token claims in CEL expressions for fine-grained access control:
+Gateway rules use `backend.mcp.authorization`, with CEL over `jwt.*` (the token the gateway validated) and `mcp.tool.*`. With `action: Allow`, any call no rule matches is denied, and hidden tools drop out of `tools/list`.
 
-**Delegation — policy on both user and agent:**
+- **Gateway-mediated:** CEL sees the inbound IdP token, so `jwt.groups` and other IdP claims work. Module G4's front door uses this.
+- **Agent-initiated:** CEL sees the STS token, so `jwt.act` is there (delegation), but IdP claims are there only if the STS allowlists them.
+
+**Delegation: policy on both user and agent:**
 
 ```yaml
-# Only allow agent "data-fetcher" to call the "query_database" MCP tool
+# Only agent "data-fetcher" may call "query_database"
 spec:
   backend:
     mcp:
-      rbac:
-      - tool: "query_database"
-        celExpression: >-
-          claims.act != null &&
-          claims.act.sub == "system:serviceaccount:agentgateway-system:data-fetcher"
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - "mcp.tool.name != 'query_database'"
+          - "mcp.tool.name == 'query_database' && has(jwt.act) && jwt.act.sub == 'system:serviceaccount:agentgateway-system:data-fetcher'"
 ```
 
-**Delegation — restrict by user group AND agent:**
+**Gateway-mediated: policy on user groups:**
 
 ```yaml
-# Only premium users via approved agents
+# Only admins may call "admin_tool"
 spec:
   backend:
     mcp:
-      rbac:
-      - tool: "premium_tool"
-        celExpression: >-
-          claims.groups.exists(g, g == 'premium') &&
-          claims.act.sub.startsWith('system:serviceaccount:agentgateway-system:')
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - "mcp.tool.name != 'admin_tool'"
+          - "mcp.tool.name == 'admin_tool' && 'admin' in jwt.groups"
 ```
 
-**Impersonation — policy on user only:**
-
-```yaml
-# Standard user-based RBAC (no act claim available)
-spec:
-  backend:
-    mcp:
-      rbac:
-      - tool: "admin_tool"
-        celExpression: >-
-          claims.groups.exists(g, g == 'admin')
-```
+A downstream service that you own can apply the same checks to the OBO token's `sub` and `act` itself.
 
 ### Audit Trail
 
@@ -1623,7 +1537,7 @@ sequenceDiagram
        "sub": "alice",                              ← preserved from Alice's JWT
        "aud": "service/default/mcp-backend.default.svc.cluster.local:8080",
        "scope": "openid profile",                   ← preserved from Alice's JWT
-       "exp": 1712275200,                            ← 24h from now (STS-configured TTL)
+       "exp": 1712192400,                            ← at most tokenExpiration (1h), never after Alice's token
        "iat": 1712188800
      }
      No "act" — the agent is invisible.
@@ -1672,9 +1586,9 @@ sequenceDiagram
 
     Note over S,K: Phase 3: STS Validation
     Note right of S: Subject Validator (remote/JWKS):<br/>Fetch IdP JWKS, verify signature ✓<br/>Extract sub=alice, may_act ✓
-    S->>K: POST /apis/authentication.k8s.io/<br/>v1/tokenreviews<br/>{ spec: { token: <SA JWT> } }
+    S->>K: TokenReview of the SA JWT<br/>(when k8sConfig.audiences is set)
     K-->>S: Authenticated ✓<br/>sub=system:serviceaccount:default:chat-agent<br/>iss=https://kubernetes.default.svc.cluster.local
-    Note right of S: Cross-validate:<br/>may_act.sub == actor.sub ✓<br/>may_act.iss == actor.iss ✓
+    Note right of S: Cross-validate:<br/>may_act.sub == actor.sub ✓
 
     S-->>A: OBO JWT (iss=STS, sub=alice,<br/>act={sub=chat-agent}, aud=mcp-backend)
     Note right of A: SDK caches OBO token<br/>(respects exp with 5s buffer)
@@ -1725,16 +1639,12 @@ sequenceDiagram
      → Extracts sub="alice", scope="openid profile"
      → Extracts may_act claim ✓
    → Actor Validator (k8s):
-     → Sends the SA token to K8s API server:
-       POST /apis/authentication.k8s.io/v1/tokenreviews
-       { "spec": { "token": "<chat-agent's-k8s-sa-jwt>" } }
-     → K8s verifies the SA token signature, checks expiration,
-       confirms the service account exists ✓
-     → K8s returns: sub="system:serviceaccount:default:chat-agent",
+     → Validates the SA token; with k8sConfig.audiences set it also runs
+       a TokenReview (right audience, service account still exists) ✓
+     → Actor identity: sub="system:serviceaccount:default:chat-agent",
        iss="https://kubernetes.default.svc.cluster.local"
    → Cross-validation:
      → may_act.sub == actor.sub? "system:serviceaccount:default:chat-agent" ✓
-     → may_act.iss == actor.iss? "https://kubernetes.default.svc.cluster.local" ✓
    → STS signs a new OBO JWT:
      {
        "iss": "enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777",
@@ -1784,7 +1694,7 @@ Common errors you'll encounter when setting up token exchange, what causes them,
 
 | Cause | How to Verify | Fix |
 |-------|--------------|-----|
-| Missing `mcp.authentication` on the policy | `kubectl get enterpriseagentgatewaypolicies -o yaml` — no `authentication` block | Add `mcp.authentication` with the IdP issuer and JWKS. AGW needs this to parse the Authorization header and extract the JWT for exchange. |
+| JWT auth strips the token before the exchange | The route has `traffic.jwtAuthentication` without `preserveToken: true` | Set `preserveToken: true` on that JWT policy. |
 | Missing `tokenExchange.mode` on the policy | Policy has no `tokenExchange` section | Add `tokenExchange: { mode: ExchangeOnly }` to the policy |
 | `STS_URI` not configured | Check `EnterpriseAgentgatewayParameters` exists and is referenced by the Gateway | Create the Parameters resource with `STS_URI` and link it via `infrastructure.parametersRef` on the Gateway |
 | Parameters not linked to Gateway | Gateway has no `infrastructure.parametersRef` | Add `parametersRef` pointing to your `EnterpriseAgentgatewayParameters` |
@@ -1809,10 +1719,12 @@ kubectl logs -n agentgateway-system deploy/agentgateway-proxy | grep -i "token e
 | Cause | Error Message | Fix |
 |-------|--------------|-----|
 | Subject token expired | `"error": "invalid_grant"` | The user's IdP JWT has expired. The client needs to refresh it before making the request. |
-| Subject token signature invalid | `"error": "invalid_grant"` | The `subjectValidator` JWKS URL is wrong or unreachable. Verify it points to the correct IdP JWKS endpoint. |
-| Subject token issuer mismatch | `"error": "invalid_grant"` | The `subjectValidator` expects tokens from issuer A, but the token is from issuer B. Check the JWKS URL matches the IdP. |
-| Missing `may_act` claim (delegation) | `"error": "invalid_grant"` | The subject token doesn't contain a `may_act` claim authorizing the actor. Add a hardcoded claim mapper in your IdP. |
-| `may_act` doesn't match actor | `"error": "invalid_grant"` | The `may_act.sub` or `may_act.iss` in the subject token doesn't match the actor token's identity. Verify the K8s SA name and issuer URL. |
+| Subject token signature invalid | `"error": "invalid_grant"` | The `subjectValidators` JWKS URL is wrong or unreachable. Verify it points to the correct IdP JWKS endpoint. |
+| Subject token issuer mismatch | `"error": "invalid_grant"` | The `subjectValidators` expect tokens from issuer A, but the token is from issuer B. Check the JWKS URL matches the IdP. |
+| Missing `may_act` claim (delegation) | Description: `subject token does not contain may_act claim` | The subject token doesn't contain a `may_act` claim authorizing the actor. Add a hardcoded claim mapper in your IdP. |
+| `may_act` doesn't match actor | Description: `actor subject ... does not match may_act claim` | `may_act.sub` in the subject token must equal the actor token's `sub`. Verify the K8s SA namespace and name. |
+| Requested scope not held (2026.11.0+) | `"error": "invalid_scope"` | The request's `scope` asks for something the subject token doesn't hold. Request fewer scopes, or omit `scope`. |
+| Issued token would expire at once | `"error": "invalid_grant"`, `subject token is expired` or `actor token is expired` | The subject or actor token has less than a second left. Refresh it. |
 | Wrong `grant_type` | `"error": "unsupported_grant_type"` | The STS received a non-RFC-8693 request. If using Entra ID, note it uses `jwt-bearer` not `token-exchange`. |
 
 **Debug steps:**
@@ -1848,10 +1760,10 @@ kubectl exec -n agentgateway-system deploy/enterprise-agentgateway -- \
 
 | Cause | How to Verify | Fix |
 |-------|--------------|-----|
-| Wrong issuer in `mcp.authentication` | Decode the OBO token — check `iss` | Set `mcp.authentication.issuer` to the STS issuer (e.g., `enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777`) |
+| Downstream trusts the wrong issuer | Decode the OBO token; check `iss` | Configure the downstream (or a gateway JWT policy in front of it) to trust the STS issuer, such as `enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777`. |
 | JWKS endpoint unreachable from downstream | `curl` the JWKS URL from the MCP server pod | Ensure the MCP server can reach the STS at port 7777. Check K8s DNS and network policies. |
-| Audience mismatch | Decode the OBO token — check `aud` | The `aud` claim must match one of the `audiences` configured in `mcp.authentication`. Check the `resource` parameter format. |
-| OBO token expired | Decode the OBO token — check `exp` | Increase `tokenExchange.tokenExpiration` in Helm values. Default is 24h. |
+| Audience mismatch | Decode the OBO token; check `aud` | The `aud` claim must match an audience the downstream accepts (or the JWT provider's `audiences`). Check the `resource` parameter format. |
+| OBO token expired | Decode the OBO token; check `exp` | The OBO token expires at the earliest of `tokenExpiration` (default `1h`) and the subject token's `exp`. Raising `tokenExpiration` does not help past the user's own token; refresh it. |
 
 **Debug steps:**
 ```bash
@@ -1869,13 +1781,13 @@ kubectl exec deploy/mcp-server -- curl -s \
 
 ### CEL RBAC Denies Access
 
-**Symptom:** The OBO token is valid, but a CEL RBAC rule rejects the request.
+**Symptom:** The OBO token is valid, but a CEL authorization rule rejects the request.
 
 | Cause | Fix |
 |-------|-----|
-| Policy checks `claims.act` but token has no `act` (impersonation) | Either switch to agent-initiated delegation (include actor token), or update the CEL expression to not require `act` |
-| Wrong K8s SA name in CEL expression | `claims.act.sub` is the full K8s SA path: `system:serviceaccount:{namespace}:{name}`. Verify namespace and name match. |
-| `groups` claim missing from OBO token | The STS only copies `sub`, `scope`, and optionally `act`. It does not copy `groups` from the IdP token. If you need groups-based RBAC, add group claims to the STS configuration. |
+| Policy checks `jwt.act` but token has no `act` (impersonation) | Either switch to agent-initiated delegation (include actor token), or update the CEL expression to not require `act` |
+| Wrong K8s SA name in CEL expression | `jwt.act.sub` is the full K8s SA path: `system:serviceaccount:{namespace}:{name}`. Verify namespace and name match. |
+| `groups` claim missing from OBO token | The STS copies extra subject claims only from its allowlist (`allowedSubjectClaims`, empty by default). For group rules at the gateway, use gateway-mediated exchange: CEL then sees the inbound IdP token's `jwt.groups`. |
 
 ### Debugging Checklist
 
@@ -1885,10 +1797,10 @@ When something isn't working, check these in order:
 1. Does the proxy have STS_URI and STS_AUTH_TOKEN?
    → kubectl exec proxy -- env | grep STS
 
-2. Is mcp.authentication configured on the policy?
+2. Is JWT auth set with preserveToken: true, and tokenExchange on the backend?
    → kubectl get enterpriseagentgatewaypolicies -o yaml
 
-3. Is the subjectValidator JWKS URL reachable from the STS?
+3. Is the subjectValidators JWKS URL reachable from the STS?
    → kubectl exec enterprise-agentgateway -- curl <jwks-url>
 
 4. Is the user's JWT valid (not expired, correct issuer)?
@@ -1901,10 +1813,10 @@ When something isn't working, check these in order:
    → kubectl exec mcp-server -- curl <sts-jwks-url>
 
 7. Does the aud match what the downstream expects?
-   → Compare OBO token aud with mcp.authentication.audiences
+   → Compare OBO token aud with the audiences the downstream accepts
 ```
 
-> **Hands-on debugging:** The [Flow 13 lab](../flow13-token-exchange/flow13-gateway-mediated-token-exchange/) includes an `echo_token` MCP tool that returns the exact token the MCP server received — useful for verifying that exchange happened and the claims are correct.
+> **Hands-on debugging:** [Module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md) calls a `whoami` tool that reports the caller and the token's issuer, which shows whether the exchange happened.
 
 ---
 
@@ -1972,7 +1884,7 @@ Ask these early in the conversation to understand the customer's requirements:
 
 → **Recommendation:** Gateway-mediated impersonation with AGW built-in STS.
 - Okta as IdP (inbound auth), AGW STS for exchange
-- `subjectValidator` points to Okta's JWKS
+- `subjectValidators` points to Okta's JWKS
 - Zero agent code changes — proxy handles everything
 - Downstream MCP servers trust one issuer (the STS)
 
@@ -1987,7 +1899,7 @@ Ask these early in the conversation to understand the customer's requirements:
 **Scenario 3: "We have multiple IdPs (Okta for employees, Azure AD for partners) and want a unified trust model."**
 
 → **Recommendation:** Gateway-mediated impersonation with AGW built-in STS.
-- Configure `subjectValidator` with multiple JWKS sources (or use a single IdP federation point)
+- Configure `subjectValidators` with one entry per IdP (or use a single IdP federation point)
 - All downstream services trust one issuer (the STS) regardless of which IdP the user came from
 - Eliminates the N×M trust problem (N IdPs × M downstreams)
 
@@ -1997,7 +1909,20 @@ Ask these early in the conversation to understand the customer's requirements:
 - **Short-lived JWTs:** Set `tokenExchange.tokenExpiration` to `5m`. Tokens expire fast, no introspection needed. Gap: 5-minute replay window.
 - **Opaque tokens:** Use Ory Hydra or PingFederate as external STS. MCP servers call introspection per request. Trade-off: network call per request, STS availability dependency.
 
-**Scenario 5: "Our agents are not in Kubernetes."**
+**Scenario 5: "We use Entra ID, and our MCP servers call Microsoft Graph as the user."**
+
+**Recommendation:** the Entra on-behalf-of preset, `backend.entTokenExchange.entra`.
+- The proxy calls Entra's token endpoint directly; no STS.
+- Graph only accepts Entra tokens, so the Solo STS can't help here.
+- Each hop's app registration must match the incoming token's audience.
+
+**Scenario 6: "Our agents need each user's own GitHub (or Atlassian) token."**
+
+**Recommendation:** connectors (`entConnector`), not token exchange.
+- Each user connects the upstream once; the identity service keeps the credential.
+- See [Upstream OAuth Credentials: Connectors](#upstream-oauth-credentials-connectors).
+
+**Scenario 7: "Our agents are not in Kubernetes."**
 
 → **Recommendation:** Gateway-mediated impersonation (no actor token needed) or agent-initiated with a custom actor identity.
 - Gateway-mediated doesn't need an actor token — works with any agent platform
@@ -2009,7 +1934,7 @@ Ask these early in the conversation to understand the customer's requirements:
 |-----------|----------|
 | "We already forward tokens — why add complexity?" | Token exchange is about trust boundaries. Forwarding works with one IdP and one downstream. At scale (multiple IdPs, multiple downstreams, multiple agents), each downstream must trust every IdP. Token exchange collapses this to one trust relationship. Also, forwarding leaks IdP-specific claims (`realm_access`, `session_state`) to every downstream. |
 | "Can't we just use mutual TLS instead?" | mTLS authenticates the **connection** (which service is calling), not the **user**. Token exchange authenticates the **user** (who requested the action). They're complementary — you can use mTLS between agent and gateway, and token exchange for user identity propagation. |
-| "Our IdP already does token exchange — why use AGW's STS?" | If your IdP supports RFC 8693, you can use it as an external STS (`STS_URI` → IdP endpoint). AGW's built-in STS is useful when: (a) your IdP doesn't support RFC 8693 (Auth0, older Okta), (b) you want the STS colocated with the gateway for latency, (c) you want to avoid IdP vendor lock-in on the exchange logic. |
+| "Our IdP already does token exchange — why use AGW's STS?" | If your IdP supports RFC 8693, the proxy can exchange there directly with `backend.auth.oauthTokenExchange` (or the Okta, Google or Entra presets). AGW's built-in STS is useful when: (a) your IdP doesn't support RFC 8693 (Auth0, older Okta), (b) you want the STS colocated with the gateway for latency, (c) you want to avoid IdP vendor lock-in on the exchange logic. |
 | "This seems like overkill for our use case." | Start with the simplest pattern. If your agent calls one downstream and the IdP token is fine as-is, use passthrough. Token exchange becomes valuable when you add: multiple agents, multiple downstreams, audit requirements, or multi-IdP environments. It's a spectrum — you can start simple and add exchange later without changing downstream services (just add the policy). |
 | "What about performance? Isn't an extra hop slow?" | The built-in STS runs in-cluster (microseconds of network latency). JWT signing is ~1ms. The bigger cost is NOT using exchange — without it, every downstream independently validates against every IdP's JWKS. With exchange, downstreams cache one JWKS. Also, gateway-mediated exchange adds no latency from the agent's perspective — the proxy handles it in the request path. |
 
@@ -2033,7 +1958,7 @@ The built-in STS always issues **JWTs** (signed, self-contained tokens) — not 
 
 ### Can I Use Opaque Tokens with an External STS?
 
-**Partially.** If you use an external STS that issues opaque tokens, AGW's proxy will forward whatever token the STS returns. However, AGW's downstream validation (`mcp.authentication`, `traffic.jwtAuthentication`) only supports **JWKS-based JWT validation** — it cannot call an introspection endpoint. So you have two options:
+**Partially.** If you use an external STS that issues opaque tokens, AGW's proxy will forward whatever token the STS returns. However, AGW's JWT validation (`traffic.jwtAuthentication`) only supports **JWKS-based JWT validation** — it cannot call an introspection endpoint. So you have two options:
 
 **Option A: External STS issues JWTs (recommended)**
 
@@ -2065,11 +1990,11 @@ Skip AGW's downstream auth and let the MCP server validate opaque tokens itself:
 
 Configuration changes vs the standard flow:
 
-1. **`EnterpriseAgentgatewayParameters`** — `STS_URI` points to the external STS token exchange endpoint
-2. **`EnterpriseAgentgatewayPolicy`** — set `tokenExchange.mode: ExchangeOnly` and **keep `mcp.authentication` pointing at the IdP issuer** (e.g., Keycloak). AGW needs `mcp.authentication` to validate and parse the **inbound** IdP JWT so it can extract it for exchange. Without it, AGW doesn't read the Authorization header and the exchange never triggers. After the exchange, AGW forwards the opaque token to the MCP server without further validation (it can't validate opaque tokens via JWKS).
-3. **MCP server** — must call the external STS introspection endpoint (`POST /introspect` per [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662)) on every request to validate the opaque token and extract claims
+1. **`EnterpriseAgentgatewayPolicy`:** `backend.auth.oauthTokenExchange` pointing at the external STS token endpoint ([Example 4](#example-4-external-sts)).
+2. **Inbound validation (optional):** a `traffic.jwtAuthentication` policy on the IdP issuer, with `preserveToken: true`. The gateway forwards the opaque token without validating it.
+3. **MCP server:** must call the external STS introspection endpoint (`POST /introspect` per [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662)) on every request to validate the opaque token and extract claims.
 
-> **See also:** [Flow 13b: External STS with Opaque Token Exchange](../flow13-token-exchange/flow13b-external-sts-opaque-token/) — end-to-end lab demonstrating this pattern with a Python STS, including the `mcp.authentication` + `tokenExchange` policy configuration.
+> **See also:** [Standard token exchange (RFC 8693)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/standard/).
 
 **Trade-offs of Option B:**
 
@@ -2092,11 +2017,11 @@ This section covers how to integrate AGW token exchange with common identity pro
 | Provider | RFC 8693 Token Exchange | OBO Grant Type | Token Format | Introspection (RFC 7662) | AGW Integration |
 |---|---|---|---|---|---|
 | **AGW Built-in STS** | Yes | — | JWT | No (JWKS only) | Native — Examples 1-3 above |
-| **Keycloak** | Yes | — | JWT | Yes | Fully compatible — used in all lab examples |
-| **Okta** | Yes (Custom Auth Server) | — | JWT | Yes | Fully compatible — see below |
-| **Microsoft Entra ID** | No — uses `jwt-bearer` | `urn:ietf:params:oauth:grant-type:jwt-bearer` | JWT | No | Requires AGW's native Entra support — see below |
+| **Keycloak** | Yes | — | JWT | Yes | Fully compatible; the IdP in module G4 |
+| **Okta** | Yes (Custom Auth Server) | — | JWT | Yes | `oauthTokenExchange` or the `okta` preset; see below |
+| **Microsoft Entra ID** | No (uses `jwt-bearer`) | `urn:ietf:params:oauth:grant-type:jwt-bearer` | JWT | No | The `entTokenExchange.entra` preset; see below |
 | **Auth0** | No | — | JWT | No | Use as IdP only (inbound auth), not as external STS |
-| **Google Cloud STS** | Yes | — | OAuth access token | No | Specialized for GCP workload identity — see below |
+| **Google Cloud STS** | Yes | — | OAuth access token | No | The `google` preset, for GCP workload identity; see below |
 | **PingFederate** | Yes | — | JWT or reference token | Yes | Compatible — similar to Keycloak setup |
 | **Ory Hydra** | Yes | — | JWT or opaque | Yes | Fully compatible — only OSS STS with native opaque tokens |
 
@@ -2106,9 +2031,9 @@ This section covers how to integrate AGW token exchange with common identity pro
 
 Keycloak is used throughout this doc and the lab examples. It supports RFC 8693 natively and is the simplest external STS to integrate with AGW.
 
-**As IdP (inbound auth):** Standard OIDC — Authorization Code Flow or Direct Access Grant. Configure `mcp.authentication` or `subjectValidator` with the Keycloak realm's JWKS URL.
+**As IdP (inbound auth):** Standard OIDC: Authorization Code Flow or Direct Access Grant. Configure `traffic.jwtAuthentication` or `subjectValidators` with the Keycloak realm's JWKS URL.
 
-**As external STS:** Point `STS_URI` at Keycloak's token endpoint. Keycloak validates the subject token and issues a new JWT signed by the realm's key.
+**As external STS:** Point `backend.auth.oauthTokenExchange` at Keycloak's token endpoint. Keycloak validates the subject token and issues a new JWT signed by the realm's key.
 
 **Key details:**
 - Token endpoint: `https://{host}/realms/{realm}/protocol/openid-connect/token`
@@ -2119,7 +2044,7 @@ Keycloak is used throughout this doc and the lab examples. It supports RFC 8693 
 
 **AGW configuration:** See [Example 1](#example-1-built-in-sts--gateway-mediated-exchange-impersonation) (as IdP) or [Example 4](#example-4-external-sts) (as external STS).
 
-> **Labs:** [Flow 13: Gateway-Mediated Token Exchange](../flow13-token-exchange/flow13-gateway-mediated-token-exchange/) · [Flow 13b: External STS with Opaque Tokens](../flow13-token-exchange/flow13b-external-sts-opaque-token/)
+> **Hands-on:** [Module G4](../agentic-platform-demo/modules/G4-token-flow-obo.md) uses Keycloak as the IdP with the built-in STS.
 
 ---
 
@@ -2129,9 +2054,9 @@ Okta supports RFC 8693 token exchange on **Custom Authorization Servers** (requi
 
 > **Docs:** [Set up OAuth 2.0 On-Behalf-Of Token Exchange](https://developer.okta.com/docs/guides/set-up-token-exchange/main/) · [Authorization Servers](https://developer.okta.com/docs/concepts/auth-servers/)
 
-**As IdP (inbound auth):** Standard OIDC. Configure `mcp.authentication` or `subjectValidator` with the Custom Authorization Server's JWKS URL.
+**As IdP (inbound auth):** Standard OIDC. Configure `traffic.jwtAuthentication` or `subjectValidators` with the Custom Authorization Server's JWKS URL.
 
-**As external STS:** Point `STS_URI` at the Custom Authorization Server's token endpoint. Okta validates the subject token against access policies and issues a new JWT.
+**As external STS:** Point `backend.auth.oauthTokenExchange` (or the `entTokenExchange.okta` preset) at the Custom Authorization Server's token endpoint. Okta validates the subject token against access policies and issues a new JWT.
 
 **Key details:**
 - Token endpoint: `https://{yourOktaDomain}/oauth2/{authServerId}/v1/token`
@@ -2167,37 +2092,31 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 5. Create **access policies** + rules that allow the service app to request the custom scopes
 6. If using a second authorization server, add the first as a **trusted server**
 
-**AGW configuration (Okta as external STS):**
+**AGW configuration (Okta as external STS), shape only:**
 
 ```yaml
-# EnterpriseAgentgatewayParameters
-spec:
-  env:
-  - name: STS_URI
-    value: https://{yourOktaDomain}/oauth2/{authServerId}/v1/token
-
 # EnterpriseAgentgatewayPolicy
 spec:
   backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "https://{yourOktaDomain}/oauth2/{authServerId}"  # Okta IdP issuer
-        jwks:
-          url: "https://{yourOktaDomain}/oauth2/{authServerId}/v1/keys"
-    tokenExchange:
-      mode: ExchangeOnly
+    auth:
+      oauthTokenExchange:
+        url: https://{yourOktaDomain}/oauth2/{authServerId}/v1/token
+        audiences: ["{authorization_server_audience}"]
+        scopes: ["api:access:read"]
+        clientAuth:
+          clientId: "{service_app_client_id}"
+          secretRef: { name: okta-service-app, key: client_secret }
 ```
 
-> **Note:** When Okta is both the IdP and the external STS (same or different Custom Authorization Servers), `mcp.authentication` and `STS_URI` may point to the same Okta domain. The `mcp.authentication` validates the inbound JWT so AGW can extract it; the `STS_URI` is where AGW sends the exchange request.
+> **Note:** When Okta is both the IdP and the token exchange server, the inbound JWT policy and `oauthTokenExchange` point at the same Okta domain. The JWT policy validates the inbound token (keep it with `preserveToken: true`); `oauthTokenExchange` is where the proxy sends the exchange.
 
 ---
 
 ### Microsoft Entra ID (Azure AD)
 
-Entra ID does **not** support RFC 8693 (`urn:ietf:params:oauth:grant-type:token-exchange`). Instead, it uses its own OBO grant type: `urn:ietf:params:oauth:grant-type:jwt-bearer`. This means you cannot point AGW's `STS_URI` at Entra's token endpoint — AGW sends RFC 8693 requests, which Entra will reject with `unsupported_grant_type`.
+Entra ID does **not** support RFC 8693 (`urn:ietf:params:oauth:grant-type:token-exchange`). Instead, it uses its own OBO grant type: `urn:ietf:params:oauth:grant-type:jwt-bearer`. An RFC 8693 request to Entra fails with `unsupported_grant_type`, so use the Entra preset below.
 
-> **Docs:** [Microsoft identity platform and OAuth 2.0 On-Behalf-Of flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow) · [AGW Entra OBO support](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/obo/)
+> **Docs:** [Microsoft identity platform and OAuth 2.0 On-Behalf-Of flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow) · [AGW Entra OBO](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/)
 
 **Entra's `jwt-bearer` grant (not RFC 8693):**
 
@@ -2222,20 +2141,53 @@ Key differences from RFC 8693:
 
 **AGW integration options:**
 
-**Option A: AGW's native Entra support (recommended)**
+**Option A: the Entra on-behalf-of preset (recommended)**
 
-AGW has built-in support for Entra's `jwt-bearer` grant type. See the [AGW docs on Entra OBO](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/obo/) for configuration.
+`backend.entTokenExchange.entra` sends the `jwt-bearer` request **from the proxy to Entra directly**. No STS, no `STS_URI`, no Helm `tokenExchange` settings. From the [Entra OBO docs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/):
+
+```yaml
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: entra-obo-policy
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: enterpriseagentgateway.solo.io
+    kind: EnterpriseAgentgatewayBackend
+    name: graph-me-mcp
+  backend:
+    entTokenExchange:
+      entra:
+        tenantId: "${ENTRA_TENANT_ID}"            # a GUID; not a domain, not "common"
+        scopes:
+        - https://graph.microsoft.com/User.Read
+        clientAuth:
+          clientId: "${ENTRA_CLIENT_ID}"           # must match the incoming token's audience
+          clientSecretRef:                         # or certificateKeyPairRef
+            name: entra-obo-client-secret
+            key: client_secret
+        backendRef:                                # a backend for login.microsoftonline.com
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: entra-login
+```
+
+- **Client auth:** a client secret, or a certificate (`certificateKeyPairRef`, a TLS secret).
+- **Validate first:** the preset does not validate the user's token. Add JWT authentication on the Entra tenant's JWKS, with `preserveToken: true` so the preset still finds the token.
+- **Deprecated:** `backend.tokenExchange.entra`, which sent the exchange through the STS.
+- **Multi-hop:** each hop needs its own policy and app registration, matching the audience of the token it receives.
 
 **Option B: Entra as IdP only + AGW built-in STS**
 
-Use Entra as the IdP (inbound auth) and AGW's built-in STS for the exchange. The `subjectValidator` is configured with Entra's JWKS:
+Use Entra as the IdP (inbound auth) and AGW's built-in STS for the exchange, when your own downstreams should trust one STS issuer. The `subjectValidators` use Entra's JWKS:
 
 ```yaml
 # Helm values
 tokenExchange:
   enabled: true
-  subjectValidator:
-    validatorType: remote
+  subjectValidators:
+  - validatorType: remote
     remoteConfig:
       url: "https://login.microsoftonline.com/{tenant}/discovery/v2.0/keys"
 ```
@@ -2243,21 +2195,27 @@ tokenExchange:
 ```yaml
 # EnterpriseAgentgatewayPolicy
 spec:
-  backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "https://login.microsoftonline.com/{tenant}/v2.0"
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+      - issuer: "https://login.microsoftonline.com/{tenant}/v2.0"
         audiences:
         - "{client_id}"            # App registration's Application (client) ID
         jwks:
-          url: "https://login.microsoftonline.com/{tenant}/discovery/v2.0/keys"
+          remote:
+            backendRef: { name: entra-login, kind: AgentgatewayBackend, group: agentgateway.dev }
+            jwksPath: /{tenant}/discovery/v2.0/keys
+  backend:
     tokenExchange:
       mode: ExchangeOnly
 ```
 
+Note: Entra tokens carry `scp`, not `scope`, so in 2026.11.1 the STS does not check requested scopes against them.
+
 **Entra-specific notes:**
-- Tenant can be a GUID, `common`, `organizations`, or `consumers`
+- For JWT validation the tenant can be a GUID, `common`, `organizations`, or `consumers`. The OBO preset needs the GUID.
 - JWKS URL: `https://login.microsoftonline.com/{tenant}/discovery/v2.0/keys`
 - Issuer format: `https://login.microsoftonline.com/{tenant}/v2.0` (v2.0 endpoint) or `https://sts.windows.net/{tenant}/` (v1.0)
 - Entra access tokens include `oid` (object ID) in addition to `sub` — the `sub` is a pairwise identifier (different per app), while `oid` is the user's unique directory ID
@@ -2278,18 +2236,18 @@ Google Cloud STS supports RFC 8693 but is specialized for **workload identity fe
 - `audience` must be a full GCP resource name (workload identity pool provider)
 - Primarily for authenticating workloads running outside GCP to access GCP APIs
 
-**AGW integration:** Google Cloud STS is typically not used as an external STS for AGW token exchange. Instead, use Google as an **IdP** via OIDC:
+**AGW integration:**
+- **GCP APIs with an exchanged token:** the `backend.entTokenExchange.google` preset runs the exchange in the proxy. See [Identity provider exchange](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/).
+- **Google as IdP** for the built-in STS:
 
 ```yaml
-# Helm values — subjectValidator trusts Google OIDC
+# Helm values: subjectValidators trust Google OIDC
 tokenExchange:
-  subjectValidator:
-    validatorType: remote
+  subjectValidators:
+  - validatorType: remote
     remoteConfig:
       url: "https://www.googleapis.com/oauth2/v3/certs"
 ```
-
-If your agents need GCP API access with user context, consider having the agent exchange tokens directly with Google Cloud STS (agent-initiated, outside of AGW).
 
 ---
 
@@ -2302,23 +2260,26 @@ Auth0 does **not** support RFC 8693 token exchange. It cannot be used as an exte
 **AGW integration:** Auth0 works as an **IdP only** (inbound auth):
 
 ```yaml
-# Helm values — subjectValidator trusts Auth0
+# Helm values: subjectValidators trust Auth0
 tokenExchange:
-  subjectValidator:
-    validatorType: remote
+  subjectValidators:
+  - validatorType: remote
     remoteConfig:
       url: "https://{yourAuth0Domain}/.well-known/jwks.json"
 
-# EnterpriseAgentgatewayPolicy
+# EnterpriseAgentgatewayPolicy (inbound validation)
 spec:
-  backend:
-    mcp:
-      authentication:
-        issuer: "https://{yourAuth0Domain}/"     # Note trailing slash
+  traffic:
+    jwtAuthentication:
+      preserveToken: true
+      providers:
+      - issuer: "https://{yourAuth0Domain}/"     # Note trailing slash
         audiences:
         - "{api_identifier}"                      # Auth0 API audience
         jwks:
-          url: "https://{yourAuth0Domain}/.well-known/jwks.json"
+          remote:
+            backendRef: { name: auth0, kind: AgentgatewayBackend, group: agentgateway.dev }
+            jwksPath: /.well-known/jwks.json
 ```
 
 For token exchange, use AGW's built-in STS or another RFC 8693-compliant external STS.
@@ -2327,7 +2288,7 @@ For token exchange, use AGW's built-in STS or another RFC 8693-compliant externa
 
 ### Ory Hydra
 
-Ory Hydra is the only open-source provider that supports RFC 8693 token exchange **and** native opaque tokens. This makes it the best production alternative to the custom Python STS in the [Flow 13b lab](../flow13-token-exchange/flow13b-external-sts-opaque-token/).
+Ory Hydra is the only open-source provider that supports RFC 8693 token exchange **and** native opaque tokens. This makes it a production option when you need opaque tokens.
 
 > **Docs:** [Ory Hydra](https://www.ory.sh/docs/hydra/) · [Token Exchange](https://www.ory.sh/docs/oauth2-oidc/token-exchange)
 
@@ -2342,26 +2303,20 @@ Ory Hydra is the only open-source provider that supports RFC 8693 token exchange
 **AGW configuration (Hydra as external STS with opaque tokens):**
 
 ```yaml
-# EnterpriseAgentgatewayParameters
-spec:
-  env:
-  - name: STS_URI
-    value: https://{hydra-public}/oauth2/token
-
-# EnterpriseAgentgatewayPolicy — mcp.authentication validates inbound IdP JWT
+# EnterpriseAgentgatewayPolicy: exchange at Hydra in the proxy (shape only)
 spec:
   backend:
-    mcp:
-      authentication:
-        mode: Strict
-        issuer: "https://{idp-issuer}"           # Your IdP (Keycloak, Okta, etc.)
-        jwks:
-          url: "https://{idp-issuer}/.well-known/jwks.json"
-    tokenExchange:
-      mode: ExchangeOnly
+    auth:
+      oauthTokenExchange:
+        url: https://{hydra-public}/oauth2/token
+        clientAuth:
+          clientId: "{hydra_client_id}"
+          secretRef: { name: hydra-client, key: client_secret }
 ```
 
-The MCP server introspects opaque tokens at `https://{hydra-admin}/oauth2/introspect`. Same pattern as the Flow 13b lab, but with a production-grade STS.
+Validate the inbound IdP JWT with a `traffic.jwtAuthentication` policy (`preserveToken: true`).
+
+The MCP server introspects opaque tokens at `https://{hydra-admin}/oauth2/introspect`.
 
 ---
 
@@ -2379,7 +2334,7 @@ PingFederate supports RFC 8693 token exchange and can issue both JWTs and **refe
 - Supports RFC 7662 introspection
 - Token exchange must be enabled via processor policies in the admin console
 
-**AGW configuration:** Same pattern as Keycloak or Okta — configure `STS_URI` to PingFederate's token endpoint and `mcp.authentication` to the IdP's JWKS.
+**AGW configuration:** Same pattern as Keycloak or Okta: `backend.auth.oauthTokenExchange` to PingFederate's token endpoint, and `traffic.jwtAuthentication` on the IdP's JWKS.
 
 ---
 
@@ -2392,23 +2347,22 @@ Does your IdP support RFC 8693 token exchange?
 │   │
 │   ├─ Do you want the IdP to be the external STS?
 │   │   │
-│   │   ├─ YES → Example 4: STS_URI → IdP token endpoint
-│   │   │         mcp.authentication → same IdP (validates inbound JWT)
+│   │   ├─ YES → Example 4: oauthTokenExchange → IdP token endpoint
+│   │   │         jwtAuthentication → same IdP (validates inbound JWT)
 │   │   │
 │   │   └─ NO → Examples 1-3: Use AGW built-in STS
-│   │            subjectValidator → IdP JWKS (validates inbound JWT)
+│   │            subjectValidators → IdP JWKS (validates inbound JWT)
 │   │
 │   └─ Do you need opaque tokens?
 │       │
 │       ├─ YES → Ory Hydra or PingFederate (native opaque)
-│       │         or custom STS (Flow 13b lab)
 │       │         MCP server must implement RFC 7662 introspection
 │       │
 │       └─ NO → Any RFC 8693 provider works (JWT exchange)
 │
 ├─ NO, uses jwt-bearer (Entra ID)
 │   │
-│   ├─ Use AGW's native Entra support (Option A, recommended)
+│   ├─ Use the entTokenExchange.entra preset (Option A, recommended)
 │   │
 │   └─ Or use Entra as IdP only + AGW built-in STS (Option B)
 │
@@ -2428,28 +2382,30 @@ Does your IdP support RFC 8693 token exchange?
 | **Subject Token** | — | The user's original JWT from the identity provider (Keycloak, Okta, Auth0, etc.). This is the token being exchanged — it represents "who the user is." The `sub` (subject) claim in the OBO token comes from this token. |
 | **Actor Token** | — | The agent's identity token — a Kubernetes service account JWT. Automatically mounted by K8s into every pod at `/var/run/secrets/kubernetes.io/serviceaccount/token`. This represents "which agent is making the call." Only used in delegation. |
 | **Subject** | `sub` | The user's identity — carried from the subject token into the OBO token. Example: `"sub": "user-123"`. |
-| **Actor** | `act` | Nested object identifying the agent that is acting on behalf of the user. Only present in delegation tokens. Example: `"act": { "sub": "system:serviceaccount:ns:sa" }`. |
+| **Actor** | `act` | Nested object identifying the agent that is acting on behalf of the user. Only present in delegation tokens. In an agent chain, earlier actors nest inside it. Example: `"act": { "sub": "system:serviceaccount:ns:sa" }`. |
 | **Issuer** | `iss` | Who signed the token. In OBO tokens, this is the STS (e.g. `"iss": "enterprise-agentgateway.agentgateway-system.svc.cluster.local"`), not the original IdP. Downstream services trust this issuer. |
 | **Audience** | `aud` | Who the token is intended for. Set by the `resource` parameter during exchange. Example: `"aud": "mcp-server.default.svc.cluster.local"`. Downstream services should verify this matches their own identity. |
 | **May Act** | `may_act` | A claim in the user's JWT that explicitly authorizes a specific agent to perform delegation. Without it, the STS rejects delegation requests. Example: `"may_act": { "sub": "system:serviceaccount:ns:sa" }`. |
 | **Scope** | `scope` | Space-delimited permissions in the OBO token. Can be downscoped during exchange (request fewer than the original token granted). Example: `"scope": "read:data write:data"`. |
 | **Delegation** | `sub` + `act` | An exchange that preserves both identities. The OBO token contains `sub` (user) + `act` (agent). Downstream can enforce policies on both. |
 | **Impersonation** | `sub` only | An exchange that preserves only the user's identity. The OBO token contains `sub` (user) with no `act` claim. The agent is invisible to downstream. |
+| **Connector** | — | A declared upstream OAuth provider (`entConnector`). Each user connects it once per MCP target; the identity service stores that user's upstream token and the gateway injects it. Replaces interactive elicitation. |
 | **OBO Token** | — | The new JWT issued by the STS after exchange. Signed by the STS (not the original IdP). This is what the downstream service receives. |
-| **Gateway-Mediated** | — | The proxy (data plane) calls the STS automatically — your agent doesn't need to know the STS exists. Always produces impersonation tokens. |
+| **Gateway-Mediated** | — | The proxy (data plane) calls the STS automatically — your agent doesn't need to know the STS exists. With the Solo STS, always produces impersonation tokens. |
 | **Agent-Initiated** | — | The agent calls the STS directly. Supports both delegation (with actor token) and impersonation (without). Required for delegation; optional for impersonation when the agent needs control over exchange parameters. |
 
 ---
 
 ## Reference
 
-- [About OBO & Elicitations](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/about/)
-- [OBO Token Exchange Setup](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/obo/)
-- [Elicitations](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/elicitations/)
-- [Enterprise API — TokenExchangeMode](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#tokenexchangemode)
-- [Enterprise API — TokenExchangeCfg](https://docs.solo.io/agentgateway/2.2.x/reference/api/solo/#tokenexchangecfg)
-- [Helm Values](https://docs.solo.io/agentgateway/2.2.x/reference/helm/agentgateway/)
-- [RFC 8693 — OAuth 2.0 Token Exchange](https://datatracker.ietf.org/doc/html/rfc8693)
-- [Microsoft Entra ID OBO](https://docs.solo.io/agentgateway/2.2.x/security/obo-elicitations/obo/) — AGW also supports Azure AD's native `jwt-bearer` grant as an alternative to the built-in STS
+- [Token exchange options](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/)
+- [About the Solo STS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/about/) · [Impersonation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/impersonation/) · [Delegation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/delegation/)
+- [Standard token exchange (RFC 8693)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/standard/) · [JWT bearer grant](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/jwt-bearer/)
+- [Microsoft Entra ID OBO preset](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/) · [Identity provider exchanges](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/)
+- [Connectors](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/about/) · [Identity service](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/identity-service/about/) · [STS elicitation (brokered)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/elicitation/)
+- [JWT authentication](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/) · [MCP auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/about/)
+- [Enterprise API reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/api/solo/) · [Helm reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/helm/)
+- [Module G4: OBO via the gateway token service](../agentic-platform-demo/modules/G4-token-flow-obo.md) (delegation module G9 coming)
+- [RFC 8693: OAuth 2.0 Token Exchange](https://datatracker.ietf.org/doc/html/rfc8693)
 - [Setting up A2A OAuth User Delegation (Blog)](https://www.solo.io/blog/setting-up-a2a-oauth-user-delegation)
 - [MCP Authorization Patterns for Upstream API Calls (Blog)](https://www.solo.io/blog/mcp-authorization-patterns)

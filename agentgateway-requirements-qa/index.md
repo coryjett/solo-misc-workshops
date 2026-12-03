@@ -1,10 +1,18 @@
 # agentgateway Enterprise: AI gateway requirements Q&A
 
-Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identity, policy, LLM traffic, security, observability, reliability, operations), checked against agentgateway Enterprise v2026.10.1 source and docs in October 2026. Where possible, behavior was also tested on the open-source standalone binary (v1.7.0-alpha.1), which shares the data plane code for these features.
+Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identity, policy, LLM traffic, security, observability, reliability, operations), verified against Solo Enterprise for agentgateway **v2026.11.1** (the 2026.11 LTS) and its docs in December 2026. The answers were first checked against v2026.10.1 in October 2026; answers that name a feature changed since then were re-checked. Where possible, behavior was also tested on the open-source standalone binary (v1.7.0-alpha.1), which shares the data plane code for these features.
 
 - ✅ = tested
 - 📄 = confirmed in source or docs only (enterprise-only, or needs a cluster)
 - ⚠️ = gap or caveat
+
+**What changed in 2026.11.1 that affects these answers**
+- **Connectors replace interactive elicitation** for per-user upstream OAuth credentials (`entConnector`, the identity service, the **Connectors** page). Brokered elicitation stays.
+- **Entra on-behalf-of preset:** `backend.entTokenExchange.entra`. The proxy calls Entra directly; no STS.
+- **Generic token exchange in the proxy:** `backend.auth.oauthTokenExchange` for any RFC 8693 or JWT bearer token endpoint.
+- **Built-in STS:** actor tokens, `may_act` and nested `act` for delegation chains; requested scopes must be held by the subject token; `tokenExpiration` is now a maximum.
+- **Budgets** are `EnterpriseAgentgatewayBudget` resources, with notifications.
+- Docs links on this page point at the 2026.11.1 docs.
 
 ## Contents
 
@@ -96,7 +104,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
   - A `Last-Event-ID` header is forwarded blindly to every target.
   - Nothing is buffered or replayed.
 
-**Docs:** [MCP overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/about/) · [Session routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/session/)
+**Docs:** [MCP overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/about/) · [Session routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/session/)
 
 [Back to contents](#contents)
 
@@ -111,12 +119,12 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 
 - 📄 **The 2026-07-28 spec added cache hints** (`ttlMs`, `cacheScope`) on `server/discover`, list calls and reads.
 - 📄 **The gateway sets them to `ttlMs: 0`, `cacheScope: private`** on everything it proxies. Lists are filtered per user by policy, so a shared cache would leak one user's tools to another.
-- 📄 **Internal cache:** Enterprise keeps the federated tool list per session for search and code mode. Not configurable.
+- 📄 **Internal cache:** Enterprise keeps the federated tool list per session for search and code mode (`spec.entMcp.toolMode` on an `EnterpriseAgentgatewayBackend`). Not configurable. Search mode is shown in [module G5](../workshops/agentic-platform-demo/modules/G5-mcp-tool-search.md) of the agentic platform demo.
 - 📄 **No tool result cache.** Results depend on the user and the moment, so caching belongs in the MCP server.
 - 📄 **LLM semantic cache:** available only through an external integration (vLLM Semantic Router via ExtProc).
 - Change notifications (`listChanged`) pass through.
 
-**Docs:** [MCP spec compatibility](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/spec-compatibility/)
+**Docs:** [MCP spec compatibility](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/spec-compatibility/) · [Tool modes](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-mode/)
 
 [Back to contents](#contents)
 
@@ -138,7 +146,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 - **gRPC:** through a REST / grpc-gateway endpoint.
 - **Policies still apply:** outbound credentials (item 22), plus MCP authentication, tool access, rate limits and guardrails on the generated tools.
 
-**Docs:** [OpenAPI to MCP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/openapi/) · [Composable MCP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/composable/)
+**Docs:** [OpenAPI to MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/openapi/) · [Composable MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/composable/)
 
 [Back to contents](#contents)
 
@@ -164,7 +172,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 | Cancel / poll / stream | ✅ | `tasks/cancel`, `tasks/get`, `GetTask`, `CancelTask` and SSE pass through. SSE is streamed, not buffered |
 | Logs | ✅ ⚠️ | JSON responses log `a2a.method`, `a2a.task.state` and `a2a.context.id`. **SSE (`message/stream`) logs only the method.** A request denied by authorization logs as plain HTTP |
 
-**Docs:** [A2A](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/agent/a2a/)
+**Docs:** [A2A](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/agent/a2a/)
 
 [Back to contents](#contents)
 
@@ -195,7 +203,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 - A listener option `agentgateway.dev/tls-certificate-source: SPIFFE`, and on backends `certificateSource: SPIFFE`.
 - A SPIFFE backend can't also set `mtlsCertificateRef`, `caCertificateRefs` or `insecureSkipVerify`.
 
-**Docs:** [Listener mTLS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/listeners/mtls/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backendtls/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/jwt/setup/)
+**Docs:** [Listener mTLS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/listeners/mtls/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backendtls/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/setup/)
 
 [Back to contents](#contents)
 
@@ -235,7 +243,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
   3. Remove a compromised signing key from the JWKS; takes effect within the cache window.
   4. For an IdP that supports RFC 7662 introspection (Okta, Ping, Keycloak; **not Entra**): the bundled ExtAuth server with an `AuthConfig` using `oauth2.accessTokenValidation.introspection` (`introspectionUrl`, `clientId`, `clientSecretRef`), attached through an `EnterpriseAgentgatewayPolicy`. The field team has used this pattern with agentgateway in a POC (Slack, 04-30). Not tested here, and not on the agentgateway docs pages. It adds an IdP call per request, so put it on sensitive routes only.
 
-**Docs:** [JWT overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/jwt/about/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/jwt/setup/) · [Authorization (CEL)](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/authorization/)
+**Docs:** [JWT overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/about/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/setup/) · [Authorization (CEL)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/authorization/)
 
 [Back to contents](#contents)
 
@@ -249,6 +257,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 2. **Outbound:** backend `auth` with `prefix: "Basic "` (below). ✅ The MCP server received exactly `Authorization: Basic ...`, which replaced the client's header.
 - **Combine with tool access** (CEL on JWT claims). Per-user authorization then happens at the gateway, while the MCP server sees one shared service credential.
 - ⚠️ **What the server loses:** it can't tell which user is calling. If it needs to, add a header from a claim (a transformation on `jwt.sub`), or use token exchange instead (item 21).
+- 📄 **Per-user upstream OAuth credentials** (each user's own GitHub or Atlassian token, for example): use **connectors** in v2026.11.1. Each user connects a target once, on the **Connectors** page or from a link the gateway returns; the identity service stores the credential and the gateway injects it. The agent and MCP client never see it. Connectors replace interactive elicitation, which is deprecated. See [About connectors](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/about/).
 
 **Talking point:** "Clients use OIDC; the MCP server keeps its Basic credential. The gateway validates the user, enforces tool access, strips the user's token and adds the Basic header, so the credential never leaves the gateway."
 
@@ -270,7 +279,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 - ✅ The upstream received exactly `Authorization: Basic dXNlcjpwYXNz`. A client-supplied Authorization header is **replaced**, not duplicated.
 - 📄 The Kubernetes Secret translation was checked in code only. Confirm it in your environment.
 
-**Docs:** [Backend API key auth](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backend-authn/key/)
+**Docs:** [Backend API key auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/key/)
 
 [Back to contents](#contents)
 
@@ -309,7 +318,7 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 - Policies are namespace-local. One policy can target up to 16 Gateways in its namespace.
 - Enforce existence with Kyverno or Gatekeeper, and deliver through GitOps.
 
-**Docs:** [Policy merging](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/policies/target-merge/) · [Authorization](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/authorization/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+**Docs:** [Policy merging](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/policies/target-merge/) · [Authorization](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/authorization/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
@@ -322,12 +331,12 @@ Answers to a common set of enterprise AI gateway requirements (MCP, A2A, identit
 
 **Talking point:** "The UI is per cluster today. Across clusters, Git is the single source of truth and telemetry goes to a central backend."
 
-- 📄 **No. The UI is single-cluster:** it reads and edits resources in its own cluster only. The source logs "running in single-cluster mode".
+- 📄 **No. The UI is single-cluster:** it reads and edits resources in its own cluster only.
   - The UI API still has leftover cluster fields, and there's an undocumented OTLP receiver for remote clusters. **Don't promise a fleet view.**
 - **Fleet view today:**
   - **Config:** GitOps, one repo with Argo ApplicationSets across clusters.
   - **Observability:** metrics, logs and traces from every cluster to a central backend.
-- **Docs:** [UI install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/ui/)
+- **Docs:** [UI install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/ui/)
 
 [Back to contents](#contents)
 
@@ -360,9 +369,9 @@ Three layers (also in OSS):
 - **Item 62** (schemas, arguments, paths, commands, URLs): guardrail CEL on `mcp.params` for simple rules; the gRPC processor for schema or business logic.
 - **Item 65** (data, caller, action, target): guardrails see arguments and results; authorization sees the caller, tool and target. Masking responses stops data leaving through tool results.
 
-⚠️ **Version gate:** CEL guardrails and target conditions need **v2026.10.0+**. The v2026.7.1 LTS has remote processors only.
+⚠️ **Version gate:** CEL guardrails and target conditions need **v2026.10.0+**, so the 2026.11 LTS has them. The older v2026.7.1 LTS has remote processors only.
 
-**Docs:** [Guardrails overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/guardrails/about/) · [Guardrails setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/guardrails/setup/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+**Docs:** [Guardrails overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/guardrails/about/) · [Guardrails setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/guardrails/setup/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
@@ -387,7 +396,7 @@ Three layers (also in OSS):
 - ✅ **Custom attributes:** CEL `attributes.add` (tested: `my.tool: mcp.tool.name` gave `echo`). The `span.name` key renames a span.
 - ⚠️ **Your app and agents must forward `traceparent`,** or the trace breaks at the first hop the gateway doesn't see.
 
-**Docs:** [Tracing setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/traces/setup/) · [Trace attribute reference](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/traces/attribute-reference/)
+**Docs:** [Tracing setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/traces/setup/) · [Trace attribute reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/traces/attribute-reference/)
 
 [Back to contents](#contents)
 
@@ -415,7 +424,7 @@ Three layers (also in OSS):
   - Access logs go there only if you configure OTLP export; otherwise they stay on stdout.
   - Retention and access are set in your own backend.
 
-**Docs:** [Access logs](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/access-logs/view/) · [Log export](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/access-logs/export/)
+**Docs:** [Access logs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/access-logs/view/) · [Log export](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/access-logs/export/)
 
 [Back to contents](#contents)
 
@@ -447,7 +456,7 @@ Three layers (also in OSS):
 
 **Why the link was unclear:** the "Advanced install" page covers control-plane options. Proxy HA is on the Customize options page.
 
-**Docs:** [Customize options (proxy)](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/customize/options/) · [Advanced install (controller)](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/advanced/) · [Architecture](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/architecture/)
+**Docs:** [Customize options (proxy)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/customize/options/) · [Advanced install (controller)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/advanced/) · [Architecture](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/architecture/)
 
 [Back to contents](#contents)
 
@@ -456,9 +465,9 @@ Three layers (also in OSS):
 ## Item 83 · Long-running tool execution continuity
 **Topic:** Can a long-running tool call survive a client network drop without running twice?
 
-**Short answer:** yes, through MCP tasks. They've been supported in code since v2026.8.0, but **aren't documented yet**. The tool keeps running on the server, and the client reconnects through any replica and fetches the result by task ID without re-running it. The gateway never retries MCP calls. This needs 2026-07-28 spec clients and servers that support tasks; the gateway removes tasks for older clients. Validate it with your own clients and servers.
+**Short answer:** yes, through MCP tasks. They've been supported since v2026.8.0. The 2026.11.1 release notes list MCP tasks, but there's **no how-to page yet**. The tool keeps running on the server, and the client reconnects through any replica and fetches the result by task ID without re-running it. The gateway never retries MCP calls. This needs 2026-07-28 spec clients and servers that support tasks; the gateway removes tasks for older clients. Validate it with your own clients and servers.
 
-**Talking point:** "With MCP tasks, the tool keeps running on the server and the client picks up the result by task ID after reconnecting, through any replica, without running it twice. The docs haven't caught up yet, so validate it with your own client and server."
+**Talking point:** "With MCP tasks, the tool keeps running on the server and the client picks up the result by task ID after reconnecting, through any replica, without running it twice. The docs only mention it in the release notes, so validate it with your own client and server."
 
 **How it works, using MCP tasks** (the MCP spec's answer to long-running tools):
 1. The client declares the tasks extension (`io.modelcontextprotocol/tasks`) in its capabilities and sends a normal `tools/call`. **The server decides** whether to run it as a task. If it does, it returns a task ID (`resultType: "task"`) right away and keeps working.
@@ -469,8 +478,8 @@ Three layers (also in OSS):
 **What the gateway does** 📄
 - It routes `tasks/get` and `tasks/cancel` to the one server that owns the task, with **authorization applied**, so another user can't read the result.
 - ✅ The gateway never retries MCP calls, so a tool is never executed twice by the gateway (tested).
-- ⚠️ **Not documented anywhere.** The MCP spec-compatibility page never mentions tasks, and no other MCP docs page does either.
-- 📄 **Supported in code since v2026.8.0**. In v2026.10.1:
+- ⚠️ **Barely documented.** The 2026.11.1 release notes list MCP tasks among the upstream features, but the spec-compatibility page and the other MCP pages don't cover them.
+- 📄 **Supported since v2026.8.0**. As checked on v2026.10.1 (not re-tested on 2026.11.1):
   - The gateway handles `tasks/get`, `tasks/update` and `tasks/cancel` (the 2026-07-28 spec method set). `tasks/list` was removed from the spec and returns 404.
   - **Multiplexing:** task IDs are prefixed `{target}+{id}` in create results, get results and task status notifications, so later calls route back to the owning server.
   - **Authorization** treats tasks as a resource type, so task calls get the same CEL checks as tools. Task IDs are also recorded in the access log.
@@ -482,7 +491,7 @@ Three layers (also in OSS):
 - MCP sessions expire after 30 minutes idle. Tasks are tracked by task ID, but test the reconnect gap you need.
 - A gateway rollout drains only up to `shutdown.max`. Tasks avoid that problem; a long plain `tools/call` doesn't.
 
-**Docs:** [Spec compatibility](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/spec-compatibility/)
+**Docs:** [Spec compatibility](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/spec-compatibility/)
 
 [Back to contents](#contents)
 
@@ -512,7 +521,7 @@ Three layers (also in OSS):
 
 **Summary:** supported with GitOps, the same model as items 48 and 49.
 
-**Docs:** [Route delegation](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/route-delegation/overview/) · [Delegation inheritance](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/route-delegation/inheritance/) · [Registry access control](https://docs.solo.io/agentregistry/latest/security/access-control/registry/)
+**Docs:** [Route delegation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/route-delegation/overview/) · [Delegation inheritance](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/route-delegation/inheritance/) · [Registry access control](https://docs.solo.io/agentregistry/latest/security/access-control/registry/)
 
 [Back to contents](#contents)
 
@@ -640,7 +649,7 @@ The short version for each item:
 4. The trace shows the `resources/read` and the `tools/call`.
 5. Review the app's declared `csp` domains: anything listed there is reachable from the UI without the gateway.
 
-**Docs:** [MCP Apps](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/apps/)
+**Docs:** [MCP Apps](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/apps/)
 
 [Back to contents](#contents)
 
@@ -658,7 +667,7 @@ The short version for each item:
 - The gateway parses JSON-RPC MCP messages: method, tool, resource, prompt and task.
 - Those fields drive authorization, rate limits, guardrails, logs (`mcp.method.name`, `gen_ai.tool.name`) and trace spans ✅.
 - **Talking point:** "Policy and telemetry work on MCP semantics, not just HTTP paths."
-- **Docs:** [MCP overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/about/)
+- **Docs:** [MCP overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/about/)
 
 [Back to contents](#contents)
 
@@ -669,7 +678,7 @@ The short version for each item:
   - There's no `mcp.protocolVersion` CEL variable.
   - A blocked request gets a plain HTTP 403, not a JSON-RPC error.
 - **Talking point:** "Clients on unsupported versions get a clear error; a gateway-wide rule can block any version you retire."
-- **Docs:** [Spec compatibility](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/spec-compatibility/) (doesn't mention -32022)
+- **Docs:** [Spec compatibility](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/spec-compatibility/) (doesn't mention -32022)
 
 [Back to contents](#contents)
 
@@ -681,13 +690,13 @@ The short version for each item:
   - **Target selection is different:** `condition` (which servers a session gets) is fixed at session start in Stateful mode, and evaluated per request only in Stateless mode.
 - ⚠️ If a pinned MCP server pod dies, the client gets a 500.
 - ⚠️ Modern MCP (2026-07-28 spec) has no sessions.
-- **Docs:** [Session routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/session/) · [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/virtual/)
+- **Docs:** [Session routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/session/) · [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/virtual/)
 
 [Back to contents](#contents)
 
 ### Item 7 · MCP App support
 - See POC 22 (tested).
-- **Docs:** [MCP Apps](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/apps/)
+- **Docs:** [MCP Apps](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/apps/)
 
 [Back to contents](#contents)
 
@@ -699,13 +708,13 @@ The short version for each item:
 - Target `condition` CEL can decide which servers each identity gets at all.
 - ⚠️ ✅ If one target is down, `tools/list` fails for the whole session by default; calls to healthy targets still work. `spec.mcp.failureMode: FailOpen` serves from the healthy targets instead.
 - **Talking point:** "Agents get one governed endpoint; you choose exactly what each identity sees."
-- **Docs:** [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/virtual/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+- **Docs:** [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/virtual/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
 ### Item 10 · Multiple MCP paths per configuration
 - ✅ One HTTPRoute with several path `matches` to the same MCP backend. Tested with `/p1` and `/p2`: both worked, and a session from `/p1` also worked on `/p2`.
-- **Docs:** [Path matching](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/match/path/)
+- **Docs:** [Path matching](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/match/path/)
 
 [Back to contents](#contents)
 
@@ -713,13 +722,13 @@ The short version for each item:
 - A2A JSON-RPC and SSE pass through with method-aware logs ✅.
 - JWT, authorization and rate limits apply like any route.
 - v0.3 and v1.0 cards are both handled ✅. Caveats are in item 12.
-- **Docs:** [A2A](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/agent/a2a/)
+- **Docs:** [A2A](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/agent/a2a/)
 
 [Back to contents](#contents)
 
 ### Item 13 · Multiple agent paths
 - Same as item 10: several HTTPRoute path matches to one A2A backend.
-- **Docs:** [Path matching](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/match/path/)
+- **Docs:** [Path matching](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/match/path/)
 
 [Back to contents](#contents)
 
@@ -728,9 +737,9 @@ The short version for each item:
 ### Item 14 · Identity provider integration
 - 📄 JWT validation against Entra, or any OIDC IdP, through JWKS.
 - ✅ **Multiple providers on one route** (up to 64). Tested: tokens from two IdPs both accepted, and a token with the right issuer but the wrong key rejected (401).
-- 📄 **MCP OAuth** (`jwtAuthentication.mcp`) for clients that discover auth through the MCP authorization spec.
+- 📄 **MCP OAuth** (`jwtAuthentication.mcp`: `provider`, `clientId`, `resourceMetadata`) for clients that discover auth through the MCP authorization spec. There's no client secret field. The older `backend.mcp.authentication` is deprecated in favour of it.
   - ⚠️ With Entra on Kubernetes, only **public PKCE clients** are supported; confidential clients need standalone mode.
-- **Docs:** [MCP auth with Entra](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/auth/entra/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/jwt/setup/)
+- **Docs:** [MCP auth with Entra](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/auth/entra/) · [JWT for MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/mcp/) · [JWT setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/setup/)
 
 [Back to contents](#contents)
 
@@ -738,7 +747,7 @@ The short version for each item:
 - 📄 **Browser login:** ExtAuth OIDC auth code flow with a session cookie, stored in the ExtAuth Redis.
   - It's generic OIDC, so Entra works. The docs example uses Keycloak.
 - APIs and agents use bearer JWTs (the Entra JWT and OBO page covers JWT validation, not browser login).
-- **Docs:** [Authorization code flow](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/extauth/oauth/authorization-code/) · [Entra JWT and OBO](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/extauth/oauth/entra/)
+- **Docs:** [Authorization code flow](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/oauth/authorization-code/) · [Entra JWT and OBO](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/oauth/entra/)
 
 [Back to contents](#contents)
 
@@ -746,7 +755,7 @@ The short version for each item:
 - 📄 SPIFFE SVIDs from SPIRE for listener and backend mTLS (v2026.8.2+). See item 16.
 - The agentic mesh (Istio ambient) path uses SPIFFE identities natively.
 - ⚠️ CEL `source.identity` fields are parsed only for Istio-format IDs; otherwise use `source.spiffeId`.
-- **Docs:** [Agentic mesh](https://docs.solo.io/agentgateway/kubernetes/latest/integrations/agentic-mesh/about/) · [Waypoint policies](https://docs.solo.io/agentgateway/kubernetes/latest/integrations/agentic-mesh/waypoint/policies/)
+- **Docs:** [Agentic mesh](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/agentic-mesh/about/) · [Waypoint policies](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/agentic-mesh/waypoint/policies/)
 
 [Back to contents](#contents)
 
@@ -755,27 +764,32 @@ The short version for each item:
 - 📄 **Basic auth is built into the proxy:** `traffic.basicAuthentication`, with htpasswd hashes (MD5, bcrypt, crypt, SHA-1) inline or from a Secret. No ExtAuth needed.
   - Credentials can be read from a custom header, query parameter or cookie (`location`).
 - (Item 22 is the outbound side.)
-- **Docs:** [API keys](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/apikey/) · [Basic auth](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/extauth/basic/)
+- **Docs:** [API keys](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/apikey/) · [Basic auth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/basic/)
 
 [Back to contents](#contents)
 
 ### Item 20 · Delegated user access (OBO)
-- 📄 **Entra OBO:** the gateway exchanges the user's Entra token for one scoped to the downstream audience, so the backend sees the user's permissions, not the agent's.
-- 📄 **Non-Entra option:** Solo STS delegation (RFC 8693, with an `act` claim). There the **agent** does the exchange through the STS ADK.
-- ⚠️ 📄 `backend.tokenExchange.entra` is **deprecated** at v2026.10.1. Use `entTokenExchange.entra` (runs in the proxy; client secret or certificate). The Entra docs page and the workshop lab still show the old field.
-- ⚠️ 📄 Paired with JWT authentication, set `preserveToken: true`, or the exchange finds no `subject_token`.
-- The workshop lab runs the exchange end to end against httpbin, not an MCP server.
+- 📄 **Entra OBO:** the `backend.entTokenExchange.entra` preset exchanges the user's Entra token for one scoped to the downstream audience, so the backend sees the user's permissions, not the agent's.
+  - The proxy calls Entra directly; no STS needed. Client secret or certificate.
+  - The older `backend.tokenExchange.entra` is **deprecated** (it routes through the STS). The 2026.11.1 Entra docs page uses the preset.
+- 📄 **Other IdPs, in the proxy:** `backend.auth.oauthTokenExchange` sends RFC 8693 (or JWT bearer) requests to any token endpoint, such as Okta or Keycloak. Presets exist for Okta and Google.
+- **Solo STS (built in):**
+  - ✅ **Impersonation:** the proxy swaps the user's token for an STS-signed one (`backend.tokenExchange`, `mode: ExchangeOnly`). Shown in [module G4](../workshops/agentic-platform-demo/modules/G4-token-flow-obo.md).
+  - 📄 **Delegation:** the **agent** calls the STS with the user's token and its own actor token. The issued token carries `act`; the user's token must carry a matching `may_act`. A token that already has `act` gets it nested, so a chain of agents stays visible. The proxy's STS exchange never sends an actor token. A delegation module (G9) is coming.
+- ⚠️ 📄 With the Entra preset or `backend.tokenExchange`, paired with JWT authentication, set `preserveToken: true`, or the exchange finds no token. (Module G4 runs with `preserveToken: true`.) The `entTokenExchange.solo` preset reads the validated token itself since 2026.11.
 - **Talking point:** "The agent never gets more than the user it's acting for."
-- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backend-authn/token-exchange/idps/entra/) · [STS delegation](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backend-authn/token-exchange/sts/delegation/) · [Entra OBO lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/identity-delegation/msft-entra-obo.md)
+- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/) · [Standard token exchange](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/standard/) · [STS impersonation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/impersonation/) · [STS delegation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/delegation/) · [Entra OBO lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/identity-delegation/msft-entra-obo.md) (not re-checked for 2026.11.1)
 
 [Back to contents](#contents)
 
 ### Item 21 · Token exchange and audience binding
 - 📄 Exchanged tokens are scoped to each backend's audience.
-- **Lifetime:** set by the IdP (Entra), or by `tokenExpiration` for Solo STS (24h in the docs example).
+- **Lifetime:** set by the IdP (Entra), or by the Solo STS.
+  - STS `tokenExpiration` is a **maximum** (default 1h). An issued token never outlives the subject token or the actor token.
+- **Scope:** the STS issues only scopes the subject token holds. Asking for more returns `invalid_scope` (since 2026.11.0).
 - ✅ **The inbound token isn't passed through:** after JWT validation the gateway strips it by default, and the backend received no `Authorization` header.
 - ✅ An outbound auth header replaces any client-supplied one (tested in item 22).
-- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backend-authn/token-exchange/idps/entra/)
+- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/) · [STS scope and lifetime](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/sts/about/#scope-lifetime)
 
 [Back to contents](#contents)
 
@@ -785,7 +799,7 @@ The short version for each item:
 - **Inputs:** JWT claims, workload identity (`source.*`) and headers.
 - **Hidden tools** never appear in `tools/list` ✅.
 - ⚠️ 📄 **No A2A skill-level authorization.** A2A messages don't name a skill, so the gateway can't key on one; it sees only the method and task. Enforce per agent route, or in the agent.
-- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/) · [Authorization](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/authorization/)
+- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/) · [Authorization](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/authorization/)
 
 [Back to contents](#contents)
 
@@ -794,7 +808,7 @@ The short version for each item:
 ### Item 24 · Unified inline enforcement pipeline
 - One policy model across LLM, MCP, A2A and HTTP. Policies attach at the Gateway, listener, route or backend.
 - Enforcement points cover request, response and streaming phases.
-- **Docs:** [Policy overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/policies/overview/)
+- **Docs:** [Policy overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/policies/overview/)
 
 [Back to contents](#contents)
 
@@ -803,7 +817,7 @@ The short version for each item:
 - 📄 ⚠️ **Validation before merge is limited.** There's no validating webhook, so `kubectl --dry-run=server` only catches schema errors.
   - Broken references (for example a missing AuthConfig) show up as policy status after apply, and the policy fails closed.
   - Check status in a lower environment. Kyverno or Gatekeeper can enforce conventions.
-- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/argocd/)
+- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/argocd/)
 
 [Back to contents](#contents)
 
@@ -813,7 +827,7 @@ The short version for each item:
   - Runs inside Solo's ext-auth-service (embedded, with Rego from ConfigMaps), or behind it (your own OPA server).
   - The proxy talks to it over the standard ext_authz gRPC API, and OPA's input is the Envoy CheckRequest.
   - The docs recommend CEL first.
-- **Docs:** [OPA](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/extauth/opa/)
+- **Docs:** [OPA](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/opa/)
 
 [Back to contents](#contents)
 
@@ -825,7 +839,7 @@ The short version for each item:
   - Enterprise `entExtAuth`, `entRateLimit` and `entWAF` ignore Override.
 - There's no enterprise, team or application tier above the Gateway; model those with namespaces and Gateways.
 - **Talking point:** "Gateway-level guardrails that teams can't weaken, plus team-owned route policies through delegation."
-- **Docs:** [Policy merging](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/policies/target-merge/) · [Delegation inheritance](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/route-delegation/inheritance/)
+- **Docs:** [Policy merging](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/policies/target-merge/) · [Delegation inheritance](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/route-delegation/inheritance/)
 
 [Back to contents](#contents)
 
@@ -833,7 +847,7 @@ The short version for each item:
 - CEL evaluates every request using `jwt.*`, `source.*` (workload identity), request and headers, `mcp.*` and `llm.*`.
 - ✅ **Time:** use `timestamp(request.startTime)` (for example `.getHours()`). There's no `now()`.
 - Risk or classification signals can come from ExtAuth or ExtProc calling your own service.
-- **Docs:** [CEL reference](https://docs.solo.io/agentgateway/kubernetes/latest/reference/cel/)
+- **Docs:** [CEL reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/cel/)
 
 [Back to contents](#contents)
 
@@ -848,7 +862,7 @@ The short version for each item:
   - External calls (ExtAuth, ExtProc, global rate limits, guardrail webhooks, moderation, MCP remote guardrails) **fail closed by default** and can be set to fail open.
   - Enterprise ExtAuth and WAF are always fail-closed.
   - Budget limits fail open.
-- **Docs:** [Filter order](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/policies/filter-order/)
+- **Docs:** [Filter order](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/policies/filter-order/)
 
 [Back to contents](#contents)
 
@@ -858,7 +872,7 @@ The short version for each item:
 - 📄 ⚠️ **No dry-run or simulation mode** in the gateway. What to offer instead:
   - Status conditions plus `agctl proxy trace` (shows how policies decide on real requests) in a lower environment.
   - The standalone UI's CEL playground for testing expressions.
-- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/argocd/)
+- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/argocd/)
 
 [Back to contents](#contents)
 
@@ -866,7 +880,7 @@ The short version for each item:
 - **Kill switches:** pull an MCP target, drop a tool from the allowlist, add a CEL deny on an agent or user, or delete a route.
 - 📄 **Speed:** config pushes over xDS are batched (10ms quiet, at most 1s), so changes usually land in well under a second.
 - ✅ **Exception:** JWT keys refresh on the JWKS TTL (5m minimum), not instantly.
-- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
@@ -883,7 +897,7 @@ The short version for each item:
 - 📄 **Descriptors are CEL:** `jwt.<claim>`, `request.headers[...]`, `llm.requestModel`, and for MCP tools `body.params.name`. Combine them for multi-dimension limits.
 - ✅ ⚠️ **Docs bug:** the global rate-limit docs table shows `claims["sub"]`, which fails ("Undeclared reference to 'claims'"). Use `jwt.sub`.
 - Local limits are per proxy.
-- **Docs:** [Global rate limit](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/rate-limit-global/) · [MCP rate limit](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/rate-limit/)
+- **Docs:** [Global rate limit](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/rate-limit/global/) · [MCP rate limit](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/rate-limit/)
 
 [Back to contents](#contents)
 
@@ -892,28 +906,28 @@ The short version for each item:
 ### Item 35 · Model/API protocol mediation
 - ✅ **OpenAI-compatible front door:** translates to Bedrock, Vertex, Azure, Anthropic and others for chat, embeddings (not Anthropic) and streaming, plus native passthrough. Tested: an OpenAI client hitting Bedrock was translated and got an OpenAI-format reply.
 - ⚠️ **Batch is passthrough to OpenAI only:** no translation to other providers, and guardrails skip passthrough routes.
-- **Docs:** [LLM overview](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/about/) · [Batches lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/routing/configure-openai-batches.md)
+- **Docs:** [LLM overview](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/about/) · [Batches lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/routing/configure-openai-batches.md)
 
 [Back to contents](#contents)
 
 ### Item 36 · Provider-neutral endpoint
 - Virtual models: the app asks for a stable name, and the gateway maps it to a provider and model. Switching providers is a config change.
-- ⚠️ 📄 With native Bedrock paths (`/model/{id}/converse`), virtual models don't rewrite the path in v2026.10.1 (known issue, fix in progress). The OpenAI-format path works ✅.
-- **Docs:** [Virtual models](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/models/virtual/)
+- ⚠️ 📄 With native Bedrock paths (`/model/{id}/converse`), virtual models didn't rewrite the path in v2026.10.1. The 2026.11.1 release notes say model aliases and transformations now rewrite the model in the path as well as the body for Bedrock; re-test virtual models on native paths before relying on it. The OpenAI-format path works ✅.
+- **Docs:** [Virtual models](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/models/virtual/)
 
 [Back to contents](#contents)
 
 ### Item 37 · Governed model inventory
 - 📄 **AgentgatewayModel resources** list the approved models: provider, endpoint and region.
 - **Pricing** comes from a model cost catalog (built in, or a ConfigMap) keyed by model name; it isn't a field on the model.
-- **Docs:** [Models](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/models/about/) · [Costs](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/cost-controls/costs/)
+- **Docs:** [Models](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/models/about/) · [Costs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/cost-controls/costs/)
 
 [Back to contents](#contents)
 
 ### Item 38 · Deterministic routing rules
 - **Route on:** the requested model and headers, and content (copy a body field into a header, then match on it).
 - 📄 **Tenant or tier routing:** virtual model `conditional` routing with CEL on `jwt.*`. Not tested end to end.
-- **Docs:** [Content routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/content-routing/) · [Virtual models](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/models/virtual/)
+- **Docs:** [Content routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/content-routing/) · [Virtual models](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/models/virtual/)
 
 [Back to contents](#contents)
 
@@ -922,13 +936,13 @@ The short version for each item:
   - Callout has a `fallback` model and a CEL-keyed cache, so routing can stick per session.
 - 📄 **Health eviction:** by default one 5xx or connection failure evicts a target for 3s, with backoff.
 - ⚠️ **Failover isn't a retry:** the request that triggers eviction still fails; only later requests move. Pair it with a retry policy.
-- **Docs:** [Virtual models](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/models/virtual/) · [Failover](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/failover/)
+- **Docs:** [Virtual models](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/models/virtual/) · [Failover](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/failover/)
 
 [Back to contents](#contents)
 
 ### Item 40 · Model-aware load distribution
 - 📄 **Gateway API Inference Extension:** the llm-d Router endpoint picker chooses the pod (aware of load, KV cache and LoRA), and agentgateway routes to the pod it picks.
-- **Docs:** [Inference routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/inference/inference-routing/)
+- **Docs:** [Inference routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/inference/inference-routing/)
 
 [Back to contents](#contents)
 
@@ -939,7 +953,7 @@ The short version for each item:
 - ✅ **Error format:** upstream errors keep their status code and come back in the client's API format.
 - ⚠️ **What's lost:** the provider's error type isn't preserved; it becomes `invalid_request_error`.
 - ⚠️ **Gateway-generated rejections:** guardrail blocks are plain text, unless you set `response.message` and headers.
-- **Docs:** [Failover](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/failover/)
+- **Docs:** [Failover](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/failover/)
 
 [Back to contents](#contents)
 
@@ -955,7 +969,7 @@ The short version for each item:
 - ✅ **Streaming isn't buffered:** chunks arrived in real time in testing. The batch API is supported (passthrough).
 - 📄 **Semantic cache** only through vLLM Semantic Router (ExtProc).
 - ⚠️ Response guardrails don't run on streams unless `promptGuard.streaming: Enabled`, and masking never applies to streams.
-- **Docs:** [vLLM Semantic Router](https://docs.solo.io/agentgateway/kubernetes/latest/integrations/llm/routing/vllm-semantic-router/) · [Streaming](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/streaming/)
+- **Docs:** [vLLM Semantic Router](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/llm/routing/vllm-semantic-router/) · [Streaming](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/streaming/)
 
 [Back to contents](#contents)
 
@@ -968,7 +982,7 @@ The short version for each item:
   - Config changes wait until it's back.
   - **A proxy pod that starts during the outage stays not-ready** and serves nothing. Config isn't cached on disk. Tested: readiness returned `not ready, pending: state manager`.
 - **Mitigation:** run 2+ controller replicas, and avoid proxy rollouts while the controller is down.
-- **Docs:** [Architecture](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/architecture/) (see the gateway-only subpage's outage table)
+- **Docs:** [Architecture](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/architecture/) (see the gateway-only subpage's outage table)
 
 [Back to contents](#contents)
 
@@ -980,7 +994,7 @@ The short version for each item:
 
 ### Item 46 · Portable data-plane placement
 - Kubernetes (AKS, OpenShift), standalone binary or container on VMs, edge.
-- **Docs:** [Standalone install](https://docs.solo.io/agentgateway/standalone/latest/documentation/setup/install/) · [OpenShift](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/openshift/)
+- **Docs:** [Standalone install](https://docs.solo.io/agentgateway/standalone/latest/documentation/setup/install/) · [OpenShift](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/openshift/)
 
 [Back to contents](#contents)
 
@@ -988,7 +1002,7 @@ The short version for each item:
 - Git is the source of truth, and Argo applies and flags drift.
 - The controller validates (status conditions) and pushes over xDS.
 - Inspect a proxy's live config to confirm it applied.
-- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/argocd/) · [Inspect config](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/operations/inspect-config/)
+- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/argocd/) · [Inspect config](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/operations/inspect-config/)
 
 [Back to contents](#contents)
 
@@ -996,17 +1010,18 @@ The short version for each item:
 - HA controller replicas. The gateway config is CRDs in Git, so it has no database of its own; rollback is Helm or Git revert.
 - 📄 **Optional stateful pieces:**
   - **Token exchange (STS):** with 2+ controller replicas it **needs Postgres**, which you must back up. The default is SQLite on an in-memory volume, lost on restart.
+  - **Connectors (identity service):** keep each user's upstream credentials in their own PostgreSQL database, encrypted with a key you control. Back it up.
   - **UI:** ClickHouse holds telemetry history.
   - **Rate limits:** Redis counters aren't persisted.
 - ⚠️ See item 44 for proxy behavior during an outage.
-- **Docs:** [Architecture](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/architecture/) · [Upgrade](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/operations/upgrade/)
+- **Docs:** [Architecture](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/about/architecture/) · [Upgrade](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/operations/upgrade/)
 
 [Back to contents](#contents)
 
 ### Item 51 · Local traffic routing
 - 📄 **Locality-aware routing:** same zone, then same region, then elsewhere. It's opt-in per Service (`trafficDistribution`).
 - ⚠️ It ranks endpoints the gateway can see. Endpoints in other clusters need a mesh or ServiceEntry, and the docs list Istio CRDs as a prerequisite.
-- **Docs:** [Locality routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/locality-aware-routing/)
+- **Docs:** [Locality routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/locality-aware-routing/)
 
 [Back to contents](#contents)
 
@@ -1018,13 +1033,13 @@ The short version for each item:
   - With max 1.2 and one cipher, 1.3 and any other cipher were refused.
 - ✅ **Versions:** TLS 1.2 and 1.3 only.
 - **Backend TLS:** re-origination to backends.
-- **Docs:** [TLS settings](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/listeners/tls-settings/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backendtls/)
+- **Docs:** [TLS settings](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/listeners/tls-settings/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backendtls/)
 
 [Back to contents](#contents)
 
 ### Item 53 · Bidirectional mTLS
 - See item 16 (tested both directions ✅).
-- **Docs:** [Listener mTLS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/listeners/mtls/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backendtls/)
+- **Docs:** [Listener mTLS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/listeners/mtls/) · [Backend TLS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backendtls/)
 
 [Back to contents](#contents)
 
@@ -1034,7 +1049,7 @@ The short version for each item:
   - ⚠️ CSI `enableSecretRotation` must be on to pick up changes.
   - ⚠️ This path doesn't serve listener certificates.
 - **Expiry alerts:** from cert-manager's own metrics. The gateway has no certificate-expiry metric.
-- **Docs:** [TLS settings](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/listeners/tls-settings/) · [CSI secrets](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/external-secrets/file-csi/)
+- **Docs:** [TLS settings](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/listeners/tls-settings/) · [CSI secrets](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/external-secrets/file-csi/)
 
 [Back to contents](#contents)
 
@@ -1042,7 +1057,7 @@ The short version for each item:
 - Separate Gateways or listeners per trust zone or tenant. Route delegation lets each team own its namespace.
 - 📄 **Admin interface:** listens on localhost:15000 only, and the proxy Service exposes only the Gateway's listener ports.
   - ⚠️ Metrics (15020) and readiness (15021) can be reached on the pod IP inside the cluster; restrict them with NetworkPolicy.
-- **Docs:** [Listeners](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/listeners/overview/) · [Route delegation](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/route-delegation/overview/) · [Gateway setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/gateway/)
+- **Docs:** [Listeners](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/listeners/overview/) · [Route delegation](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/route-delegation/overview/) · [Gateway setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/gateway/)
 
 [Back to contents](#contents)
 
@@ -1051,14 +1066,14 @@ The short version for each item:
   - ⚠️ Requires a **Solo Enterprise for Istio (ambient)** license.
 - 📄 **Dynamic forward proxy:** controlled open egress, with authentication, authorization and rate limits.
 - **A2A push webhooks:** this is the pattern for item 12 (design suggestion, untested).
-- **Docs:** [Mesh egress](https://docs.solo.io/agentgateway/kubernetes/latest/integrations/agentic-mesh/egress/) · [DFP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/dfp/)
+- **Docs:** [Mesh egress](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/agentic-mesh/egress/) · [DFP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/dfp/)
 
 [Back to contents](#contents)
 
 ### Item 57 · Protocol and header hardening
 - The HTTP stack rejects malformed requests.
 - **WAF:** the bundled OWASP CRS v4 includes protocol-enforcement rules (rule groups 920 and 921: request smuggling, header injection, content-type allowlist). The docs page lists only the SQLi, XSS, RCE and scanner groups.
-- **Docs:** [WAF OWASP CRS](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/waf/owasp-crs/)
+- **Docs:** [WAF OWASP CRS](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/waf/owasp-crs/)
 
 [Back to contents](#contents)
 
@@ -1068,7 +1083,7 @@ The short version for each item:
   - Body-reading policies: 2MiB.
   - An explicit `traffic.buffer` limit returns 413 when exceeded.
 - ✅ **Plain proxied routes stream with no size cap** unless buffering is set (5MiB passed). Add `traffic.buffer` where you need a cap.
-- **Docs:** [Buffering](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/buffer/)
+- **Docs:** [Buffering](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/buffer/)
 
 [Back to contents](#contents)
 
@@ -1079,7 +1094,7 @@ The short version for each item:
 - 📄 ⚠️ **Gaps:**
   - LLM guardrails skip embeddings, passthrough, models and rerank routes.
   - A2A has no dedicated guardrail; use ExtProc.
-- **Docs:** [LLM guardrails](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/overview/) · [MCP guardrails](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/guardrails/about/)
+- **Docs:** [LLM guardrails](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/overview/) · [MCP guardrails](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/guardrails/about/)
 
 [Back to contents](#contents)
 
@@ -1088,7 +1103,7 @@ The short version for each item:
   - **Custom regex rules:** the docs give sample injection and jailbreak patterns. Tested: "IGNORE all previous instructions" got a 403 ✅.
   - **External services:** OpenAI moderation, Bedrock Guardrails, Google Model Armor, or a webhook to your own service.
 - **Audit mode:** `action: Audit` on regex, webhook, moderation, Bedrock and Model Armor, so you can measure before enforcing.
-- **Docs:** [Regex guardrails](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/regex/) · [Multi-layer](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/multi-layer/)
+- **Docs:** [Regex guardrails](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/regex/) · [Multi-layer](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/multi-layer/)
 
 [Back to contents](#contents)
 
@@ -1097,7 +1112,7 @@ The short version for each item:
 - 📄 **Built-in patterns cover PII only:** SSN, credit card, phone, email, Canadian SIN. Secrets need custom patterns.
 - 📄 **Microsoft Purview DLP:** blocks (no masking), and fails closed with a 503.
 - ✅ MCP responses can be masked (item 62/65 test).
-- **Docs:** [Regex guardrails](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/regex/) · [Purview DLP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/purview-dlp/)
+- **Docs:** [Regex guardrails](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/regex/) · [Purview DLP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/purview-dlp/)
 
 [Back to contents](#contents)
 
@@ -1115,7 +1130,7 @@ The short version for each item:
 - 📄 **Failure behavior:** both fail closed by default (configurable). AIRS verdicts are enforced.
 - ⚠️ **Set a timeout on the adapter Service** (`backend.http.requestTimeout`). The webhook has no timeout of its own, so a hung adapter stalls requests.
 - **No native AIRS connector yet** (on the roadmap).
-- **Docs:** [Guardrail webhook](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/webhook/)
+- **Docs:** [Guardrail webhook](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/webhook/)
 
 [Back to contents](#contents)
 
@@ -1125,14 +1140,14 @@ The short version for each item:
 - ✅ **Traces and logs:** exported over OTLP.
 - 📄 **Metrics:** Prometheus format only, with no OTLP metrics push. If you need OTLP, scrape with an OTel Collector, as the docs recommend.
 - ⚠️ Tracing needs a tracing policy (item 69).
-- **Docs:** [Tracing setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/traces/setup/) · [OTel stack](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/otel-stack/)
+- **Docs:** [Tracing setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/traces/setup/) · [OTel stack](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/otel-stack/)
 
 [Back to contents](#contents)
 
 ### Item 70 · AI-protocol semantic telemetry
 - ✅ Logs and spans carry `gen_ai.*` (model, provider, tokens, cost), `mcp.*` (method, target, tool) and `a2a.*` (method, task state, context).
 - ⚠️ SSE A2A logs only the method.
-- **Docs:** [Trace attributes](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/traces/attribute-reference/)
+- **Docs:** [Trace attributes](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/traces/attribute-reference/)
 
 [Back to contents](#contents)
 
@@ -1143,7 +1158,7 @@ The short version for each item:
   - `gen_ai_server_time_to_first_token` (streaming requests only).
   - `gen_ai_client_token_usage`.
   - `retries_total`.
-- **Docs:** [Data plane metrics](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/metrics/dataplane/) · [LLM observability](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/observability/)
+- **Docs:** [Data plane metrics](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/metrics/dataplane/) · [LLM observability](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/observability/)
 
 [Back to contents](#contents)
 
@@ -1151,14 +1166,14 @@ The short version for each item:
 - ✅ **What's logged by default:** `jwt.sub`, and denials as `http.status=403 error="authorization failed" reason=Authorization`.
 - **Adding detail:** claims or the auth method, with `attributes.add`.
 - ⚠️ ✅ **Gap:** a denial doesn't say which rule matched.
-- **Docs:** [Access logs](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/access-logs/view/)
+- **Docs:** [Access logs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/access-logs/view/)
 
 [Back to contents](#contents)
 
 ### Item 73 · Administrative change audit
 - **Gateway:** Git history plus the Kubernetes API audit log.
 - 📄 **agentregistry audit logging:** needs `audit.enabled` (default false) and an OTLP destination endpoint.
-- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/argocd/) · [Registry audit logging](https://docs.solo.io/agentregistry/latest/compliance/audit-logging/)
+- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/argocd/) · [Registry audit logging](https://docs.solo.io/agentregistry/latest/compliance/audit-logging/)
 
 [Back to contents](#contents)
 
@@ -1166,7 +1181,7 @@ The short version for each item:
 - Export over OTLP and Prometheus.
 - 📄 **Guides exist for:** Datadog, Grafana Cloud, Honeycomb and Jaeger.
 - **Splunk:** through a generic OTel Collector.
-- **Docs:** [External metrics](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/metrics/external/) · [Trace configs](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/observability/traces/configs/)
+- **Docs:** [External metrics](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/metrics/external/) · [Trace configs](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/observability/traces/configs/)
 
 [Back to contents](#contents)
 
@@ -1182,7 +1197,7 @@ The short version for each item:
 ### Item 77 · Automatic scaling
 - HPA on proxy Deployments, configured through gateway parameters.
 - A new pod gets config over xDS before it reports ready.
-- **Docs:** [Customize options](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/customize/options/)
+- **Docs:** [Customize options](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/customize/options/)
 
 [Back to contents](#contents)
 
@@ -1190,14 +1205,14 @@ The short version for each item:
 - 📄 **Load balancing:** one algorithm, power of two choices, scored on health, latency and pending requests. Plus route weights and optional session affinity (consistent hashing on a CEL key). There's no algorithm setting.
 - 📄 ⚠️ **Eviction:** endpoints are evicted after consecutive failures only when `backend.health.eviction` is configured. Without it, failures just lower an endpoint's score. If every endpoint is evicted, traffic goes back to them.
 - ⚠️ ✅ A stateful MCP session stays pinned to its pod (item 4).
-- **Docs:** [Backend health](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/resiliency/backend-health/) · [Load balancing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/load-balancing/)
+- **Docs:** [Backend health](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/resiliency/backend-health/) · [Load balancing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/load-balancing/)
 
 [Back to contents](#contents)
 
 ### Item 81 · Overload protection
 - **Limits:** local and global rate limits, plus `maxConcurrentRequests` (unlimited by default; over the limit gets an immediate 503).
 - **Outlier eviction:** only when configured (items 79 and 80).
-- **Docs:** [HTTP rate limit](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/rate-limit-http/)
+- **Docs:** [HTTP rate limit](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/rate-limit/local/)
 
 [Back to contents](#contents)
 
@@ -1205,7 +1220,7 @@ The short version for each item:
 - **Timeouts and retries:** set per route, with retries only on chosen codes.
 - ✅ **The gateway never retries MCP calls, even with a retry policy on the route.** Tested: a failing `tools/call` reached the server once, while the same policy on an HTTP route made 4 attempts. Tool calls with side effects aren't at risk.
 - Retry policies apply to HTTP and LLM routes.
-- **Docs:** [Retries](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/resiliency/retry/retry/) · [Timeouts](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/resiliency/timeouts/)
+- **Docs:** [Retries](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/resiliency/retry/retry/) · [Timeouts](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/resiliency/timeouts/)
 
 [Back to contents](#contents)
 
@@ -1213,7 +1228,7 @@ The short version for each item:
 - **Setup:** a gateway per region plus GitOps, and LLM failover across regions.
 - ⚠️ 📄 **Locality routing isn't cross-cluster failover.** It ranks endpoints the gateway can see.
 - **Recovery time** depends on your DNS or GSLB.
-- **Docs:** [Failover](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/failover/) · [Locality routing](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/locality-aware-routing/)
+- **Docs:** [Failover](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/failover/) · [Locality routing](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/locality-aware-routing/)
 
 [Back to contents](#contents)
 
@@ -1221,7 +1236,7 @@ The short version for each item:
 - **Rolling upgrades with draining:** the drain window is `shutdown.min` and `shutdown.max` in the gateway parameters. Blue-green by namespace is covered in a workshop lab.
 - ✅ MCP sessions resume on the new pods if the session key stays the same.
 - ⚠️ A tool call that runs longer than `shutdown.max` is cut off during a rollout. Raise it, or use MCP tasks.
-- **Docs:** [Upgrade](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/operations/upgrade/) · [Blue-green lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/upgrades/blue-green-namespaces.md)
+- **Docs:** [Upgrade](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/operations/upgrade/) · [Blue-green lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/upgrades/blue-green-namespaces.md)
 
 [Back to contents](#contents)
 
@@ -1230,7 +1245,7 @@ The short version for each item:
 ### Item 86 · Safe plugins and extensions
 - ExtProc, ExtAuth (bring your own), and MCP remote guardrails (gRPC).
 - Each runs as a separate service, so they're versioned and deployed like any app, and can't crash the proxy.
-- **Docs:** [ExtProc](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/traffic-management/extproc/) · [BYO ExtAuth](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/extauth/byo-ext-auth-service/)
+- **Docs:** [ExtProc](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/traffic-management/extproc/) · [BYO ExtAuth](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/byo-ext-auth-service/)
 
 [Back to contents](#contents)
 
@@ -1242,13 +1257,13 @@ The short version for each item:
 
 ### Items 89, 92 · GitOps, automated deploy and maintenance
 - Helm charts and CRDs, deployed with Argo or Flux; upgrades and rollbacks through Helm.
-- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/argocd/) · [Helm install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/helm/) · [Upgrade](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/operations/upgrade/)
+- **Docs:** [ArgoCD install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/argocd/) · [Helm install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/helm/) · [Upgrade](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/operations/upgrade/)
 
 [Back to contents](#contents)
 
 ### Item 90 · Portable deployment options
 - Helm for Kubernetes, a standalone binary or container, and air-gapped installs; no vendor-hosted dependency.
-- **Docs:** [Helm install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/helm/) · [Standalone install](https://docs.solo.io/agentgateway/standalone/latest/documentation/setup/install/) · [Air-gapped](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/airgap/)
+- **Docs:** [Helm install](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/helm/) · [Standalone install](https://docs.solo.io/agentgateway/standalone/latest/documentation/setup/install/) · [Air-gapped](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/airgap/)
 
 [Back to contents](#contents)
 
@@ -1256,22 +1271,24 @@ The short version for each item:
 - 📄 **Supported resources:** Gateway, HTTPRoute, GRPCRoute and BackendTLSPolicy. MCP and A2A are backends behind standard routes.
 - 📄 **Conformance tests run in CI,** but the enterprise conformance job isn't required to pass.
 - ⚠️ Inbound mTLS needs Gateway API 1.5+.
-- **Docs:** [Gateway setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/setup/gateway/)
+- **Docs:** [Gateway setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/setup/gateway/)
 
 [Back to contents](#contents)
 
 ### Item 93 · Management APIs
 - Gateway management is the Kubernetes API (CRDs); agentregistry has a REST API.
 - ⚠️ No central multi-cluster management API (POC 14).
-- **Docs:** [Gateway API reference](https://docs.solo.io/agentgateway/kubernetes/latest/reference/api/) · [Registry API reference](https://docs.solo.io/agentregistry/latest/reference/api/)
+- **Docs:** [Gateway API reference](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/api/) · [Registry API reference](https://docs.solo.io/agentregistry/latest/reference/api/)
 
 [Back to contents](#contents)
 
 ### Items 94, 95 · Budgets and chargeback
-- 📄 **Budgets:** per user, team or claim; over budget returns a 429.
+- 📄 **Budgets:** `EnterpriseAgentgatewayBudget` resources, in USD or tokens, per user, team or claim; over budget returns a 429 (`Block`) or only records (`Audit`). Shown in modules [L4](../workshops/agentic-platform-demo/modules/L4-llm-token-budgets.md) and [L5](../workshops/agentic-platform-demo/modules/L5-llm-cost-and-budgets.md).
+- 📄 **Budget notifications** (new in the 2026.11 LTS) fire when spending crosses a threshold.
+- ⚠️ 📄 Upgrading from 2026.7.1: more providers are now priced, so USD budgets can fill sooner. Review limits before the upgrade.
 - **Attribution:** by JWT claims.
 - ✅ **Cost on log lines:** `agw.ai.usage.cost.total` appears only when the cost catalog prices that model.
-- **Docs:** [Budget limits](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/cost-controls/budget-limits/) · [Attribution](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/cost-controls/attribution/)
+- **Docs:** [Budget limits](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/cost-controls/budget-limits/) · [Budget notifications](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/cost-controls/budget-limits/notifications/) · [Attribution](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/cost-controls/attribution/)
 
 [Back to contents](#contents)
 
@@ -1299,14 +1316,14 @@ The short version for each item:
   - An allowed app sees its tools; a different app doesn't.
   - OTel data reaches your collector.
   - Failover across 2 MCP replicas works. ✅ Sessions survive losing a gateway replica; ⚠️ losing an MCP pod gives a 500 for stateful sessions.
-- **Docs:** [JWT setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/jwt/setup/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+- **Docs:** [JWT setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/setup/) · [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
 ### POC 4 · MCP OBO (User, Agent, GW, MCP)
 - The user's token goes to the agent. The gateway exchanges it through Entra OBO for the MCP's audience, and the MCP enforces the user's permissions.
-- ⚠️ Use `entTokenExchange.entra` (the old field is deprecated) and `preserveToken: true` on the JWT policy (item 20).
-- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/backend-authn/token-exchange/idps/entra/) · [Entra OBO lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/identity-delegation/msft-entra-obo.md)
+- ⚠️ Use the `entTokenExchange.entra` preset (the proxy calls Entra directly; the old `tokenExchange.entra` field is deprecated) and `preserveToken: true` on the JWT policy (item 20).
+- **Docs:** [Token exchange with Entra](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/idps/entra/) · [Entra OBO lab](https://github.com/solo-io/fe-enterprise-agentgateway-workshop/blob/main/labs/identity-delegation/msft-entra-obo.md)
 
 [Back to contents](#contents)
 
@@ -1338,7 +1355,7 @@ The short version for each item:
   - MCP sessions expire after 30 minutes idle.
   - A rollout drains only up to `shutdown.max`.
 - For very long work, use MCP tasks (item 83).
-- **Docs:** [Timeouts](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/resiliency/timeouts/)
+- **Docs:** [Timeouts](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/resiliency/timeouts/)
 
 [Back to contents](#contents)
 
@@ -1349,7 +1366,8 @@ The short version for each item:
   - Can call your own policy service on every tool call (remote guardrail).
   - ✅ **Passes MCP elicitation through:** the server's `elicitation/create` reached the client, and the client's answer completed the tool.
 - ⚠️ ✅ **Capability catch:** for 2025-xx clients, the gateway removes the client's `elicitation` capability (and `sampling` and `roots`) from the initialize it sends upstream. A server SDK that checks client capabilities may refuse to elicit, so test with their server's SDK.
-- ⚠️ **Docs gap:** no docs page covers MCP elicitation passthrough. The `mcp/elicitation` page is a different feature ("STS elicitation" for upstream OAuth credentials), so don't send it as "the elicitation docs".
+- ⚠️ **Docs gap:** no docs page covers passthrough of a server's own elicitation. The `mcp/elicitation` pages are a different feature (the gateway collecting upstream OAuth credentials), so don't send them as "the elicitation docs".
+- 📄 **Gateway-issued elicitation:** in v2026.11.1, **connectors** replace interactive elicitation. When a user hasn't connected a target, the gateway answers with a URL-mode `elicitation/create` (clients that declare `elicitation.url`) or an error with the connect link. That's an authorization prompt, not a human approval step. See [About connectors](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/connectors/about/).
 
 [Back to contents](#contents)
 
@@ -1363,14 +1381,14 @@ The short version for each item:
   - Requests within the limit succeed.
   - Over the limit you get the responses above.
   - The access log shows `reason=RateLimit`. ✅ That line shows `protocol=http` and no tool name.
-- **Docs:** [MCP rate limit](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/rate-limit/)
+- **Docs:** [MCP rate limit](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/rate-limit/)
 
 [Back to contents](#contents)
 
 ### POC 10 · Tool access control
 - CEL on JWT claims plus `mcp.tool.name`: an allowed tool works, and a denied tool is hidden and its calls are refused ✅.
 - ⚠️ ✅ Logs show "authorization failed" but not which rule matched. Add claims with `attributes.add` so the identity appears.
-- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/tool-access/)
+- **Docs:** [Tool access](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/tool-access/)
 
 [Back to contents](#contents)
 
@@ -1378,7 +1396,7 @@ The short version for each item:
 - An MCP guardrail with a CEL `expression` on `mcp.params` (`matches()` or `regexReplaceAll`) rejects the call before it reaches the tool. ✅ Reject and mask both tested.
   - There's no separate regex processor; MCP guardrails are CEL `expression` or `remote`.
 - ✅ Logs don't contain argument values by default (item 74 test).
-- **Docs:** [Guardrails setup](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/guardrails/setup/)
+- **Docs:** [Guardrails setup](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/guardrails/setup/)
 
 [Back to contents](#contents)
 
@@ -1389,7 +1407,7 @@ The short version for each item:
 
 ### POC 13 · Prisma AIRS
 - Use an adapter (item 67): LLM through the guardrail webhook, MCP tool calls through the remote guardrail. Fails closed if AIRS is down; decisions are logged.
-- **Docs:** [Guardrail webhook](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/llm/guardrails/webhook/) · [MCP guardrails](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/guardrails/about/)
+- **Docs:** [Guardrail webhook](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/llm/guardrails/webhook/) · [MCP guardrails](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/guardrails/about/)
 
 [Back to contents](#contents)
 
@@ -1423,7 +1441,7 @@ The short version for each item:
 - One endpoint, many servers, with tool prefixes and access rules (item 8).
 - ⚠️ With MCP Apps, set `prefixMode: Never` (Kubernetes spelling) and keep tool names unique.
 - ✅ 📄 **When one target fails:** by default the session's `tools/list` fails. `spec.mcp.failureMode: FailOpen` skips failed targets and serves the healthy ones; it still errors if all of them fail.
-- **Docs:** [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/mcp/virtual/)
+- **Docs:** [Virtual MCP](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/mcp/virtual/)
 
 [Back to contents](#contents)
 
