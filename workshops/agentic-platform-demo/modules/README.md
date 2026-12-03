@@ -42,6 +42,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [G5](G5-mcp-tool-search.md) | MCP | Tool search: hundreds of tools without filling the context | 5 |
 | [G6](G6-mcp-guardrail-service.md) | MCP | Your guardrail service: a third-party check on every tool call | 6 |
 | [G7](G7-mcp-tool-rate-limits.md) | MCP | Rate-limit one tool, not the endpoint | 4 |
+| [G9](G9-delegation.md) | Identity | Delegation: the user and the agent in one token | 5 |
 | [A1](A1-a2a-who-calls-whom.md) | A2A | A2A: who can call whom | 8 |
 | [A2](A2-a2a-kill-switch.md) | A2A | Stop an agent now: a kill switch at the gateway | 4 |
 | [K1](K1-kagent-agents-on-the-platform.md) | Agents | Agents on the platform: kagent behind the gateway | 5 |
@@ -92,6 +93,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 
 ### Identity
 - [G4 · Token flow: on-behalf-of, the backend never sees the user's token](G4-token-flow-obo.md) _(4 min)_
+- [G9 · Delegation: the user and the agent in one token](G9-delegation.md) _(5 min)_
 
 ### A2A
 - [A1 · A2A: who can call whom](A1-a2a-who-calls-whom.md) _(8 min)_

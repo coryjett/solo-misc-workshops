@@ -46,6 +46,9 @@
     {
       "name": "team-engineering",
       "attributes": {
+        "may_act": [
+          "{\"sub\":\"system:serviceaccount:demo-tools:research-agent\"}"
+        ],
         "description": [
           "Engineering"
         ]
@@ -239,6 +242,56 @@
             "included.custom.audience": "agentgateway",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "research-assistant",
+      "name": "G9 research assistant (its user tokens carry may_act from the user's groups)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "research-assistant-demo-secret-not-for-prod",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "aud-agentgateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "agentgateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "may-act-from-groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "may_act",
+            "aggregate.attrs": "false",
+            "multivalued": "false",
+            "claim.name": "may_act",
+            "jsonType.label": "JSON",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
           }
         }
       ]

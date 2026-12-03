@@ -2,6 +2,7 @@
 """Tiny MCP client for the demo (terminal fallback for MCP Inspector).
   ./scripts/mcp.py <user|none> list
   ./scripts/mcp.py <user|none> call <tool> '<json args>'
+  ./scripts/mcp.py @<file> ...        use the bearer token saved in <file> (G9's delegated token) instead of a user's
 Gets a Keycloak token for <user> (password = username), does the MCP handshake against the gateway, prints the result."""
 import json, os, sys, urllib.request, urllib.parse, urllib.error
 
@@ -31,7 +32,7 @@ def rpc(method, params, tok, sid=None, notify=False):
     return json.loads(raw), sid
 
 user, op = sys.argv[1], sys.argv[2]
-tok = None if user == "none" else token(user)
+tok = None if user == "none" else open(user[1:]).read().strip() if user.startswith("@") else token(user)
 _, sid = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "agw-demo", "version": "1"}}, tok)
 rpc("notifications/initialized", {}, tok, sid, notify=True)
 if op == "list":

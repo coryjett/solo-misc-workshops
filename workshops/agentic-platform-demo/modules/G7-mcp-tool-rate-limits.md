@@ -1,7 +1,7 @@
 # G7 · Rate-limit one tool, not the endpoint
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G6](G6-mcp-guardrail-service.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G6](G6-mcp-guardrail-service.md) · Next: [G9](G9-delegation.md)
 <!-- nav:end -->
 
 **Area:** MCP · **Time:** 4 min
@@ -118,5 +118,5 @@ kubectl --context $KCTX -n agentgateway-system delete enterpriseagentgatewayback
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G6](G6-mcp-guardrail-service.md) · Next: [A1](A1-a2a-who-calls-whom.md)
+[All modules](README.md) · [MCP](README.md#mcp) · Previous: [G6](G6-mcp-guardrail-service.md) · Next: [G9](G9-delegation.md)
 <!-- nav:end -->

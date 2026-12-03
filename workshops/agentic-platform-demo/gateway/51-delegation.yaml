@@ -1,0 +1,141 @@
+# G9: delegation. The user and the agent in one token, on its own route localhost:8081/delegated/mcp.
+# The agent (a Kubernetes ServiceAccount) swaps the user's IdP token for a delegated token at the gateway's
+# built-in STS (RFC 8693, subject = user token, actor = agent token). The STS issues it only when the user
+# token's may_act names that agent (the Keycloak client research-assistant adds it). The delegated token has
+#   sub = the user, act.sub = the agent, groups = the user's IdP groups (helm value allowedSubjectClaims)
+# and this route admits a call only when BOTH match: an engineering user, acting through research-agent.
+# Same three systems as /mcp, with the same team rules, guardrails and On-Behalf-Of, so it is not a way around them.
+# modules/files/g9-delegation.sh mints the tokens (user, agent, exchange) for the demo.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: research-agent, namespace: ${TOOLS_NS} }   # the agent users may delegate to (named in may_act)
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ops-agent, namespace: ${TOOLS_NS} }        # another agent, never named in may_act
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: g9-delegated-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: g9-delegated-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /delegated/mcp } } ]
+      backendRefs: [ { name: g9-delegated-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# Two issuers are accepted, both for audience agentgateway: the IdP (so a plain user token is authenticated and then
+# refused by the rule below, with a 403 that says why) and the gateway's STS (delegated tokens).
+# A token minted for any other audience is refused here with 401.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g9-delegated-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: g9-delegated-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/${KC_REALM}/protocol/openid-connect/certs
+              cacheDuration: 5m
+        - issuer: enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: enterprise-agentgateway, namespace: agentgateway-system, port: 7777 }
+              jwksPath: /.well-known/jwks.json
+              cacheDuration: 5m
+---
+# The delegation rule: the user's team AND the acting agent, read from one signed token.
+# No act claim (the user alone), another agent, or another team: 403.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g9-delegated-user-and-agent, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: g9-delegated-mcp } ]
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:research-agent' && 'team-engineering' in jwt.groups"
+---
+# Same team rules as /mcp (G1), on top of the delegation rule.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g9-delegated-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g9-delegated-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+# Same data guardrails as /mcp (G3).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g9-delegated-guardrails, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g9-delegated-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# On-Behalf-Of, as on /mcp (G4): the backend gets a fresh STS token for the user, never the caller's token.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: g9-delegated-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: g9-delegated-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly
