@@ -66,19 +66,51 @@ jobs:
           AGW_VERSION_INPUT: ${{ inputs.agw_version }}
           FLOW: ${{ matrix.flow }}
           OUT: ${{ github.workspace }}/authn-results
-          # External accounts (flows 14, 16, 17, 22). Unset secrets leave the flow as SKIP.
+          # External accounts (flows 14, 16, 17, 22), from secrets named AUTHN_<VAR>. Unset secrets leave the flow SKIP.
+          # flow 14 (AWS)
           AWS_ACCESS_KEY_ID: ${{ secrets.AUTHN_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AUTHN_AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AUTHN_AWS_SESSION_TOKEN }}
           AWS_REGION: ${{ secrets.AUTHN_AWS_REGION }}
+          # flow 16 (Okta)
           OKTA_DOMAIN: ${{ secrets.AUTHN_OKTA_DOMAIN }}
+          OKTA_AUTH_SERVER_ID: ${{ secrets.AUTHN_OKTA_AUTH_SERVER_ID }}
           OKTA_CLIENT_ID: ${{ secrets.AUTHN_OKTA_CLIENT_ID }}
           OKTA_CLIENT_SECRET: ${{ secrets.AUTHN_OKTA_CLIENT_SECRET }}
+          OKTA_TEST_CLIENT_ID: ${{ secrets.AUTHN_OKTA_TEST_CLIENT_ID }}
+          OKTA_USERNAME: ${{ secrets.AUTHN_OKTA_USERNAME }}
+          OKTA_PASSWORD: ${{ secrets.AUTHN_OKTA_PASSWORD }}
+          OKTA_AUDIENCE: ${{ secrets.AUTHN_OKTA_AUDIENCE }}
+          OKTA_SCOPE: ${{ secrets.AUTHN_OKTA_SCOPE }}
+          # flow 17 (Entra ID)
           ENTRA_TENANT_ID: ${{ secrets.AUTHN_ENTRA_TENANT_ID }}
           ENTRA_CLIENT_ID: ${{ secrets.AUTHN_ENTRA_CLIENT_ID }}
           ENTRA_CLIENT_SECRET: ${{ secrets.AUTHN_ENTRA_CLIENT_SECRET }}
+          ENTRA_USER_TOKEN: ${{ secrets.AUTHN_ENTRA_USER_TOKEN }}
+          ENTRA_USERNAME: ${{ secrets.AUTHN_ENTRA_USERNAME }}
+          ENTRA_PASSWORD: ${{ secrets.AUTHN_ENTRA_PASSWORD }}
+          ENTRA_USER_SCOPE: ${{ secrets.AUTHN_ENTRA_USER_SCOPE }}
+          ENTRA_OBO_SCOPE: ${{ secrets.AUTHN_ENTRA_OBO_SCOPE }}
+          # flow 22 (Cross App Access)
+          XAA_ISSUER: ${{ secrets.AUTHN_XAA_ISSUER }}
+          XAA_JWKS_URL: ${{ secrets.AUTHN_XAA_JWKS_URL }}
+          XAA_CLIENT_ID: ${{ secrets.AUTHN_XAA_CLIENT_ID }}
+          XAA_CLIENT_SECRET: ${{ secrets.AUTHN_XAA_CLIENT_SECRET }}
+          XAA_IDP_TOKEN_URL: ${{ secrets.AUTHN_XAA_IDP_TOKEN_URL }}
+          XAA_RAS_TOKEN_URL: ${{ secrets.AUTHN_XAA_RAS_TOKEN_URL }}
+          XAA_RAS_CLIENT_ID: ${{ secrets.AUTHN_XAA_RAS_CLIENT_ID }}
+          XAA_RAS_CLIENT_SECRET: ${{ secrets.AUTHN_XAA_RAS_CLIENT_SECRET }}
+          XAA_AUDIENCE: ${{ secrets.AUTHN_XAA_AUDIENCE }}
+          XAA_ID_TOKEN: ${{ secrets.AUTHN_XAA_ID_TOKEN }}
+          XAA_USERNAME: ${{ secrets.AUTHN_XAA_USERNAME }}
+          XAA_PASSWORD: ${{ secrets.AUTHN_XAA_PASSWORD }}
+          XAA_SCOPES: ${{ secrets.AUTHN_XAA_SCOPES }}
+          XAA_NO_ACCESS_TOKEN_SCOPE: ${{ secrets.AUTHN_XAA_NO_ACCESS_TOKEN_SCOPE }}
           REDACT_VARS: >-
-            AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY OKTA_CLIENT_ID OKTA_CLIENT_SECRET
-            ENTRA_CLIENT_ID ENTRA_CLIENT_SECRET
+            AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN OKTA_CLIENT_ID OKTA_CLIENT_SECRET
+            OKTA_TEST_CLIENT_ID OKTA_PASSWORD ENTRA_CLIENT_ID ENTRA_CLIENT_SECRET ENTRA_USER_TOKEN
+            ENTRA_PASSWORD XAA_CLIENT_ID XAA_CLIENT_SECRET XAA_RAS_CLIENT_ID XAA_RAS_CLIENT_SECRET
+            XAA_ID_TOKEN XAA_PASSWORD
         run: |
           [ -n "$AGW_VERSION_INPUT" ] && export AGW_VERSION="$AGW_VERSION_INPUT"
           Agentgateway-AuthN-Patterns/flows/common/run-flow.sh "$FLOW"

@@ -1,0 +1,30 @@
+# Flow 03: the identity service's configuration. The name must be "default", in agentgateway-system.
+#   trust.issuers: tokens from Keycloak realm agw with audience agentgateway-connectors (the agent's
+#                  client agw-client and the UI's client agw-ui-frontend both add it)
+#   connectors:    the OAuth callback and the Connectors page, both on the UI port-forward localhost:8090
+# The identity service creates the KEK Secret on first start.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseIdentityConfig
+metadata: { name: default, namespace: agentgateway-system }
+spec:
+  database:
+    postgres:
+      secretRef: { name: enterprise-agentgateway-identity-db, key: url }
+  crypto:
+    kek:
+      secretRef: { name: enterprise-agentgateway-identity-kek }
+  trust:
+    issuers:
+      - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+        jwks:
+          remote:
+            url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+        audiences: [ agentgateway-connectors ]
+    admins:
+      - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+        claim: Groups
+        values: [ admins ]
+  connectors:
+    publicBaseUrl: http://localhost:8090/api
+    ui:
+      baseUrl: http://localhost:8090/connectors

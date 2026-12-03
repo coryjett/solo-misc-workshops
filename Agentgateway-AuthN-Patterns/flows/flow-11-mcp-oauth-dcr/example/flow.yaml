@@ -1,0 +1,48 @@
+# Flow 11: MCP OAuth sign-in with dynamic client registration (DCR).
+# The MCP server is the echo server behind an MCP backend, published at http://localhost:8888/flow-11/mcp.
+# The policy validates Keycloak JWTs whose audience is that URL and, through the mcp block, serves the
+# MCP OAuth discovery documents and proxies client registration to Keycloak.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: flow-11-mcp, namespace: flow-11 }
+spec:
+  entMcp:
+    targets:
+      - name: echo
+        static: { host: echo.flow-11.svc.cluster.local, port: 8080, path: /mcp, protocol: StreamableHTTP }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-11, namespace: flow-11 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches:
+        # The MCP endpoint
+        - path: { type: PathPrefix, value: /flow-11/mcp }
+        # Protected resource metadata (RFC 9728) for this resource
+        - path: { type: PathPrefix, value: /.well-known/oauth-protected-resource/flow-11/mcp }
+        # Authorization server metadata (RFC 8414) and the client registration endpoint under it
+        - path: { type: PathPrefix, value: /.well-known/oauth-authorization-server/flow-11/mcp }
+      backendRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: flow-11-mcp } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-11-mcp-auth, namespace: flow-11 }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: flow-11 } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict                       # mcp requires Strict and exactly one provider
+      providers:
+        - issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+          audiences: [ "http://localhost:8888/flow-11/mcp" ]
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+      mcp:
+        provider: Keycloak               # adapts Keycloak's metadata and proxies its client registration
+        resourceMetadata:
+          resource: http://localhost:8888/flow-11/mcp
+          scopesSupported: [ openid, email ]
+          bearerMethodsSupported: [ header ]

@@ -122,7 +122,8 @@ jwt_header() { python3 -c 'import base64,json,sys
 p=sys.argv[1].split(".")[0]; print(json.dumps(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))))' "$1" 2>/dev/null || echo '{}'; }
 
 # ---- MCP over curl ----------------------------------------------------------------------------
-# mcp_init <url> [curl args...]: initialize; prints the HTTP status, sets MCP_SID and MCP_BODY.
+# mcp_init <url> [curl args...]: initialize; sets MCP_CODE (HTTP status), MCP_SID and MCP_BODY.
+# Call it directly, not in $(...): a subshell would lose MCP_SID.
 mcp_init() {
   local url="$1"; shift
   local hdr="$WORK/mcp-headers" out="$WORK/mcp-body" code
@@ -131,7 +132,7 @@ mcp_init() {
     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"elicitation":{"url":{}}},"clientInfo":{"name":"curl","version":"1"}}}' || true)"
   MCP_SID="$(grep -i '^mcp-session-id:' "$hdr" 2>/dev/null | awk '{print $2}' | tr -d '\r' || true)"
   MCP_BODY="$(sed -n 's/^data: //p' "$out")"; [ -n "$MCP_BODY" ] || MCP_BODY="$(cat "$out")"
-  printf '%s' "$code"
+  MCP_CODE="$code"
 }
 # mcp_rpc <url> <json body> [curl args...]: one JSON-RPC request in the current session; prints the result JSON.
 mcp_rpc() {
@@ -145,8 +146,8 @@ mcp_rpc() {
 # mcp_whoami <url> [curl args...]: initialize, then call the echo server's whoami tool; prints the tool's JSON.
 mcp_whoami() {
   local url="$1"; shift
-  local code; code="$(mcp_init "$url" "$@")"
-  [ "$code" = 200 ] || { printf '{"init_status":"%s","body":%s}' "$code" "$(printf '%s' "$MCP_BODY" | head -c 400 | jq -Rs .)"; return 0; }
+  mcp_init "$url" "$@"
+  [ "$MCP_CODE" = 200 ] || { printf '{"init_status":"%s","body":%s}' "$MCP_CODE" "$(printf '%s' "$MCP_BODY" | head -c 400 | jq -Rs .)"; return 0; }
   mcp_rpc "$url" '{"jsonrpc":"2.0","method":"notifications/initialized"}' "$@" >/dev/null
   mcp_rpc "$url" '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"whoami","arguments":{}}}' "$@" |
     jq -r '.result.content[0].text // .' 2>/dev/null

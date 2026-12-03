@@ -1,0 +1,73 @@
+# Flow 04: brokered elicitation for an agent that already has its own IdP token (upstream-only).
+#   - The agent calls /flow-04/mcp with a JWT from realm agw (checked by the MCP authentication below).
+#   - No stored upstream credential for that user: the gateway answers 400 with the upstream authorize URL.
+#   - The user signs in at the upstream provider (stand-in: Keycloak realm "saas"); the STS stores the token.
+#   - The agent retries: the gateway sends the user's upstream token to the MCP server.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata: { name: flow-04-mcp, namespace: flow-04 }
+spec:
+  mcp:
+    targets:
+      - name: echo
+        static:
+          host: echo.flow-04.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+  policies:
+    mcp:
+      authentication:
+        mode: Strict
+        issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw
+        audiences: [ agentgateway ]
+        jwks:
+          url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs
+          cacheDuration: 5m
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: flow-04-elicit, namespace: flow-04 }
+spec:
+  targetRefs: [ { group: agentgateway.dev, kind: AgentgatewayBackend, name: flow-04-mcp } ]
+  backend:
+    entElicitation:
+      brokered:
+        mcpResourcePath: /flow-04/mcp
+        chainedAuth:
+          oauth:
+            clientId: agw-upstream
+            clientSecretRef: { name: saas-upstream-oauth }
+            authorizeUrl: http://keycloak.keycloak.svc.cluster.local:8080/realms/saas/protocol/openid-connect/auth
+            accessTokenUrl: http://keycloak.keycloak.svc.cluster.local:8080/realms/saas/protocol/openid-connect/token
+            scopes: [ openid, profile ]
+    entTokenExchange:
+      solo:
+        elicitation: {}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: flow-04, namespace: flow-04 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /flow-04/mcp } } ]
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayBackend, name: flow-04-mcp } ]
+---
+# The OAuth issuer's browser endpoints (the upstream callback) through the gateway, to the controller.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata: { name: oauth-issuer, namespace: flow-04 }
+spec:
+  static:
+    host: enterprise-agentgateway.agentgateway-system.svc.cluster.local
+    port: 7777
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: oauth-issuer, namespace: flow-04 }
+spec:
+  parentRefs: [ { name: agw, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /oauth-issuer } } ]
+      backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayBackend, name: oauth-issuer } ]

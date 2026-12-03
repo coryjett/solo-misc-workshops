@@ -1,0 +1,35 @@
+# Flow 04: Helm values for the built-in STS with the OAuth issuer, on top of common/values/sts.yaml.
+# The issuer's public URL is the Gateway port-forward, http://localhost:8888/oauth-issuer; an HTTPRoute in
+# flow.yaml sends /oauth-issuer to the controller's port 7777. Test client secret only.
+tokenExchange:
+  enabled: true
+  issuer: "http://localhost:8888/oauth-issuer"
+  subjectValidators:
+    - validatorType: remote
+      issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw"
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
+  actorValidators:
+    - validatorType: k8s
+  apiValidators:
+    - validatorType: remote
+      issuer: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw"
+      remoteConfig:
+        url: "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/certs"
+controller:
+  extraEnv:
+    # downstream_server is required by the issuer; the agent flow in this example does not use it,
+    # because the agent brings its own token from realm agw.
+    KGW_OAUTH_ISSUER_CONFIG: |
+      {
+        "downstream_server": {
+          "name": "keycloak",
+          "client_id": "agw-issuer",
+          "client_secret": "agw-issuer-secret",
+          "authorize_url": "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/auth",
+          "token_url": "http://keycloak.keycloak.svc.cluster.local:8080/realms/agw/protocol/openid-connect/token",
+          "scopes": ["openid", "profile"]
+        },
+        "gateway_config": { "base_url": "http://localhost:8888/oauth-issuer" },
+        "incoming_clients": { "allowed_redirect_uris": ["http://localhost:6274/oauth/callback"] }
+      }
