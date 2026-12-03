@@ -29,11 +29,17 @@ H() { helm --kube-context "$KCTX" "$@"; }
 # the secret values (read from the environment, never from argv) become ***.
 redact() {
   python3 -c '
-import os, sys
+import base64, json, os, sys
 data = sys.stdin.read()
+forms = set()
 for k in ("SOLO_LICENSE_KEY", "OPENAI_API_KEY"):
-    v = os.environ.get(k, "").strip()
-    if len(v) >= 8: data = data.replace(v, "***")
+    for v in {os.environ.get(k, ""), os.environ.get(k, "").strip()}:
+        if not v: continue
+        forms.add(v); forms.add(json.dumps(v)[1:-1])          # raw and JSON-escaped
+        for enc in (base64.b64encode, base64.urlsafe_b64encode):   # Secret dumps show base64
+            e = enc(v.encode()).decode(); forms.add(e); forms.add(e.rstrip("="))
+for f in sorted((f for f in forms if f), key=len, reverse=True):
+    data = data.replace(f, "***")
 sys.stdout.write(data)'
 }
 : > "$WORK/checks"; : > "$WORK/notes"; fails=0
