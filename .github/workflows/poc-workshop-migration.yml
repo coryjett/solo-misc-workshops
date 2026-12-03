@@ -4,7 +4,10 @@
 name: poc-workshop migration
 on:
   push:
-    branches: [poc-workshop-ci]
+    branches: [main]
+    paths: [ "workshops/poc-oss-to-enterprise/test/**", ".github/workflows/poc-workshop-migration.yml" ]
+  schedule:
+    - cron: "0 8 * * 1"     # weekly, so a new release that breaks the migration path shows up
   workflow_dispatch:
     inputs:
       skip_canary: { description: "skip cutover A (canary Gateway)", type: boolean, default: false }

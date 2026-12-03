@@ -561,6 +561,11 @@ done
 
 ## Notes
 
+- **Proven in Solo CI (kind, open source 1.0.1 to Enterprise 2026.11.2):** the Enterprise installer refuses to install over the open source release with `install does not upgrade a release from other charts in place: run \`kagent uninstall\` first`; uninstalling removes the kagent CRDs and every Agent with them (the namespace and your Secrets stay); the exported Agent, AgentTemplate, ModelConfig and RemoteMCPServer re-apply unchanged and the Agent becomes Ready.
+- **It is also a Substrate upgrade:** the open source 1.0.1 CLI installs Substrate 1.0.0; Enterprise 2026.11.2 brings Substrate `1.1.0-alpha1-7354c972`.
+- **Harnesses are not exported** (the chart owns them). Both editions ship `kagent-default`. An Agent on `claude-default` or `codex-default` needs a ModelConfig with that provider, or it stays not Ready (`Compatible=False`).
+- **One license key worked for kagent, Substrate and agentgateway** in Solo's test. Your trial may issue separate keys; use the ones in your license email.
+
 - **History does not move.** Conversations, sessions and traces stay in the old database. Enterprise cannot read it and does not copy it. Tell users before the window.
 - **Native mode on EKS.** Native credential mode needs Kubernetes 1.37 or later with the ClusterTrustBundle and PodCertificateRequest APIs served and projected. _Unverified:_ whether EKS will serve them. This lab uses compatibility mode, which works from 1.34.
 - **gVisor on EKS nodes.** The docs do not describe a RuntimeClass setup: the `atelet` DaemonSet downloads gVisor itself and needs host paths (`/dev`, `/var/lib/ate`, kubelet plugin directories). _Unverified:_ Amazon Linux 2023, Bottlerocket and arm64 nodes. Check `kubectl --context "$KCTX" get pods -n ate-system -l app.kubernetes.io/name=atelet` early, and test on the node type you will use. If your cluster enforces Pod Security admission on new namespaces, check that it admits `atelet` (_Unverified_).

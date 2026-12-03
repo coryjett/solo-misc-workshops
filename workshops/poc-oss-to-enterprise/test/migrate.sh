@@ -29,16 +29,28 @@ H() { helm --kube-context "$KCTX" "$@"; }
 # the secret values (read from the environment, never from argv) become ***.
 redact() {
   python3 -c '
-import base64, json, os, sys
+import base64, binascii, json, os, re, sys
 data = sys.stdin.read()
-forms = set()
+secrets = set()
 for k in ("SOLO_LICENSE_KEY", "OPENAI_API_KEY"):
-    for v in {os.environ.get(k, ""), os.environ.get(k, "").strip()}:
-        if not v: continue
-        forms.add(v); forms.add(json.dumps(v)[1:-1])          # raw and JSON-escaped
-        for enc in (base64.b64encode, base64.urlsafe_b64encode):   # Secret dumps show base64
-            e = enc(v.encode()).decode(); forms.add(e); forms.add(e.rstrip("="))
-for f in sorted((f for f in forms if f), key=len, reverse=True):
+    v = os.environ.get(k, "").strip()
+    if len(v) >= 8: secrets.add(v)          # a short or empty value would mask unrelated text
+forms = set()
+for v in secrets:
+    forms.add(v); forms.add(json.dumps(v)[1:-1])               # raw and JSON-escaped
+    for enc in (base64.b64encode, base64.urlsafe_b64encode):   # base64 at all three byte alignments
+        for n in range(3):
+            e = enc(b"\0" * n + v.encode()).decode().rstrip("=")
+            forms.add(e[(4 * n + 2) // 3 + 1:-2] if n else e)  # drop characters that mix in neighbours
+def scrub(m):                               # any base64 blob that decodes to text holding a secret
+    t = m.group(0)
+    for dec in (base64.b64decode, base64.urlsafe_b64decode):
+        try: raw = dec(t + "=" * (-len(t) % 4)).decode("utf-8", "ignore")
+        except (binascii.Error, ValueError): continue
+        if any(v in raw for v in secrets): return "***"
+    return t
+data = re.sub(r"[A-Za-z0-9+/_-]{16,}={0,2}", scrub, data)
+for f in sorted((f for f in forms if len(f) >= 8), key=len, reverse=True):
     data = data.replace(f, "***")
 sys.stdout.write(data)'
 }

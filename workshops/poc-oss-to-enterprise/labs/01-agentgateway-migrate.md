@@ -483,6 +483,10 @@ helm --kube-context "$KCTX" upgrade -i agentgateway oci://cr.agentgateway.dev/ch
 
 ## Notes
 
+- **Measured on kind (Solo CI):** the in-place switch (cutover B) interrupted traffic for 2.2 to 2.5 seconds (about 21 failed requests at one every 100 ms), all connection errors, never a wrong auth answer. Checks passed again about 5 seconds after the patch. The Deployment and Service names stay the same. _Unverified:_ the same numbers behind an AWS load balancer.
+- **Proven unchanged on Enterprise (Solo CI):** open source `AgentgatewayPolicy` with JWT authentication and MCP tool authorization gave identical results on both cutovers.
+- **Leftovers after `helm uninstall agentgateway`, all harmless:** the open source `agentgateway` GatewayClass stays (still Accepted); policy status keeps an old ancestor entry for it; `helm list` still shows `agentgateway-crds`. Delete the GatewayClass by hand if you like. Do not uninstall `agentgateway-crds`: the CRDs now belong to the Enterprise release.
+
 - **The Enterprise namespace matters.** Installed in the OSS namespace, the Enterprise chart does not create the `enterprise-agentgateway` GatewayClass.
 - **Cutover A gives a new address.** The canary Gateway is a new object, so it gets a new load balancer. Clients follow only after the DNS switch.
 - **Cutover B interrupts briefly.** The docs say connections are interrupted for "typically several seconds" while the new proxy is provisioned.
