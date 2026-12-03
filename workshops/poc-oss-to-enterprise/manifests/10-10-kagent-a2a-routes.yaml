@@ -20,6 +20,8 @@ spec:
   parentRefs: [ { name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} } ]
   hostnames: [ "${GATEWAY_HOST}" ]
   rules:
+    # Gateway API PathPrefix matches whole path segments: this route matches .../gw-assistant and
+    # .../gw-assistant/..., never .../gw-assistant-premium, so one agent's rule cannot reach another agent.
     - matches: [ { path: { type: PathPrefix, value: "${KAGENT_PUBLIC_PREFIX}/agents/${KAGENT_NS}/gw-assistant" } } ]
       filters:
         - type: URLRewrite
@@ -58,7 +60,10 @@ spec:
       preserveToken: true
       providers:
         - issuer: ${ENTRA_ISSUER}
-          audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}", "${KAGENT_AUDIENCE}" ]
+          # Only the gateway API's audience. For lab 10's fallback B (the front end asks for the kagent API
+          # scope), add "${KAGENT_AUDIENCE}" here AND require the front end's client in authorization:
+          # "jwt.azp == '${FRONTEND_CLIENT_ID}'", so a token minted for another kagent client is not accepted.
+          audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}" ]
           jwks:
             remote:
               backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # lab 04

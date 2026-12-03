@@ -5,7 +5,9 @@
 # Backend shape from the agentgateway "Claude Code" and "Codex" client pages. The /claude and /codex prefixes
 # and the URLRewrite are this lab's choice, so the routes sit beside lab 08's models. Unverified.
 # AI route keys match by path suffix, so they work with or without the rewrite; the rewrite keeps
-# Passthrough requests (such as /v1/models) on the provider's real paths.
+# Passthrough requests (/v1/models) on the provider's real paths. Only the paths the coding clients need are
+# listed: the gateway adds the org's provider key, so a catch-all would let any caller use that key on any
+# provider endpoint.
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayBackend
 metadata:
@@ -19,7 +21,7 @@ spec:
     ai:
       routes:
         '/v1/messages': Messages
-        '*': Passthrough
+        '/v1/models': Passthrough
     auth:
       secretRef:
         name: anthropic-secret
@@ -37,7 +39,7 @@ spec:
     ai:
       routes:
         '/v1/responses': Responses
-        '*': Passthrough
+        '/v1/models': Passthrough
     auth:
       secretRef:
         name: openai-key

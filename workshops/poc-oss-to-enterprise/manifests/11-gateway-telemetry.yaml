@@ -27,10 +27,12 @@ spec:
       attributes:
         add:
           - { name: enduser.id, expression: 'default(jwt.oid, default(jwt.sub, "anonymous"))' }
-          - { name: enduser.name, expression: 'default(jwt.preferred_username, default(jwt.upn, "anonymous"))' }
+          # Traces go to third parties (Datadog, LangSmith): send the pseudonymous object ID, not the user's name.
     accessLog:
       attributes:
         add:
+          # Access logs are the audit record (Splunk), so they name the user. Drop this line if your audit store
+          # must hold only pseudonymous IDs; oid below still identifies the user.
           - { name: user, expression: 'default(jwt.preferred_username, default(jwt.upn, "anonymous"))' }
           - { name: oid, expression: 'default(jwt.oid, "")' }
           - { name: client, expression: 'default(jwt.azp, default(jwt.appid, ""))' }

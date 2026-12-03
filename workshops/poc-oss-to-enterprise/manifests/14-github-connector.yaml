@@ -34,7 +34,10 @@ spec:
                       method: client_secret_post
                       clientSecretRef:
                         name: github-oauth-client
-                scopes: [read:user, repo]
+                # Narrowest useful scope. GitHub OAuth apps have no read-only scope for private repositories:
+                # add `repo` only if agents must read private repos, or use a GitHub App with read-only
+                # Contents and Issues permissions instead.
+                scopes: [read:user]
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
