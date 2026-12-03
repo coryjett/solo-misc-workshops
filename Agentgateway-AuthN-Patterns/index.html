@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentgateway Auth Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --fg:#1b1f2a; --muted:#5d6577; --rule:#d8dce5;
+  --in:#e8eefb; --inb:#3b63c4; --out:#e6f4ee; --outb:#23845a;
+  --ok:#1f7a4d; --okbg:#e3f4ea; --warn:#8a5a00; --warnbg:#fdf3dc; --no:#b4232c; --nobg:#fbe7e8;
+  --code:#f0f2f6; --accent:#d9480f;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141a; --card:#1a1d25; --fg:#e7e9ee; --muted:#a2a9b8; --rule:#2c313d;
+  --in:#1b2440; --inb:#8aa6f0; --out:#16291f; --outb:#5cc495;
+  --ok:#6fd39f; --okbg:#17291f; --warn:#f0c060; --warnbg:#2c2414; --no:#ff8a8f; --nobg:#2e1719;
+  --code:#20242e; --accent:#ff7a3d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141a; --card:#1a1d25; --fg:#e7e9ee; --muted:#a2a9b8; --rule:#2c313d;
+  --in:#1b2440; --inb:#8aa6f0; --out:#16291f; --outb:#5cc495;
+  --ok:#6fd39f; --okbg:#17291f; --warn:#f0c060; --warnbg:#2c2414; --no:#ff8a8f; --nobg:#2e1719;
+  --code:#20242e; --accent:#ff7a3d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,sans-serif;margin:0}
+main{max-width:1180px;margin:0 auto;padding-block:28px 48px;padding-inline:16px}
+h1{font-size:26px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:72ch}
+a{color:var(--inb)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:18px}
+@media (max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:16px;min-width:0}
+.panel.inb{border-top:4px solid var(--inb)} .panel.outb{border-top:4px solid var(--outb)}
+.q{font-weight:600;font-size:17px;margin:0 0 12px}
+.opts{display:grid;gap:8px}
+.opt{all:unset;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:10px 12px;border:1px solid var(--rule);border-radius:9px;cursor:pointer;background:var(--card)}
+.opt:hover{border-color:var(--muted)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);margin-top:4px;grid-row:span 2}
+.opt b{font-weight:600}
+.opt span{color:var(--muted);font-size:13.5px;grid-column:2}
+.panel.inb .opt[aria-pressed="true"]{background:var(--in);border-color:var(--inb)}
+.panel.inb .opt[aria-pressed="true"] .dot{background:var(--inb);border-color:var(--inb)}
+.panel.outb .opt[aria-pressed="true"]{background:var(--out);border-color:var(--outb)}
+.panel.outb .opt[aria-pressed="true"] .dot{background:var(--outb);border-color:var(--outb)}
+.opt .fit{grid-column:2;font-size:12px;font-weight:500;margin-top:2px}
+.fit.ok{color:var(--ok)} .fit.warn{color:var(--warn)} .fit.no{color:var(--no)}
+#result{margin-bottom:28px}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.node{padding:8px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-weight:500;font-size:14px}
+.node.gw{border-color:var(--fg)}
+.edge{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);min-width:110px;text-align:center}
+.edge.in{color:var(--inb)} .edge.out{color:var(--outb)}
+.edge i{display:block;height:2px;width:100%;margin:3px 0;background:currentColor;position:relative}
+.edge i::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:currentColor}
+.verdict{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:600;font-size:13px;margin-bottom:10px}
+.verdict.ok{background:var(--okbg);color:var(--ok)} .verdict.warn{background:var(--warnbg);color:var(--warn)} .verdict.no{background:var(--nobg);color:var(--no)}
+.why{margin:0 0 14px;max-width:80ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card h3{margin:0 0 4px;font-size:16px}
+.card .when{color:var(--muted);margin:0 0 10px;font-size:14px}
+.tag{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.tag.in{color:var(--inb)} .tag.out{color:var(--outb)}
+dl{margin:0 0 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+dt{color:var(--muted)} dd{margin:0;min-width:0}
+.soon{font-size:11px;font-weight:600;color:var(--warn);background:var(--warnbg);padding:1px 6px;border-radius:5px;margin-left:4px}
+pre{background:var(--code);border-radius:8px;padding:12px;overflow-x:auto;font:12.5px/1.5 "IBM Plex Mono",ui-monospace,monospace;margin:0}
+.snip-note{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.empty{color:var(--muted)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{all:unset;cursor:pointer;padding:6px 12px;border:1px solid var(--rule);border-radius:8px;font-size:13.5px;font-weight:500}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-size:13px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+.tablewrap{overflow-x:auto}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.c{text-align:center;font-weight:600}
+td.c.ok{color:var(--ok)} td.c.warn{color:var(--warn)} td.c.no{color:var(--no)}
+td.c button{all:unset;cursor:pointer;padding:2px 8px;border-radius:6px}
+td.c button:focus-visible{outline:2px solid var(--accent)}
+td.c button:hover{background:var(--code)}
+.legend{font-size:13px;color:var(--muted);margin:8px 0 0}
+footer{margin-top:28px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Agentgateway auth picker</h1>
+  <p class="sub">Every request through Solo Enterprise for agentgateway (v2026.11.1) answers two questions: who is calling, and what the backend receives. Pick one of each to see whether they combine, the module that demos it, and the config to start from. The <a href="README.md">one-page guide</a> has the same content as tables.</p>
+
+  <div class="steps">
+    <section class="panel inb" aria-labelledby="qin">
+      <h2>1 · Inbound</h2>
+      <p class="q" id="qin">Who is calling?</p>
+      <div class="opts" id="in-opts" role="group" aria-labelledby="qin"></div>
+    </section>
+    <section class="panel outb" aria-labelledby="qout">
+      <h2>2 · Outbound</h2>
+      <p class="q" id="qout">What should the backend receive?</p>
+      <div class="opts" id="out-opts" role="group" aria-labelledby="qout"></div>
+    </section>
+  </div>
+
+  <section class="panel" id="result" aria-live="polite"></section>
+
+  <section class="panel">
+    <h2>Every combination</h2>
+    <div class="tablewrap"><table id="matrix"></table></div>
+    <p class="legend">✓ works · ~ works with a condition · ✕ does not fit. Click a cell to open it above.</p>
+  </section>
+
+  <footer>Config sketches come from the working lab (<code>workshops/agentic-platform-demo/gateway</code>) unless marked otherwise. Field names are for v2026.11.1; check the linked docs before production use. Modules marked <span class="soon">coming</span> are being built.</footer>
+</main>
+
+<script>
+const DOCS = "https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/";
+const MOD = "https://coryjett.github.io/solo-misc-workshops/workshops/agentic-platform-demo/modules/";
+const m = (id, file, title, soon) => ({ id, file, title, soon });
+
+const IN = [
+  { k:"jwt", name:"JWT authentication", field:"jwtAuthentication", hint:"Caller already holds a token from your IdP (Keycloak, Entra ID, Okta)",
+    when:"Callers hold a token from your IdP; policy keys on its claims (user, groups, client).",
+    jwt:true, mods:[m("L2","L2-llm-access-by-identity","Model access by identity"), m("K2","K2-kagent-same-agent-different-user","Same agent, different user"), m("A1","A1-a2a-who-calls-whom","A2A: who can call whom")],
+    docs:[["About JWT authentication","security/extauth/jwt/about/"]],
+    snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: mcp-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: governed-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true          # keep the token if an outbound exchange needs it
+      providers:
+        - issuer: \${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              jwksPath: /realms/\${KC_REALM}/protocol/openid-connect/certs`, from:"gateway/20-identity.yaml" },
+  { k:"mcp", name:"MCP OAuth sign-in", field:"jwtAuthentication.mcp", hint:"A user signs in from an MCP client (Claude Code, VS Code)",
+    when:"MCP clients discover the IdP and run the sign-in themselves. The result is a user JWT the gateway validates.",
+    jwt:true, mods:[m("L8","L8-coding-tools","Coding tools through the gateway",true)],
+    docs:[["About MCP auth","mcp/auth/about/"],["Set up MCP auth","mcp/auth/setup/"]],
+    snip:`  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers: [ ... ]           # same provider block as JWT authentication
+      mcp:
+        provider: Entra            # or Keycloak and others; see docs
+        clientId: \${MCP_CLIENT_ID} # a public client (PKCE); no client secret here`, from:"API reference, not the lab" },
+  { k:"apikey", name:"API keys", field:"apiKeyAuthentication", hint:"An app, script or batch job with no login",
+    when:"Apps and jobs that cannot do an OIDC login but still need an identity, limits and revocation.",
+    jwt:false, mods:[m("L7","L7-llm-api-keys","API keys and virtual keys")],
+    docs:[["API key authentication","security/extauth/apikey/"],["API keys (LLM)","llm/api-keys/"]],
+    snip:`  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector: { matchLabels: { l7-demo: virtual-keys } }   # one Secret per key, with app and group metadata`, from:"gateway/49-api-keys.yaml" },
+  { k:"two", name:"Two credentials on one route", field:"jwtAuthentication + ext auth", hint:"Both the user and an approved workload must be present",
+    when:"A backend must know the user and the workload acting for them; either one alone is refused.",
+    jwt:"maybe", mods:[m("G8","G8-two-credentials","Two credentials on one MCP route",true)],
+    docs:[["About JWT authentication","security/extauth/jwt/about/"]], snip:null },
+  { k:"extauthz", name:"ext_authz", field:"extAuth", hint:"Your own auth or policy service decides (OPA, Cedar, LDAP)",
+    when:"Your own decision service answers allow or deny for every request.",
+    jwt:"maybe", mods:[m("X2","X2-ext-authz-policy-engine","OPA over ext_authz"), m("X3","X3-cedar-policy-engine","Cedar as the policy engine",true)],
+    docs:[["BYO ext auth service","security/extauth/byo-ext-auth-service/"]],
+    snip:`  traffic:
+    extAuth:
+      backendRef: { name: x2-opa, port: 9191 }
+      grpc: {}
+      forwardBody: { maxSize: 8192 }
+      failureMode: FailClosed      # deny if the decision service is down`, from:"gateway/48-ext-authz.yaml" },
+  { k:"mtls", name:"mTLS", field:"FrontendTLS", hint:"A workload presents a client certificate",
+    when:"Workloads authenticate with a client certificate at the listener.", jwt:false, mods:[], docs:[["mTLS (FrontendTLS)","setup/listeners/mtls/"]], snip:null },
+  { k:"basic", name:"Basic auth", field:"basic auth", hint:"A legacy client with only a username and password",
+    when:"Legacy clients that can only send a username and password.", jwt:false, mods:[], docs:[["Basic auth","security/extauth/basic/"]], snip:null },
+];
+
+const OUT = [
+  { k:"static", name:"Static key", field:"policies.auth.secretRef", hint:"One shared credential, such as an LLM provider key",
+    when:"Every caller uses one credential that never leaves the gateway.", needs:"any",
+    mods:[m("L7","L7-llm-api-keys","API keys and virtual keys"), m("L8","L8-coding-tools","Coding tools through the gateway",true)],
+    docs:[["Static keys and passthrough","security/backend-authn/key/"]],
+    snip:`apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+spec:
+  provider: OpenAI
+  policies:
+    auth: { secretRef: { name: openai-key } }   # the key lives in the gateway, not on laptops`, from:"gateway/40-models.yaml" },
+  { k:"pass", name:"Passthrough", field:"backend auth passthrough", hint:"The caller's token, unchanged",
+    when:"The backend validates the caller's own token itself and trusts the same IdP.", needs:"jwt",
+    mods:[], docs:[["Static keys and passthrough","security/backend-authn/key/"]], snip:null },
+  { k:"imp", name:"STS token exchange: impersonation", field:"backend.tokenExchange", hint:"A gateway-issued, short-lived token for the user",
+    when:"The backend needs the user's identity but never the raw IdP token.", needs:"jwt",
+    mods:[m("G4","G4-token-flow-obo","Token flow: on-behalf-of")],
+    docs:[["About Solo STS token exchange","security/backend-authn/token-exchange/sts/about/"],["Impersonation","security/backend-authn/token-exchange/sts/impersonation/"]],
+    snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: mcp-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: governed-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly           # needs jwtAuthentication with preserveToken: true on the route`, from:"gateway/23-obo.yaml" },
+  { k:"del", name:"STS token exchange: delegation", field:"backend.tokenExchange + actor token", hint:"One token naming the user and the agent",
+    when:"Policy and audit must see the user (sub) and the agent (act), only where the user's token allows it (may_act).", needs:"jwt+actor",
+    mods:[m("G9","G9-delegation","Delegation: the user and the agent in one token",true)],
+    docs:[["Delegation","security/backend-authn/token-exchange/sts/delegation/"]], snip:null },
+  { k:"entra", name:"Entra on-behalf-of preset", field:"backend.entTokenExchange.entra", hint:"An Entra token for a downstream API",
+    when:"The IdP is Entra ID and a downstream API needs an Entra token for its own audience. Entra issues it; the gateway holds no standing access.", needs:"entra",
+    mods:[], docs:[["Microsoft Entra ID","security/backend-authn/token-exchange/idps/entra/"]],
+    snip:`apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: entra-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: governed-mcp } ]
+  backend:
+    entTokenExchange:
+      entra:
+        tenantId: "\${TENANT_ID}"                       # a GUID
+        scopes: [ "api://\${DOWNSTREAM_APP_ID}/access_as_user" ]
+        clientAuth:
+          clientId: "\${MIDTIER_CLIENT_ID}"            # must equal the aud of the incoming user token
+          clientSecretRef: { name: entra-obo-client-secret, key: client_secret }
+        backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-login }
+# This does not validate the user token: keep jwtAuthentication (preserveToken: true) on the route.`, from:"docs and API reference, not the lab" },
+  { k:"conn", name:"Connectors", field:"entConnector", hint:"The user's own account at a third-party SaaS, connected any time",
+    when:"Each user connects their own account (code hosting, ticketing); one grant per MCP target; the agent never sees the credential.", needs:"user",
+    mods:[m("G2","G2-mcp-down-scoped-saas","Down-scoped SaaS tools (front door only)")],
+    docs:[["About connectors","mcp/connectors/about/"]], snip:null },
+  { k:"brok", name:"Brokered elicitation", field:"brokered elicitation", hint:"The user's SaaS account, consented up front by the MCP client",
+    when:"The MCP client runs the upstream OAuth through the gateway's OAuth issuer when it connects, with no UI step.", needs:"mcp",
+    mods:[], docs:[["About brokered elicitation","mcp/elicitation/brokered/about/"]], snip:null },
+];
+
+// Does inbound i fit outbound o? Returns [level, reason].
+function fit(i, o){
+  const userJwt = i.jwt === true, maybe = i.jwt === "maybe";
+  switch (o.needs){
+    case "any": return ["ok", "The gateway swaps in its own credential, whoever the caller is. The caller's identity still drives policy, logs and budgets."];
+    case "jwt":
+      if (userJwt) return ["ok", `The gateway uses the caller's validated token${o.k==="imp" ? " as the subject of the exchange (set preserveToken: true)" : ""}.`];
+      if (maybe) return ["warn", i.k==="extauthz" ? "Only if the route also runs JWT authentication: ext_authz decides allow or deny but does not give the gateway a token to pass on or exchange." : "Only if the user credential is a JWT. An opaque token checked by introspection cannot be passed on or exchanged."];
+      return ["no", `${i.name} gives the gateway no user token to ${o.k==="pass" ? "pass on" : "exchange"}. Use a static key, or move callers to JWT or MCP sign-in.`];
+    case "jwt+actor":
+      if (userJwt) return ["warn", "The user's token must carry may_act for the agent, and the agent presents its own token as the actor. Without both, the exchange is refused."];
+      if (maybe) return ["warn", "Needs a user JWT (with may_act) plus the agent's token. Add JWT authentication on the route for the user."];
+      return ["no", "Delegation needs a user JWT and an agent token. This caller type provides neither."];
+    case "entra":
+      if (userJwt) return ["warn", "The incoming token must be an Entra token whose audience is the mid-tier app (clientId). Tokens from other IdPs cannot be exchanged with Entra."];
+      if (maybe) return ["warn", "Only with an Entra user JWT on the route (validated by JWT authentication with preserveToken)."];
+      return ["no", "Entra on-behalf-of needs an Entra user token to exchange. API keys, certificates and passwords are not one."];
+    case "user":
+      if (userJwt) return ["ok", "Grants are per user, so the gateway needs to know who the user is; a signed-in user token gives it that."];
+      if (maybe) return ["warn", "Works when the route identifies the user (a user JWT). A workload-only identity has no user to hold the grant."];
+      return ["no", "Connector grants belong to a user. This caller type does not identify one."];
+    case "mcp":
+      if (i.k==="mcp") return ["ok", "The MCP client signs in through the gateway and runs the upstream consent in the same flow."];
+      if (userJwt) return ["warn", "Brokered elicitation is driven by an MCP client during sign-in. Callers that arrive with a ready-made token never see the consent step: use connectors instead."];
+      return ["no", "Needs an MCP client signing in through the gateway. Use connectors or a static key."];
+  }
+}
+
+const $ = s => document.querySelector(s);
+let sel = { in: null, out: null };
+
+function modLinks(list){
+  if (!list.length) return '<span class="empty">None in the lab</span>';
+  return list.map(x => x.soon
+    ? `${x.id} ${x.title}<span class="soon">coming</span>`
+    : `<a href="${MOD}${x.file}.html">${x.id} ${x.title}</a>`).join("<br>");
+}
+const docLinks = list => list.map(([t,p]) => `<a href="${DOCS}${p}">${t}</a>`).join(" · ");
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function card(p, side){
+  return `<div class="card">
+    <div class="tag ${side}">${side==="in" ? "Inbound" : "Outbound"}</div>
+    <h3>${p.name}</h3>
+    <p class="when">${p.when}</p>
+    <dl><dt>Field</dt><dd><code>${p.field}</code></dd>
+        <dt>Demo</dt><dd>${modLinks(p.mods)}</dd>
+        <dt>Docs</dt><dd>${docLinks(p.docs)}</dd></dl>
+    ${p.snip ? `<pre><code>${esc(p.snip)}</code></pre><p class="snip-note">From ${p.from}.</p>` : `<p class="snip-note">No config sketch here: start from the docs.</p>`}
+  </div>`;
+}
+
+function renderOpts(){
+  $("#in-opts").innerHTML = IN.map(p => `<button class="opt" data-side="in" data-k="${p.k}" aria-pressed="${sel.in===p.k}">
+      <i class="dot"></i><b>${p.name}</b><span>${p.hint}</span></button>`).join("");
+  const i = IN.find(p => p.k === sel.in);
+  $("#out-opts").innerHTML = OUT.map(o => {
+    let f = "";
+    if (i){ const [lv] = fit(i,o); f = `<span class="fit ${lv}">${lv==="ok"?"✓ fits":lv==="warn"?"~ with a condition":"✕ does not fit"}</span>`; }
+    return `<button class="opt" data-side="out" data-k="${o.k}" aria-pressed="${sel.out===o.k}">
+      <i class="dot"></i><b>${o.name}</b><span>${o.hint}</span>${f}</button>`;
+  }).join("");
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => choose(b.dataset.side, b.dataset.k));
+}
+
+function renderResult(){
+  const i = IN.find(p => p.k === sel.in), o = OUT.find(p => p.k === sel.out);
+  const r = $("#result");
+  if (!i && !o){ r.innerHTML = `<h2>Your combination</h2><p class="empty">Pick who is calling and what the backend should receive.</p>`; return; }
+  let head = "";
+  if (i && o){
+    const [lv, why] = fit(i, o);
+    head = `<div class="verdict ${lv}">${lv==="ok"?"✓ These combine":lv==="warn"?"~ Combine with a condition":"✕ These do not fit together"}</div>
+      <p class="why">${why}</p>`;
+  }
+  const flow = `<div class="flow" aria-hidden="true">
+      <div class="node">Client</div>
+      <div class="edge in">${i ? i.name : "who is calling?"}<i></i></div>
+      <div class="node gw">agentgateway</div>
+      <div class="edge out">${o ? o.name : "what goes upstream?"}<i></i></div>
+      <div class="node">Backend</div></div>`;
+  const cards = `<div class="cols">${i ? card(i,"in") : '<div class="card empty">Pick an inbound pattern.</div>'}${o ? card(o,"out") : '<div class="card empty">Pick an outbound pattern.</div>'}</div>`;
+  r.innerHTML = `<h2>Your combination</h2>${head}${flow}${cards}
+    <div class="bar"><button class="btn" id="copy">Copy link to this combination</button><span class="status" id="st"></span></div>`;
+  $("#copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); $("#st").textContent = "Link copied."; }
+    catch { $("#st").textContent = "Copy the address bar to share this combination."; }
+  };
+}
+
+function renderMatrix(){
+  const head = `<thead><tr><th>Who is calling \\ backend receives</th>${OUT.map(o => `<th>${o.name}</th>`).join("")}</tr></thead>`;
+  const body = IN.map(i => `<tr><th scope="row">${i.name}</th>${OUT.map(o => {
+      const [lv, why] = fit(i,o);
+      return `<td class="c ${lv}"><button title="${why.replace(/"/g,"&quot;")}" data-i="${i.k}" data-o="${o.k}" aria-label="${i.name} with ${o.name}: ${lv==="ok"?"works":lv==="warn"?"works with a condition":"does not fit"}">${lv==="ok"?"✓":lv==="warn"?"~":"✕"}</button></td>`;
+    }).join("")}</tr>`).join("");
+  $("#matrix").innerHTML = head + `<tbody>${body}</tbody>`;
+  $("#matrix").querySelectorAll("button").forEach(b => b.onclick = () => {
+    sel = { in: b.dataset.i, out: b.dataset.o }; sync(); $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+function choose(side, k){ sel[side] = sel[side] === k ? null : k; sync(); }
+function sync(){
+  const h = [sel.in && `in-${sel.in}`, sel.out && `out-${sel.out}`].filter(Boolean).join("_");
+  history.replaceState(null, "", h ? "#" + h : location.pathname);
+  renderOpts(); renderResult();
+}
+function fromHash(){
+  const h = location.hash.slice(1);
+  sel = { in: null, out: null };
+  h.split("_").forEach(p => {
+    const [s, k] = [p.slice(0, p.indexOf("-")), p.slice(p.indexOf("-") + 1)];
+    if (s === "in" && IN.some(x => x.k === k)) sel.in = k;
+    if (s === "out" && OUT.some(x => x.k === k)) sel.out = k;
+  });
+}
+window.addEventListener("hashchange", () => { fromHash(); renderOpts(); renderResult(); });
+fromHash(); renderOpts(); renderResult(); renderMatrix();
+</script>
+</body>
+</html>

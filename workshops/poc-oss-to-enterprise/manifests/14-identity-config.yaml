@@ -1,0 +1,34 @@
+# Lab 14. Identity service configuration for connectors, trusting Entra. Must be named "default" in the
+# enterprise-agentgateway release namespace. Shape from the agentgateway doc "Set up the identity service",
+# which uses Keycloak; the Entra values here are unverified.
+# audiences: list the audience of the tokens MCP clients send (the gateway API app) AND the audience of
+# the agentgateway UI login token, or the Connectors page fails with 401.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseIdentityConfig
+metadata:
+  name: default
+  namespace: ${AGW_ENT_NS}
+spec:
+  database:
+    postgres:
+      secretRef:
+        name: enterprise-agentgateway-identity-db
+        key: url
+  crypto:
+    kek:
+      secretRef:
+        name: enterprise-agentgateway-identity-kek
+  trust:
+    issuers:
+      - issuer: "${ENTRA_ISSUER}"
+        jwks:
+          remote:
+            url: https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys
+        audiences:
+          - "${API_CLIENT_ID}"
+          - "api://${API_CLIENT_ID}"
+          - "${UI_TOKEN_AUDIENCE}"
+  connectors:
+    publicBaseUrl: ${AGW_UI_URL}/api
+    ui:
+      baseUrl: ${AGW_UI_URL}/connectors

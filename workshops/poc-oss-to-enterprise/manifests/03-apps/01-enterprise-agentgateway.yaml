@@ -1,0 +1,31 @@
+# Wave 1: agentgateway control plane. License from the Secret enterprise-agentgateway-license (licensing.createSecret: false).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-agentgateway
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ${AGW_ENT_NS}
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-agentgateway/charts
+      chart: enterprise-agentgateway
+      targetRevision: "${AGW_ENT_VERSION}"
+      helm:
+        releaseName: enterprise-agentgateway
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/agentgateway/enterprise-agentgateway.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,19 @@
+# Lab 11. Helm values for the enterprise-agentgateway release: Prometheus Operator monitors and the Grafana dashboard.
+# Creates a ServiceMonitor (controller :9092), a PodMonitor (proxy pods :15020) and a dashboard ConfigMap.
+# Needs the Prometheus Operator CRDs, version 0.78.0 or later.
+# Render with envsubst, then pass to helm with -f (see the lab).
+monitoring:
+  enabled: true
+  serviceMonitor:
+    extraLabels:
+      release: ${PROM_RELEASE}          # must match your Prometheus serviceMonitorSelector
+  proxy:
+    # The PodMonitor selects proxies in the release namespace only by default.
+    # Your Gateway runs in GATEWAY_NS, so list it here.
+    namespaceSelector:
+      matchNames:
+        - ${GATEWAY_NS}
+  grafanaDashboard:
+    enabled: true
+    labels:
+      grafana_dashboard: "1"            # default label the Grafana sidecar looks for

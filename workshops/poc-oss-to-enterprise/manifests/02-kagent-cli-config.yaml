@@ -1,0 +1,24 @@
+# kagent CLI configuration for lab 02.
+# Used only to export the Helm commands and values: kagent --config <this file> install --dry-run ...
+# Relative values file paths resolve from the directory of this file.
+# Rendered with envsubst in lab 02 (step 4).
+install:
+  defaultModelProvider: OpenAI
+  kagent:
+    version: "${KAGENT_ENT_VERSION}"
+    valuesFiles:
+      - 02-values-kagent.yaml
+  substrate:
+    version: "${SUBSTRATE_VERSION}"
+    valuesFiles:
+      - 02-values-object-store.yaml
+      - 02-values-substrate.yaml
+  atelet:
+    version: "${SUBSTRATE_VERSION}"
+    valuesFiles:
+      - 02-values-object-store.yaml
+      - 02-values-atelet.yaml
+  podCertificate:
+    version: "${SUBSTRATE_VERSION}"
+    valuesFiles:
+      - 02-values-podcert.yaml

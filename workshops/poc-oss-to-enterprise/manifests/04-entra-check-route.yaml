@@ -1,0 +1,51 @@
+# Lab 04. A small echo service behind a test route, so 401 / 403 / 200 can be checked with curl.
+# The echo server returns the request it received as JSON.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: entra-check
+  namespace: ${GATEWAY_NS}
+  labels: { app: entra-check }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: entra-check }
+  template:
+    metadata:
+      labels: { app: entra-check }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:43
+          env:
+            - { name: HTTP_PORT, value: "8080" }
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: entra-check
+  namespace: ${GATEWAY_NS}
+spec:
+  selector: { app: entra-check }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: entra-check
+  namespace: ${GATEWAY_NS}
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME}
+      namespace: ${GATEWAY_NS}
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /entra-check }
+      backendRefs:
+        - name: entra-check
+          port: 8080

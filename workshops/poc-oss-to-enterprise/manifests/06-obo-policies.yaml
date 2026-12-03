@@ -1,0 +1,54 @@
+# Lab 06. Entra on-behalf-of, run by the proxy (entTokenExchange.entra preset).
+# The proxy posts the user's token as the assertion to https://login.microsoftonline.com/<tenantId>/oauth2/v2.0/token
+# with grant_type jwt-bearer and requested_token_use=on_behalf_of, authenticated as the mid-tier app.
+# Entra mints the downstream token. Public Entra cloud only.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: obo-downstream
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: obo-downstream
+  backend:
+    entTokenExchange:
+      entra:
+        tenantId: "${TENANT_ID}"                     # GUID only: no domain, no "common"
+        scopes:
+          - "api://${DOWNSTREAM_APP_ID}/access_as_user"
+        clientAuth:
+          clientId: "${MIDTIER_CLIENT_ID}"           # must equal the aud of the incoming user token
+          clientSecretRef: { name: entra-obo-client-secret, key: client_secret }
+        backendRef:
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: entra-login
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: obo-graph
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: obo-graph
+  backend:
+    entTokenExchange:
+      entra:
+        tenantId: "${TENANT_ID}"
+        # Delegated Graph permissions, consented on the mid-tier app. Files.Read covers the user's OneDrive.
+        # For SharePoint sites use Sites.Read.All (check in your tenant).
+        scopes:
+          - https://graph.microsoft.com/User.Read
+          - https://graph.microsoft.com/Files.Read
+        clientAuth:
+          clientId: "${MIDTIER_CLIENT_ID}"
+          clientSecretRef: { name: entra-obo-client-secret, key: client_secret }
+        backendRef:
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: entra-login

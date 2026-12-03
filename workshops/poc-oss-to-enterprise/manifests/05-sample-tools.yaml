@@ -1,0 +1,120 @@
+# Lab 05. Three sample systems to federate. Replace with your own MCP servers and REST APIs.
+#   everything : MCP server, Streamable HTTP on :3001 /mcp (reference server from the MCP project)
+#   fetcher    : MCP server, SSE on :80 (website fetcher used in the Solo docs)
+#   petstore   : plain REST API on :8080, exposed as MCP tools from its OpenAPI schema
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${TOOLS_NS}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-server-everything, namespace: ${TOOLS_NS} }
+spec:
+  selector: { matchLabels: { app: mcp-server-everything } }
+  template:
+    metadata: { labels: { app: mcp-server-everything } }
+    spec:
+      containers:
+        - name: mcp-server-everything
+          image: node:20-alpine
+          command: ["npx"]
+          args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+          ports: [ { containerPort: 3001 } ]
+          readinessProbe:
+            tcpSocket: { port: 3001 }
+            periodSeconds: 2
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mcp-server-everything, namespace: ${TOOLS_NS} }
+spec:
+  selector: { app: mcp-server-everything }
+  ports: [ { port: 3001, targetPort: 3001 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mcp-website-fetcher, namespace: ${TOOLS_NS} }
+spec:
+  selector: { matchLabels: { app: mcp-website-fetcher } }
+  template:
+    metadata: { labels: { app: mcp-website-fetcher } }
+    spec:
+      containers:
+        - name: mcp-website-fetcher
+          image: ghcr.io/peterj/mcp-website-fetcher:main
+          ports: [ { containerPort: 8000 } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mcp-website-fetcher, namespace: ${TOOLS_NS} }
+spec:
+  selector: { app: mcp-website-fetcher }
+  ports: [ { port: 80, targetPort: 8000 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: petstore, namespace: ${TOOLS_NS} }
+spec:
+  selector: { matchLabels: { app: petstore } }
+  template:
+    metadata: { labels: { app: petstore } }
+    spec:
+      containers:
+        - name: petstore
+          image: soloio/petstore-example:latest
+          ports: [ { containerPort: 8080 } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: petstore, namespace: ${TOOLS_NS} }
+spec:
+  selector: { app: petstore }
+  ports: [ { port: 8080, targetPort: 8080 } ]
+---
+# The OpenAPI 3.0 schema must sit in the same namespace as the backend that references it (schemaRef is local).
+# A broken schema makes new proxy pods fail to start: validate it before you apply.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: petstore-schema, namespace: ${GATEWAY_NS} }
+data:
+  schema: |
+    {
+      "openapi": "3.0.0",
+      "info": { "title": "Swagger Petstore", "version": "1.0.0" },
+      "servers": [ { "url": "/" } ],
+      "paths": {
+        "/api/pets": {
+          "get": {
+            "operationId": "findPets",
+            "summary": "Returns all pets from the system",
+            "parameters": [ { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } } ],
+            "responses": { "200": { "description": "A list of pets" } }
+          },
+          "post": {
+            "operationId": "addPet",
+            "summary": "Creates a new pet in the store",
+            "requestBody": { "required": true, "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": { "id": { "type": "integer" }, "name": { "type": "string" }, "tag": { "type": "string" } },
+              "required": ["name"] } } } },
+            "responses": { "200": { "description": "Pet created successfully" } }
+          }
+        },
+        "/api/pets/{id}": {
+          "get": {
+            "operationId": "findPetById",
+            "summary": "Find pet by ID",
+            "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } } ],
+            "responses": { "200": { "description": "Pet details" } }
+          },
+          "delete": {
+            "operationId": "deletePet",
+            "summary": "Delete a pet",
+            "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } } ],
+            "responses": { "204": { "description": "Pet deleted" } }
+          }
+        }
+      }
+    }

@@ -1,0 +1,20 @@
+# App of apps for lab 03. Points at the folder that holds the rendered manifests/03-apps/*.yaml.
+# Child Applications sync in sync-wave order: bootstrap (-1), CRDs (0), control planes (1 to 4), configuration (5).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentic-platform
+  namespace: ${ARGOCD_NS}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ${ARGOCD_NS}
+  source:
+    repoURL: ${GITOPS_REPO_URL}
+    targetRevision: ${GITOPS_REVISION}
+    path: ${GITOPS_ROOT}/apps
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

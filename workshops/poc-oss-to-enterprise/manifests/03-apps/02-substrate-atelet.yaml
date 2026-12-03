@@ -1,0 +1,31 @@
+# Wave 2: atelet node agent. The release name must be substrate-atelet.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: substrate-atelet
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ate-system
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-substrate-helm
+      chart: substrate-atelet
+      targetRevision: "${SUBSTRATE_VERSION}"
+      helm:
+        releaseName: substrate-atelet
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/kagent/substrate-atelet.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

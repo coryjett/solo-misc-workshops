@@ -1,0 +1,54 @@
+# Starting point only, written for this guide (not part of the product docs).
+# Converts declarative kagent.dev/v1alpha2 Agents into api.kagent.dev/v1alpha3
+# AgentTemplate + Agent pairs, following the field map in the "Upgrade from 0.5.x" doc.
+# - systemMessage becomes systemPrompt; systemMessageFrom becomes systemPromptFrom (ConfigMap name and key only)
+# - modelConfig "<name>" becomes modelConfig {name}
+# - McpServer tools become mcp bindings; a per-tool requireApproval list becomes a second
+#   binding with requireApproval: true (v1alpha3 sets approval per binding)
+# Not converted: Agent-type tools (sub-agents), BYO agents, memory, deployment, a2aConfig.
+# Every Agent gets the Harness named in KAGENT_HARNESS; a Harness is namespace-local.
+# Review every object it writes, then apply with --dry-run=server first.
+# Usage: KAGENT_HARNESS=kagent-default yq --from-file 02-agents-0x-to-v1alpha3.yq kagent-0x-resources.yaml
+.items[]
+| select(.kind == "Agent" and (.spec.type // "Declarative") == "Declarative")
+| . as $a
+| [
+    ($a.spec.declarative.tools // [])[]
+    | select(.type == "McpServer")
+    | .mcpServer as $s
+    | (($s.toolNames // []) - ($s.requireApproval // [])) as $plain
+    | ($s.requireApproval // []) as $gated
+    | ({"keep": (($plain | length) > 0 or (($s.toolNames // []) | length) == 0),
+       "mcp": {"server": {"name": $s.name, "kind": $s.kind}, "tools": $plain}},
+      {"keep": (($gated | length) > 0),
+       "mcp": {"server": {"name": $s.name, "kind": $s.kind}, "tools": $gated, "requireApproval": true}})
+  ] as $candidates
+| [$candidates[] | select(.keep) | del(.keep)] as $tools
+| [
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "AgentTemplate",
+      "metadata": {"name": $a.metadata.name, "namespace": $a.metadata.namespace},
+      "spec": {
+        "description": $a.spec.description,
+        "systemPrompt": $a.spec.declarative.systemMessage,
+        "systemPromptFrom": ($a.spec.declarative.systemMessageFrom | del(.type)),
+        "promptTemplate": $a.spec.declarative.promptTemplate,
+        "modelConfig": {"name": $a.spec.declarative.modelConfig},
+        "tools": $tools
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "Agent",
+      "metadata": {"name": $a.metadata.name, "namespace": $a.metadata.namespace},
+      "spec": {
+        "template": {"ref": {"name": $a.metadata.name}},
+        "harnessRef": {"name": strenv(KAGENT_HARNESS)}
+      }
+    }
+  ]
+| .[]
+| del(.. | select(. == null))
+| del(.. | select(tag == "!!seq" and length == 0))
+| split_doc

@@ -1,0 +1,25 @@
+# Lab 05. What may each group use? Evaluated per tool:
+#   tools/list : tools a caller may not use are filtered out of the list,
+#   tools/call : a call to such a tool is rejected (the real boundary).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: governed-mcp-tool-authz
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: governed-mcp
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            # Admins: every tool.
+            - "has(jwt.groups) && '${ADMIN_GROUP_OBJECT_ID}' in jwt.groups"
+            # Developers: the utility server and the REST API.
+            - "has(jwt.groups) && '${DEV_GROUP_OBJECT_ID}' in jwt.groups && mcp.tool.target in ['everything', 'petstore']"
+            # Users: web fetch, and only the read operations of the REST API.
+            - "has(jwt.groups) && '${USER_GROUP_OBJECT_ID}' in jwt.groups && (mcp.tool.target == 'fetcher' || (mcp.tool.target == 'petstore' && mcp.tool.name.startsWith('find')))"

@@ -1,0 +1,77 @@
+# Lab 08: kagent agents that reach models and MCP tools only through agentgateway, as the signed-in user.
+# tokenPassthrough sends the user's Entra token; with enterprise.tokenPropagation on, the Agent Substrate
+# egress gateway swaps it in, so the token never enters the agent sandbox.
+# Passthrough on a RemoteMCPServer works on the Go kagent runtime only (Python, Claude and Codex reject it).
+# GW_INTERNAL_URL must be HTTPS and use the full Service name (<svc>.<ns>.svc.cluster.local).
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata: { name: via-gateway, namespace: ${KAGENT_NS} }
+spec:
+  provider: OpenAI
+  model: auto                      # the gateway's virtual model (08-10-gateway-models.yaml)
+  tokenPassthrough: true
+  openAI:
+    baseUrl: ${GW_INTERNAL_URL}/v1
+    apiFormat: chatCompletions
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata: { name: via-gateway-premium, namespace: ${KAGENT_NS} }
+spec:
+  provider: OpenAI
+  model: premium                   # dev and admin groups only, enforced at the gateway (08-10-gateway-models.yaml)
+  tokenPassthrough: true
+  openAI:
+    baseUrl: ${GW_INTERNAL_URL}/v1
+    apiFormat: chatCompletions
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: governed-tools
+  namespace: ${KAGENT_NS}
+  labels: { kagent.dev/discovery: disabled }   # controller discovery has no user token
+spec:
+  description: Company tools through the governed MCP endpoint (lab 05)
+  url: ${GW_INTERNAL_URL}${MCP_PATH}
+  protocol: STREAMABLE_HTTP
+  tokenPassthrough: true
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata: { name: gw-assistant, namespace: ${KAGENT_NS} }
+spec:
+  description: Answers questions from company tools through the governed MCP endpoint
+  modelConfig: { name: via-gateway }
+  systemPrompt: |
+    You are the platform assistant. Answer briefly from your tools; never guess.
+    If you have no tool for a question, say which system you cannot reach.
+  # No tools list: the runtime discovers tools on first use with the user's token, so each user
+  # sees only the tools the gateway allows them. If your build needs names, list them here.
+  tools:
+    - mcp:
+        server: { kind: RemoteMCPServer, name: governed-tools }
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata: { name: gw-assistant, namespace: ${KAGENT_NS} }
+spec:
+  harnessRef: { name: kagent-default }
+  template: { ref: { name: gw-assistant } }
+---
+# Same behavior, premium model. Used to show a model refused for one user and allowed for another.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata: { name: gw-assistant-premium, namespace: ${KAGENT_NS} }
+spec:
+  description: Platform assistant on the premium model
+  modelConfig: { name: via-gateway-premium }
+  systemPrompt: |
+    You are the platform assistant. Answer briefly.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata: { name: gw-assistant-premium, namespace: ${KAGENT_NS} }
+spec:
+  harnessRef: { name: kagent-default }
+  template: { ref: { name: gw-assistant-premium } }

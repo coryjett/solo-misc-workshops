@@ -1,0 +1,26 @@
+# Wave -1: objects the charts need before they start and that may live in Git:
+# ExternalSecrets for the license Secrets, and optionally the public trust ConfigMaps from lab 02.
+# Never put private keys or credentials in this folder.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+  source:
+    repoURL: ${GITOPS_REPO_URL}
+    targetRevision: ${GITOPS_REVISION}
+    path: ${GITOPS_ROOT}/bootstrap
+    directory:
+      recurse: true
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

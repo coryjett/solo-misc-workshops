@@ -1,0 +1,107 @@
+# Lab 10: kagent agents behind the gateway's front door, one route per agent.
+# kagent serves A2A on the controller (port 8083): GET /agents/{ns}/{name}/.well-known/agent-card.json and
+# POST /agents/{ns}/{name} (JSON-RPC, A2A-Version: 1.0). The gateway serves them under ${KAGENT_PUBLIC_PREFIX},
+# strips the prefix, and does not buffer or time out streams. Helm config.gateway.publicUrl makes the cards
+# advertise ${GW_URL}${KAGENT_PUBLIC_PREFIX}/agents/{ns}/{name}.
+# Unverified: the end-to-end gateway route to :8083 with an Entra JWT. Run lab 10 before relying on it.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: { name: a2a-routes-to-kagent, namespace: ${KAGENT_NS} }
+spec:
+  from:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: ${GATEWAY_NS} }
+  to:
+    - { group: "", kind: Service, name: ${KAGENT_RELEASE}-controller }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: a2a-kagent-gw-assistant, namespace: ${GATEWAY_NS} }
+spec:
+  parentRefs: [ { name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} } ]
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: "${KAGENT_PUBLIC_PREFIX}/agents/${KAGENT_NS}/gw-assistant" } } ]
+      filters:
+        - type: URLRewrite
+          urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: "/agents/${KAGENT_NS}/gw-assistant" } }
+      backendRefs: [ { name: ${KAGENT_RELEASE}-controller, namespace: ${KAGENT_NS}, port: 8083 } ]
+      timeouts: { request: "0s" }          # streaming replies stay open as long as the agent works
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: a2a-kagent-deep-research, namespace: ${GATEWAY_NS} }
+spec:
+  parentRefs: [ { name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} } ]
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: "${KAGENT_PUBLIC_PREFIX}/agents/${KAGENT_NS}/deep-research" } } ]
+      filters:
+        - type: URLRewrite
+          urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: "/agents/${KAGENT_NS}/deep-research" } }
+      backendRefs: [ { name: ${KAGENT_RELEASE}-controller, namespace: ${KAGENT_NS}, port: 8083 } ]
+      timeouts: { request: "0s" }
+---
+# Every front-door call carries an Entra token. preserveToken: the controller validates the same token.
+# Audiences: the gateway API (option A, the front end's token) and the kagent API (option B, fallback).
+# JWKS through lab 04's entra-jwks backend (backendRef + jwksPath, the form the Solo Entra doc tests).
+# Route-level jwtAuthentication replaces lab 04's Gateway-wide entra-jwt on these routes.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-kagent-jwt, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-gw-assistant }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-deep-research }
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${ENTRA_ISSUER}
+          audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}", "${KAGENT_AUDIENCE}" ]
+          jwks:
+            remote:
+              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # lab 04
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+              cacheDuration: 5m
+---
+# gw-assistant: all three groups.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-gw-assistant-access, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-gw-assistant } ]
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${USER_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups || '${ADMIN_GROUP_OBJECT_ID}' in jwt.groups)"
+---
+# deep-research: dev and admin groups. The user group gets 403 here, before kagent sees the request.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-deep-research-access, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-deep-research } ]
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${DEV_GROUP_OBJECT_ID}' in jwt.groups || '${ADMIN_GROUP_OBJECT_ID}' in jwt.groups)"
+---
+# Browser front end on another origin: allow its preflight and the A2A headers. Unverified.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-kagent-cors, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-gw-assistant }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-kagent-deep-research }
+  traffic:
+    cors:
+      allowOrigins: [ "${FRONTEND_ORIGIN}" ]
+      allowMethods: [ GET, POST, OPTIONS ]
+      allowHeaders: [ Authorization, Content-Type, A2A-Version ]
+      maxAge: 600

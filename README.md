@@ -26,7 +26,7 @@ Versions are pinned in `workshops/agentic-platform-demo/env.sh`. CI rebuilds the
 ## Reference material (to send, not to demo)
 
 - **[Requirements Q&A](agentgateway-requirements-qa/)** ([web page](https://coryjett.github.io/solo-misc-workshops/agentgateway-requirements-qa/)): row-by-row answers to common enterprise AI gateway requirements.
-- **[Authentication patterns](Agentgateway-AuthN-Patterns/)**: which authentication pattern fits, with a decision flowchart and the module that shows each one.
+- **[Authentication patterns](Agentgateway-AuthN-Patterns/)** ([interactive picker](https://coryjett.github.io/solo-misc-workshops/Agentgateway-AuthN-Patterns/)): which authentication pattern fits, whether two patterns combine, and the module that shows each one.
 - **[On-behalf-of token exchange, explained](workshops/obo-token-exchange-enablement/)**: teaching guide for token exchange and delegation.
 - **[Deployment models for shared clusters](Agentgateway-Deployment-Models/)**: where the gateway runs when a platform team owns clusters and app teams own namespaces.
 

@@ -1,0 +1,21 @@
+# Lab 11. Helm values for the kagent Enterprise release: send controller and agent-runtime telemetry to
+# your collector's kagent port (:14317) instead of straight to the bundled collector.
+# Setting an endpoint replaces the chart default (the bundled collector), so the collector must forward
+# to it (otlp/kagent-ui in 11-otel-collector-values.yaml) or the kagent UI loses traces.
+# kagent adds a runtime's OTLP endpoints to its egress allowlist, so agents in Agent Substrate can reach it.
+config:
+  telemetry:
+    traces:
+      endpoint: http://poc-otel-opentelemetry-collector.${OTEL_NS}.svc.cluster.local:14317
+      protocol: grpc
+    metrics:
+      endpoint: http://poc-otel-opentelemetry-collector.${OTEL_NS}.svc.cluster.local:14317
+      protocol: grpc
+  runtimeDefaults:
+    telemetry:
+      traces:
+        endpoint: http://poc-otel-opentelemetry-collector.${OTEL_NS}.svc.cluster.local:14317
+        protocol: grpc
+      metrics:
+        endpoint: http://poc-otel-opentelemetry-collector.${OTEL_NS}.svc.cluster.local:14317
+        protocol: grpc

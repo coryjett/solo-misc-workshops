@@ -1,0 +1,86 @@
+# Lab 14. GitHub's remote MCP server behind the gateway, with each user's OWN GitHub credential.
+# Entra cannot issue GitHub tokens, so GitHub needs its own OAuth app. Each user connects GitHub once
+# on the Connectors page of the agentgateway UI; the identity service stores the grant and the gateway
+# injects it on every call to this target. The MCP client and the agent never see the GitHub token.
+# Needs the identity service and the Connectors page (lab step 5), and Secret github-oauth-client.
+# Shape from the agentgateway doc "Add a connector to a backend" (2026.11.1).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata:
+  name: github-mcp
+  namespace: ${GATEWAY_NS}
+spec:
+  entMcp:
+    targets:
+      - name: github
+        static:
+          host: api.githubcopilot.com
+          port: 443
+          path: /mcp/
+          policies:
+            tls:
+              sni: api.githubcopilot.com
+            entConnector:
+              displayName: GitHub
+              description: Read repositories and issues on your behalf.
+              oauth:
+                authorizeUrl: https://github.com/login/oauth/authorize
+                tokenEndpoint:
+                  url: https://github.com/login/oauth/access_token
+                client:
+                  static:
+                    clientId: ${GITHUB_CLIENT_ID}
+                    auth:
+                      method: client_secret_post
+                      clientSecretRef:
+                        name: github-oauth-client
+                scopes: [read:user, repo]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: github-mcp
+  namespace: ${GATEWAY_NS}
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME}
+      namespace: ${GATEWAY_NS}
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /github/mcp } } ]
+      backendRefs:
+        - { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: github-mcp }
+      timeouts: { request: "0s" }
+---
+# Entra token required. The identity service must trust the same issuer and audience (EnterpriseIdentityConfig).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: github-mcp-entra
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: github-mcp
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: "${ENTRA_ISSUER}"
+          audiences:
+            - "${API_CLIENT_ID}"
+            - "api://${API_CLIENT_ID}"
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: entra-jwks
+                port: 443
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${ADMIN_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups)"

@@ -1,0 +1,36 @@
+# Lab 04. Every route on the Gateway must carry a valid Entra token (issuer, audience, signature).
+# Lab 08 refers to this policy by name (entra-jwt). Route-level policies (labs 05, 06) that set their own
+# jwtAuthentication replace this one on their route (field-level merge, route wins over Gateway).
+# To keep other routes open during the POC, target only the HTTPRoutes you choose instead of the Gateway.
+# JWKS form: backendRef + jwksPath, the form the Solo Entra doc tests.
+# ENTRA_ISSUER comes from TOKEN_VERSION (see the lab): v2 https://login.microsoftonline.com/<tenant>/v2.0,
+# v1 https://sts.windows.net/<tenant>/ (with the trailing slash).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: entra-jwt
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: ${GATEWAY_NAME}
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      # The token is removed after validation (default). Lab 06 keeps it where on-behalf-of needs it.
+      providers:
+        - issuer: "${ENTRA_ISSUER}"
+          # v2 tokens carry the bare client ID, v1 tokens carry the Application ID URI. Listing both is safe.
+          audiences:
+            - "${API_CLIENT_ID}"
+            - "api://${API_CLIENT_ID}"
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: entra-jwks
+                port: 443
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+              cacheDuration: 5m

@@ -1,0 +1,50 @@
+# Lab 11, Datadog. OpenMetrics Autodiscovery annotation on the proxy pods, so the Datadog Agent scrapes :15020.
+# Adapted from the agentgateway Datadog Kubernetes example (proxy-parameters.yaml), with the metric list shortened.
+# use_latest_spec: true is required for the proxy: without it the Agent silently drops every counter.
+# "agentgateway" in the annotation key is the proxy container name.
+# Apply this only if your Gateway has no parametersRef yet. Otherwise merge spec.deployment into the
+# parameters it already references (see the lab). Changing parameters re-rolls the proxy pods.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayParameters
+metadata:
+  name: poc-proxy-params
+  namespace: ${GATEWAY_NS}
+spec:
+  deployment:
+    spec:
+      template:
+        metadata:
+          annotations:
+            ad.datadoghq.com/agentgateway.checks: |-
+              {
+                "openmetrics": {
+                  "init_config": {},
+                  "instances": [
+                    {
+                      "use_latest_spec": true,
+                      "openmetrics_endpoint": "http://%%host%%:15020/metrics",
+                      "namespace": "agentgateway",
+                      "raw_metric_prefix": "agentgateway_",
+                      "metrics": [
+                        {
+                          "requests": "requests",
+                          "mcp_requests": "mcp.requests",
+                          "request_duration_seconds": "request.duration",
+                          "gen_ai_client_token_usage": "gen_ai.token.usage",
+                          "gen_ai_client_cost_usd": "gen_ai.cost.usd",
+                          "gen_ai_server_request_duration": "gen_ai.request.duration"
+                        },
+                        ".*"
+                      ],
+                      "rename_labels": {
+                        "gen_ai_system": "provider",
+                        "gen_ai_request_model": "request_model",
+                        "gen_ai_token_type": "token_type"
+                      },
+                      "histogram_buckets_as_distributions": true,
+                      "collect_counters_with_distributions": true,
+                      "tags": ["service:agentgateway", "env:${DD_ENV}", "component:proxy"]
+                    }
+                  ]
+                }
+              }

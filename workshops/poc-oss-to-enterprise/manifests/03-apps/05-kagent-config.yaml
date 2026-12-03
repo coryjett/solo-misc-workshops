@@ -1,0 +1,33 @@
+# Wave 5: kagent configuration (ModelConfigs, RemoteMCPServers, Harnesses, AgentTemplates, Agents, RBAC policies).
+# prune stays false until this folder holds everything you expect Argo CD to own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kagent-config
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+  source:
+    repoURL: ${GITOPS_REPO_URL}
+    targetRevision: ${GITOPS_REVISION}
+    path: ${GITOPS_ROOT}/config/kagent
+    directory:
+      recurse: true
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+  # Optional: ignore fields that the kagent UI or API is allowed to change.
+  # Only use this for objects you deliberately leave editable outside Git (see lab 03 step 7).
+  # ignoreDifferences:
+  #   - group: api.kagent.dev
+  #     kind: AgentTemplate
+  #     name: <template-edited-in-the-ui>
+  #     jsonPointers:
+  #       - /spec/systemPrompt

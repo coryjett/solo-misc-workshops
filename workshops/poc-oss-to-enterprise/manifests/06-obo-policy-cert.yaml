@@ -1,0 +1,27 @@
+# Lab 06, alternative. Same downstream exchange, authenticated with a certificate instead of a client secret.
+# The proxy signs a client assertion (private_key_jwt) with tls.key and adds the SHA-256 thumbprint of tls.crt.
+# Upload tls.crt to the mid-tier app under Certificates & secrets > Certificates. Exactly one of
+# clientSecretRef or certificateKeyPairRef may be set.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: obo-downstream
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: obo-downstream
+  backend:
+    entTokenExchange:
+      entra:
+        tenantId: "${TENANT_ID}"
+        scopes:
+          - "api://${DOWNSTREAM_APP_ID}/access_as_user"
+        clientAuth:
+          clientId: "${MIDTIER_CLIENT_ID}"
+          certificateKeyPairRef: { name: entra-obo-cert }
+        backendRef:
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: entra-login

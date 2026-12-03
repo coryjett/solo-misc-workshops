@@ -1,0 +1,26 @@
+# Lab 09: a LangChain Deep Agents graph served by kagent's LangGraph helper.
+# Copy this folder to <kagent python workspace>/samples/langgraph/deep-research, then run `uv lock`
+# from the workspace root. uv.lock pins every version; commit it with the image build.
+[project]
+name = "deep-research"
+version = "0.1.0"
+description = "Deep Agents (LangGraph) agent for kagent BYO"
+requires-python = ">=3.11"
+dependencies = [
+    "deepagents>=0.2",
+    "kagent-langgraph",
+    "langgraph>=1.2.21",
+    "langchain-core>=1.6.6",
+    "langchain-openai>=0.3.0",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=84.2.1", "wheel>=0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project.scripts]
+deep-research = "deep_research.cli:main"
+
+[tool.uv.sources]
+kagent-langgraph = { workspace = true }

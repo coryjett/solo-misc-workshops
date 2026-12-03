@@ -5,8 +5,6 @@ theme: jekyll-theme-primer
 exclude:
   - .claude
   - .env
-  - Agentgateway-AuthN-Patterns
   - workshops/agw-standalone-demo
   - workshops/obo-token-exchange-enablement
-  - workshops/poc-oss-to-enterprise
   - README.md

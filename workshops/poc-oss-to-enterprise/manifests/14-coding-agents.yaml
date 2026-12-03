@@ -1,0 +1,103 @@
+# Lab 14. Claude Code and Codex reach their model providers only through the gateway, as the signed-in Entra user.
+#   ${GW_URL}/claude  Anthropic Messages API for Claude Code (ANTHROPIC_BASE_URL=${GW_URL}/claude)
+#   ${GW_URL}/codex   OpenAI Responses API for Codex      (base_url=${GW_URL}/codex/v1)
+# Provider keys stay in the gateway: Secrets anthropic-secret and openai-key (lab 08) in GATEWAY_NS.
+# Backend shape from the agentgateway "Claude Code" and "Codex" client pages. The /claude and /codex prefixes
+# and the URLRewrite are this lab's choice, so the routes sit beside lab 08's models. Unverified.
+# AI route keys match by path suffix, so they work with or without the rewrite; the rewrite keeps
+# Passthrough requests (such as /v1/models) on the provider's real paths.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: anthropic-coding
+  namespace: ${GATEWAY_NS}
+spec:
+  ai:
+    provider:
+      anthropic: {}                 # no model pinned: Claude Code picks the model
+  policies:
+    ai:
+      routes:
+        '/v1/messages': Messages
+        '*': Passthrough
+    auth:
+      secretRef:
+        name: anthropic-secret
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: openai-coding
+  namespace: ${GATEWAY_NS}
+spec:
+  ai:
+    provider:
+      openai: {}
+  policies:
+    ai:
+      routes:
+        '/v1/responses': Responses
+        '*': Passthrough
+    auth:
+      secretRef:
+        name: openai-key
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: coding-agents
+  namespace: ${GATEWAY_NS}
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME}
+      namespace: ${GATEWAY_NS}
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /claude } } ]
+      filters:
+        - type: URLRewrite
+          urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: / } }
+      backendRefs:
+        - { group: agentgateway.dev, kind: AgentgatewayBackend, name: anthropic-coding }
+      timeouts: { request: "0s" }
+    - matches: [ { path: { type: PathPrefix, value: /codex } } ]
+      filters:
+        - type: URLRewrite
+          urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: / } }
+      backendRefs:
+        - { group: agentgateway.dev, kind: AgentgatewayBackend, name: openai-coding }
+      timeouts: { request: "0s" }
+---
+# Entra token required; only the admin and developer groups may use the coding agents.
+# The token is removed after validation (default), so the provider sees only the gateway's key.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: coding-agents-entra
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: coding-agents
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: "${ENTRA_ISSUER}"
+          audiences:
+            - "${API_CLIENT_ID}"
+            - "api://${API_CLIENT_ID}"
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: entra-jwks
+                port: 443
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${ADMIN_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups)"

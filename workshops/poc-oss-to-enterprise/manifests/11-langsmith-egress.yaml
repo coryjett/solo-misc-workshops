@@ -1,0 +1,20 @@
+# Lab 11, LangSmith for a bring-your-own (BYO) agent. Unverified pattern: test it in the POC.
+# A BYO image traces itself with the LangSmith SDK. Agent Substrate blocks egress that no policy grants,
+# and Harness env values are plain literals, so:
+#   - this EgressPolicy grants the LangSmith API origin, and
+#   - the Agent Substrate egress gateway replaces the x-api-key header with the real key from the Secret, so the key never
+#     enters the sandbox. The agent sends a placeholder value (LANGSMITH_API_KEY=injected-by-gateway).
+# Reference it from the Agent: spec.egressPolicyRefs: [ { name: langsmith } ].
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: langsmith
+  namespace: ${KAGENT_NS}
+spec:
+  destinations:
+    - origin: https://api.smith.langchain.com
+      authentication:
+        header: x-api-key
+        secretKeyRef:
+          name: langsmith-api-key
+          key: api-key

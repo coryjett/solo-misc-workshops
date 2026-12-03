@@ -1,0 +1,27 @@
+# Wave 0: agentgateway CRDs (Enterprise release; also owns the shared agentgateway.dev CRDs after lab 01).
+# prune: false, because deleting a CRD deletes every object of that kind.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: enterprise-agentgateway-crds
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ${AGW_ENT_NS}
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-agentgateway/charts
+      chart: enterprise-agentgateway-crds
+      targetRevision: "${AGW_ENT_VERSION}"
+      helm:
+        releaseName: enterprise-agentgateway-crds
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

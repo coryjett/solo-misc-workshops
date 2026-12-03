@@ -1,0 +1,30 @@
+# Lab 05, optional. Guardrails that apply to everyone, admins included:
+#   1. destructive REST operations are rejected at the gateway,
+#   2. e-mail addresses are masked in tool results before they reach the AI client.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: governed-mcp-guardrails
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: governed-mcp
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.matches('[Dd]elete')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text.regexReplaceAll('[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}', '[EMAIL REDACTED]')})
+                      : c)
+                })

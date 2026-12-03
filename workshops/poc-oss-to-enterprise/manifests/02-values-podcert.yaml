@@ -1,0 +1,4 @@
+# substrate-podcert chart values (lab 02). Certificate compatibility mode runs the ate-ca issuer here.
+# No postgresClients: the databases use password logins.
+ateCa:
+  enabled: true

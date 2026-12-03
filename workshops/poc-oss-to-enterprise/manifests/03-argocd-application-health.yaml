@@ -1,0 +1,19 @@
+# Argo CD setting (from the Argo CD documentation, not a Solo product setting).
+# Argo CD does not assess the health of child Applications by default, so the root app
+# would not wait for wave 0 to be Healthy before it syncs wave 1. This Lua check restores that.
+# Merge it into the argocd-cm ConfigMap of your Argo CD installation, for example:
+#   kubectl --context "$KCTX" -n "$ARGOCD_NS" patch configmap argocd-cm --type merge --patch-file manifests/03-argocd-application-health.yaml
+data:
+  resource.customizations.health.argoproj.io_Application: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil then
+      if obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+    end
+    return hs

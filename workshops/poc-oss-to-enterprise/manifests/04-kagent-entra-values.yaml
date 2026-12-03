@@ -1,0 +1,33 @@
+# Lab 04. Helm values for Solo Enterprise for kagent with Entra ID.
+# Layer on top of your install values: helm upgrade ... --reuse-values -f <(envsubst < this file)
+# Field names checked against the kagent-enterprise 2026.11.2 chart values.
+enterprise:
+  oidc:
+    # Must match the iss claim of the access tokens exactly.
+    # v2: https://login.microsoftonline.com/<tenant>/v2.0   v1: https://sts.windows.net/<tenant>/
+    issuer: "${ENTRA_ISSUER}"
+    # Confidential client (the controller app). Its secret lives in the Secret below, key clientSecret.
+    clientId: "${KAGENT_CLIENT_ID}"
+    secretRef: kagent-oidc-secret
+    secretKey: clientSecret
+    # v2 tokens: aud is the controller app client ID. v1 tokens: api://<client-id>.
+    allowedAudiences:
+      - "${KAGENT_AUDIENCE}"
+    # The API scope the UI requests, so Entra issues the token for the controller app, not for Graph.
+    additionalScopes:
+      - "api://${KAGENT_CLIENT_ID}/kagent"
+    # sub is opaque in Entra; the tracing pages show the first of these the token carries.
+    displayNameClaims: [ preferred_username, upn ]
+    # Optional: public client with the device authorization grant, for `kagent auth login`.
+    cli:
+      clientId: "${CLI_CLIENT_ID}"
+  ui:
+    frontend:
+      oidc:
+        # Public client (SPA platform). Redirect URI: <UI address><basePath>/callback
+        clientId: "${KAGENT_UI_CLIENT_ID}"
+  rbac:
+    # Keep sub (the default). Do not key users on email.
+    userClaim: sub
+    # Entra uses a lowercase groups claim. The chart default is Groups (capital G).
+    groupsClaim: groups

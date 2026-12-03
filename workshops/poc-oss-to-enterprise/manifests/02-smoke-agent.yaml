@@ -1,0 +1,25 @@
+# Smoke-test agent for lab 02: proves one chat works end to end on Enterprise.
+# Uses the kagent-default Harness and the default-model-config ModelConfig that the chart creates.
+# Apply with: envsubst '${KAGENT_NS}' < manifests/02-smoke-agent.yaml | kubectl --context "$KCTX" apply -f -
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: poc-smoke
+  namespace: ${KAGENT_NS}
+spec:
+  description: POC smoke test agent
+  modelConfig:
+    name: default-model-config
+  systemPrompt: You are a concise, helpful assistant.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: poc-smoke
+  namespace: ${KAGENT_NS}
+spec:
+  template:
+    ref:
+      name: poc-smoke
+  harnessRef:
+    name: kagent-default

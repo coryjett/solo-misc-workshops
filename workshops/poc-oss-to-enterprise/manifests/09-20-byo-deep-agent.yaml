@@ -1,0 +1,35 @@
+# Lab 09: run the Deep Agents image as a kagent BYO agent on Agent Substrate.
+# Harness: spec.byo {}, image pinned by sha256 digest, command required, env literal values only.
+# No secrets here: the model credential is the user's token, swapped in by the Substrate egress
+# gateway because the AgentTemplate references the via-gateway ModelConfig (tokenPassthrough, lab 08).
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata: { name: deep-research, namespace: ${KAGENT_NS} }
+spec:
+  byo: {}
+  workload:
+    image: ${BYO_IMAGE}                          # <registry>/<repo>@sha256:<64 hex>
+    command: ["/app/.venv/bin/python", "samples/langgraph/deep-research/deep_research/cli.py"]
+  env:
+    - { name: OPENAI_BASE_URL, value: "${GW_INTERNAL_URL}/v1" }
+    - { name: MODEL_NAME, value: "auto" }
+    - { name: OPENAI_API_KEY, value: "kagent-credential-injected" }   # placeholder, never a real key
+    - { name: KAGENT_CHECKPOINT_DB, value: "/data/deep-research.sqlite" }
+  substrate:
+    workerPoolRef: { name: ${WORKER_POOL} }
+    snapshotPolicy: { location: ${SNAPSHOT_LOCATION} }
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata: { name: deep-research, namespace: ${KAGENT_NS} }
+spec:
+  description: Research assistant built with LangChain Deep Agents (bring your own agent)
+  # Optional for BYO. Set here so kagent allows the gateway origin and binds the user's token to it.
+  modelConfig: { name: via-gateway }
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata: { name: deep-research, namespace: ${KAGENT_NS} }
+spec:
+  harnessRef: { name: deep-research }
+  template: { ref: { name: deep-research } }

@@ -1,0 +1,14 @@
+# Lab 06. Backend for the Entra token endpoint. The OBO preset sends the exchange here.
+# Same shape as the Solo doc "Microsoft Entra ID" on-behalf-of guide.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: entra-login
+  namespace: ${GATEWAY_NS}
+spec:
+  static:
+    host: login.microsoftonline.com
+    port: 443
+  policies:
+    tls:
+      sni: login.microsoftonline.com

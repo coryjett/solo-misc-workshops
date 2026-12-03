@@ -1,0 +1,31 @@
+# Wave 0: Agent Substrate CRDs. prune: false, because deleting a CRD deletes every object of that kind.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: substrate-crds
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ate-system
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-substrate-helm
+      chart: substrate-crds
+      targetRevision: "${SUBSTRATE_VERSION}"
+      helm:
+        releaseName: substrate-crds
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/kagent/substrate-crds.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

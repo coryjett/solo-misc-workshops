@@ -1,0 +1,35 @@
+# Lab 06. The OBO preset does NOT validate the user token. Keep JWT authentication on the route,
+# and keep the validated token on the request (preserveToken: true) so the preset can read it.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: obo-mcp-jwt
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: obo-mcp
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: "${ENTRA_ISSUER}"
+          # The incoming token's audience must be the mid-tier app (MIDTIER_CLIENT_ID).
+          audiences:
+            - "${MIDTIER_CLIENT_ID}"
+            - "api://${MIDTIER_CLIENT_ID}"
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: entra-jwks
+                port: 443
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${ADMIN_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups || '${USER_GROUP_OBJECT_ID}' in jwt.groups)"

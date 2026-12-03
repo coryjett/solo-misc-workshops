@@ -1,0 +1,19 @@
+# Lab 04. Who may use the test route: the admin and developer groups, or the Gateway.Admin app role.
+# Group object IDs (GUIDs), not names. has() keeps a token without the claim from causing an evaluation error.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: entra-check-authz
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: entra-check
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${ADMIN_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups)"
+          - "has(jwt.roles) && 'Gateway.Admin' in jwt.roles"

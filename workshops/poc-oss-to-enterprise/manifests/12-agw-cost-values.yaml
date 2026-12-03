@@ -1,0 +1,25 @@
+# Lab 12. Helm values for the enterprise-agentgateway release.
+#   ui.features.costManagement  turns on the Cost Management section of the agentgateway UI (off by default).
+#   budgetDimensions            adds a "team" dimension from Entra group membership.
+# The attributes list REPLACES the default list, so virtualKey is restated. The hierarchy (group > user)
+# is left at its default because it is omitted here.
+# team: a CEL expression over the token's groups claim (object IDs). An empty result leaves the dimension
+# unset, so budgets keyed on team do not match that request.
+ui:
+  enabled: true
+  features:
+    costManagement: true
+budgetDimensions:
+  config:
+    attributes:
+      - id: virtualKey
+        expression: apiKey.id
+        displayName: Virtual Key
+      - id: team
+        expression: "has(jwt.groups) && '${DEV_GROUP_OBJECT_ID}' in jwt.groups ? 'dev' : (has(jwt.groups) && '${USER_GROUP_OBJECT_ID}' in jwt.groups ? 'users' : '')"
+        displayName: Team
+      # A cost center straight from a token claim also works, once Entra emits that claim
+      # (optional claim or claims mapping on the API app registration; set up in your tenant):
+      # - id: costCenter
+      #   expression: 'jwt.costCenter'
+      #   displayName: Cost Center

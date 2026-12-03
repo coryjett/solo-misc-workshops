@@ -1,0 +1,31 @@
+# Wave 4: Solo Enterprise for kagent. Needs the license, database and model provider Secrets in the kagent namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kagent
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ${KAGENT_NS}
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/kagent-enterprise-helm/charts
+      chart: kagent-enterprise
+      targetRevision: "${KAGENT_ENT_VERSION}"
+      helm:
+        releaseName: kagent
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/kagent/kagent.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

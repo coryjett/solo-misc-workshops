@@ -1,0 +1,50 @@
+# Lab 06. Two MCP backends on the same server, one per downstream audience:
+#   /obo/mcp   : gateway exchanges the user token for a token for YOUR downstream API (DOWNSTREAM_APP_ID)
+#   /graph/mcp : gateway exchanges the user token for a Microsoft Graph token (OneDrive / profile read)
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata:
+  name: obo-downstream
+  namespace: ${GATEWAY_NS}
+spec:
+  mcp:
+    targets:
+      - name: inspector
+        static:
+          host: token-inspector.${TOOLS_NS}.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata:
+  name: obo-graph
+  namespace: ${GATEWAY_NS}
+spec:
+  mcp:
+    targets:
+      - name: inspector
+        static:
+          host: token-inspector.${TOOLS_NS}.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: obo-mcp
+  namespace: ${GATEWAY_NS}
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME}
+      namespace: ${GATEWAY_NS}
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: Exact, value: /obo/mcp } } ]
+      backendRefs:
+        - { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: obo-downstream }
+    - matches: [ { path: { type: Exact, value: /graph/mcp } } ]
+      backendRefs:
+        - { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: obo-graph }

@@ -1,0 +1,39 @@
+# kagent-enterprise chart values (lab 02). Certificate compatibility mode, external PostgreSQL
+# with password logins, license and model key from pre-created Secrets.
+# Rendered with envsubst in lab 02 (step 4).
+global:
+  cluster: "${KAGENT_CLUSTER_NAME}"     # recorded on all telemetry; do not change it later
+  licensing:
+    createSecret: false                 # read Secret enterprise-kagent-license (key enterprise-kagent-license-key)
+controller:
+  substrateClientCertificate:
+    enabled: true
+enterprise:
+  substrate:
+    usePodCertificateAPI: false         # must match usePodCertificateAPI in the substrate and atelet charts
+    ateCAAgentImage: "us-docker.pkg.dev/solo-public/substrate-enterprise/atecaagent:v${SUBSTRATE_VERSION}"
+  database:
+    postgres:
+      schema: enterprise
+substrateWorkerPool:
+  create: true
+  workerImage: "us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v${SUBSTRATE_VERSION}"
+harnesses:
+  enabled: true
+database:
+  postgres:
+    ownerConnectionStringSecretRef:
+      name: kagent-postgres-owner
+      key: ownerConnectionString
+    readWriteConnectionStringSecretRef:
+      name: kagent-postgres-readwrite
+      key: readWriteConnectionString
+    clientCertificate:
+      enabled: false                    # password logins; certificate logins need the default credential mode
+config:
+  database:
+    owner:
+      role: kagent_owner
+    readWrite:
+      role: kagent_readwrite
+    schema: kagent

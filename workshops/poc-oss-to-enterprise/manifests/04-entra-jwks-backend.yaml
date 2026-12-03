@@ -1,0 +1,13 @@
+# Lab 04. Backend for login.microsoftonline.com, used to fetch the Entra signing keys (JWKS).
+# Same shape as the Solo doc "Microsoft Entra ID" (security/extauth/oauth/entra).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: entra-jwks
+  namespace: ${GATEWAY_NS}
+spec:
+  static:
+    host: login.microsoftonline.com
+    port: 443
+  policies:
+    tls: {}

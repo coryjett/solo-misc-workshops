@@ -1,0 +1,32 @@
+# Wave 3: Agent Substrate control and data plane. The release name must be substrate.
+# Needs the database Secrets, the store Secret and the agentgateway license Secret in ate-system.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: substrate
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ate-system
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-substrate-helm
+      chart: substrate
+      targetRevision: "${SUBSTRATE_VERSION}"
+      helm:
+        releaseName: substrate
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/kagent/substrate.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

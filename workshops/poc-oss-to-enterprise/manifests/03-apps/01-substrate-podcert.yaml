@@ -1,0 +1,32 @@
+# Wave 1: pod certificate controller (compatibility mode runs the ate-ca issuer here).
+# Needs the CA pools and trust material from lab 02 (steps 9 and 10) to exist first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: substrate-podcert
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podcertificate-controller-system
+  sources:
+    - repoURL: us-docker.pkg.dev/solo-public/enterprise-substrate-helm
+      chart: substrate-podcert
+      targetRevision: "${SUBSTRATE_VERSION}"
+      helm:
+        releaseName: substrate-podcert
+        valueFiles:
+          - $values/${GITOPS_ROOT}/values/kagent/substrate-podcert.yaml
+    - repoURL: ${GITOPS_REPO_URL}
+      targetRevision: ${GITOPS_REVISION}
+      ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

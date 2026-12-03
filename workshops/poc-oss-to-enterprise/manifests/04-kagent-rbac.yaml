@@ -1,0 +1,45 @@
+# Lab 04. Who may do what in kagent, by Entra group object ID.
+# WARNING: the first EnterpriseKagentRBACPolicy ends the default open access for everyone, admins included.
+# Apply the admin policy first, then the others.
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: platform-admins
+  namespace: ${KAGENT_NS}
+spec:
+  principals:
+    - all: [ { attribute: groups, values: [ "${ADMIN_GROUP_OBJECT_ID}" ] } ]
+  grants:
+    - { name: everything, resource: "kagent:*", accessLevel: manage }
+---
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: agent-developers
+  namespace: ${KAGENT_NS}
+spec:
+  principals:
+    - all: [ { attribute: groups, values: [ "${DEV_GROUP_OBJECT_ID}" ] } ]
+  grants:
+    - { name: agents, resource: "kagent:agents", accessLevel: manage }
+    - { name: templates, resource: "kagent:agent-templates", accessLevel: manage }
+    - { name: harnesses, resource: "kagent:harnesses", accessLevel: view }
+    - { name: models, resource: "kagent:model-configs", accessLevel: view }
+    - { name: tools, resource: "kagent:tool-servers", accessLevel: view }
+    - { name: chat, resource: "kagent:sessions", accessLevel: manage }
+    - { name: snapshots, resource: "kagent:checkpoints", accessLevel: manage }
+    - { name: traces, resource: "kagent:traces", accessLevel: view }
+    - { name: namespaces, resource: "kagent:system-namespaces", accessLevel: view }
+---
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: agent-users
+  namespace: ${KAGENT_NS}
+spec:
+  principals:
+    - all: [ { attribute: groups, values: [ "${USER_GROUP_OBJECT_ID}" ] } ]
+  grants:
+    # Chatting with an agent needs manage on sessions AND view on the agent.
+    - { name: see-agents, resource: "kagent:agents", accessLevel: view }
+    - { name: chat, resource: "kagent:sessions", accessLevel: manage }

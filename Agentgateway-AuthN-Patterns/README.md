@@ -2,6 +2,8 @@
 
 A one-page map of how Solo Enterprise for agentgateway (v2026.11.1) authenticates traffic, and which module in the [agentic platform demo](../workshops/agentic-platform-demo/modules/) shows each pattern.
 
+**Interactive version:** the [auth picker](https://coryjett.github.io/solo-misc-workshops/Agentgateway-AuthN-Patterns/) lets you pick who is calling and what the backend receives, checks whether they combine, and shows the module and a config sketch.
+
 Every request answers two questions:
 
 - **Who is calling?** The gateway checks the caller's credential before routing (inbound).

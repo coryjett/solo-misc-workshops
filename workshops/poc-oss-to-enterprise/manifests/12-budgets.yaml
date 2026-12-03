@@ -1,0 +1,50 @@
+# Lab 12. Budgets, and the policy that enforces them on every AI request through the Gateway.
+# Subject keys are budget dimensions: built-in user, group, model, provider, virtualKey, plus "team" (12-agw-cost-values.yaml).
+# "user" resolves to the token's sub claim for Entra users (coalesce order: apiKey.user, ..., jwt.sub, jwt.email).
+# "*" gives each distinct value its own allowance. An exact entry beats the wildcard for that value.
+# All matching entries are debited; a request proceeds only while every matching Block entry has capacity.
+# USD amounts are whole dollars. Usage is debited after the response, so the request that crosses the line
+# succeeds and the next one is refused (HTTP 429).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata:
+  name: poc-budgets
+  namespace: ${GATEWAY_NS}
+spec:
+  budgets:
+    - name: every-user-daily-usd          # default allowance for every user
+      subject: { user: "*" }
+      limit: { unit: USD, amount: 25 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
+    - name: team-dev-monthly-usd          # team cap, enforced
+      subject: { team: dev }
+      limit: { unit: USD, amount: 500 }
+      window: { unit: Month }
+      onBudgetExceeded: Block
+    - name: team-users-monthly-usd        # team cap, report only
+      subject: { team: users }
+      limit: { unit: USD, amount: 200 }
+      window: { unit: Month }
+      onBudgetExceeded: Audit
+    - name: test-user-daily-tokens        # small allowance for the user-group test user, to trip it live
+      subject: { user: "${TEST_USER_SUB}" }
+      limit: { unit: Tokens, amount: 300 }
+      window: { unit: Day }
+      onBudgetExceeded: Block
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: poc-budget-enforcement
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: ${GATEWAY_NAME}
+  traffic:
+    entBudgetEnforcement:
+      discovery:
+        namespaces:
+          from: Same                      # budgets in GATEWAY_NS only; use Selector for team-owned namespaces

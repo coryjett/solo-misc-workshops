@@ -1,0 +1,5 @@
+# substrate-atelet chart values (lab 02). preview must match the substrate release.
+usePodCertificateAPI: false
+preview:
+  - PerTemplateSnapshotLocation
+  - GoldenEgressPolicy

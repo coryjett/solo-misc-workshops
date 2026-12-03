@@ -1,0 +1,25 @@
+# Wave 5: gateway configuration (Gateways, routes, AgentgatewayPolicy and Enterprise policy objects).
+# prune stays false until this folder holds everything you expect Argo CD to own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-config
+  namespace: ${ARGOCD_NS}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+  source:
+    repoURL: ${GITOPS_REPO_URL}
+    targetRevision: ${GITOPS_REVISION}
+    path: ${GITOPS_ROOT}/config/gateway
+    directory:
+      recurse: true
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

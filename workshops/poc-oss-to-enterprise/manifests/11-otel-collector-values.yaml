@@ -1,0 +1,78 @@
+# Lab 11. Helm values for an OpenTelemetry Collector you own ("poc-otel"), chart opentelemetry-collector
+# from https://open-telemetry.github.io/opentelemetry-helm-charts, contrib image.
+# Why: the gateway has one tracing destination and kagent has one per signal. This collector receives
+# both and fans out, so the Solo UIs keep their data while Datadog, LangSmith and Splunk get copies.
+#
+# Status per exporter:
+#   otlp/solo-ui, otlp/kagent-ui  Unverified: forwards to the bundled Solo collectors.
+#   otlp/datadog                  documented pattern (Datadog Agent OTLP ingest); forwarding via a collector is unverified.
+#   otlphttp/langsmith            documented: agentgateway "LangSmith" integration page uses this exporter.
+#   splunk_hec                    not documented by Solo. Unverified.
+#
+# Render with an explicit variable list so envsubst leaves the collector's ${env:...} references alone:
+#   envsubst '$AGW_ENT_NS $KAGENT_NS $KAGENT_COLLECTOR_SVC $SPLUNK_HEC_URL $SPLUNK_INDEX' < 11-otel-collector-values.yaml
+mode: deployment
+image:
+  repository: otel/opentelemetry-collector-contrib
+command:
+  name: otelcol-contrib
+extraEnvs:
+  - name: LANGSMITH_API_KEY
+    valueFrom: { secretKeyRef: { name: langsmith-api-key, key: api-key } }
+  - name: SPLUNK_HEC_TOKEN
+    valueFrom: { secretKeyRef: { name: splunk-hec-token, key: token } }
+ports:
+  # Second OTLP/gRPC port so kagent telemetry stays in its own pipelines (kagent UI vs agentgateway UI).
+  otlp-kagent:
+    enabled: true
+    containerPort: 14317
+    servicePort: 14317
+    protocol: TCP
+config:
+  receivers:
+    otlp:                               # agentgateway proxies send here (:4317 gRPC)
+      protocols:
+        grpc: { endpoint: 0.0.0.0:4317 }
+        http: { endpoint: 0.0.0.0:4318 }
+    otlp/kagent:                        # kagent controller and runtimes send here (:14317 gRPC)
+      protocols:
+        grpc: { endpoint: 0.0.0.0:14317 }
+  exporters:
+    otlp/solo-ui:                       # agentgateway UI collector (Tracing page, Cost Management)
+      endpoint: enterprise-agentgateway-ui-telemetry-collector.${AGW_ENT_NS}.svc.cluster.local:4317
+      tls: { insecure: true }
+    otlp/kagent-ui:                     # kagent's bundled collector (kagent UI tracing and analytics)
+      endpoint: ${KAGENT_COLLECTOR_SVC}.${KAGENT_NS}.svc.cluster.local:4317
+      tls: { insecure: true }
+    otlp/datadog:                       # Datadog Agent OTLP/gRPC receiver (installed in the lab)
+      endpoint: datadog-agent.datadog.svc.cluster.local:4317
+      tls: { insecure: true }
+    otlphttp/langsmith:
+      endpoint: https://api.smith.langchain.com/otel
+      headers:
+        x-api-key: "${env:LANGSMITH_API_KEY}"
+        # Langsmith-Project: my-project  # optional: send to a named project instead of the default
+    splunk_hec:                         # Splunk HTTP Event Collector, for access logs. Unverified.
+      token: "${env:SPLUNK_HEC_TOKEN}"
+      endpoint: ${SPLUNK_HEC_URL}       # e.g. https://splunk.example.internal:8088/services/collector
+      source: agentgateway
+      sourcetype: agentgateway:access
+      index: ${SPLUNK_INDEX}
+  service:
+    pipelines:
+      traces:                           # gateway traces: LLM, MCP and A2A spans
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlp/solo-ui, otlp/datadog, otlphttp/langsmith]
+      logs:                             # gateway access logs (one record per request, with cost and identity)
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlp/solo-ui, splunk_hec]
+      traces/kagent:
+        receivers: [otlp/kagent]
+        processors: [batch]
+        exporters: [otlp/kagent-ui, otlp/datadog, otlphttp/langsmith]
+      metrics/kagent:
+        receivers: [otlp/kagent]
+        processors: [batch]
+        exporters: [otlp/kagent-ui, otlp/datadog]

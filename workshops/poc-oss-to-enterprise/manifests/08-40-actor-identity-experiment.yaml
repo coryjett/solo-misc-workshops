@@ -1,0 +1,109 @@
+# Lab 08, step 10: EXPERIMENT. Model access by agent identity instead of user identity.
+# The agent authenticates with an Agent Substrate Actor JWT (ES256, issuer https://idp.ate-system.svc).
+# Its claims name the namespace (actor.ate.dev.atespace) and the session, NOT the agent.
+#   team-model         per-team rule on the atespace claim (the claim is documented; the gateway CEL is unverified)
+#   via-gateway-actor  per-team ModelConfig: one shared audience
+#   agent-only-model   per-agent rule on a distinct audience that one ModelConfig requests (unverified)
+#   via-gateway-actor-gw-actor-test  the per-agent ModelConfig that requests that audience
+# Prerequisites in lab 08 step 10: ConfigMap substrate-idp-ca and a second JWT provider on the gateway.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata: { name: substrate-idp, namespace: ${GATEWAY_NS} }
+spec:
+  static: { host: idp.ate-system.svc.cluster.local, port: 443 }
+  policies:
+    tls:
+      sni: idp.ate-system.svc
+      caCertificateRefs: [ { name: substrate-idp-ca } ]   # key ca.crt
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: team-model, namespace: ${GATEWAY_NS} }
+spec:
+  parentRefs:
+    - { group: gateway.networking.k8s.io, kind: Gateway, name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} }
+  match: { model: team-model }
+  visibility: Public
+  provider: OpenAI
+  policies:
+    auth: { secretRef: { name: openai-key } }
+    transformations:
+      - { field: model, expression: '"${STANDARD_MODEL_ID}"' }
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          # Per team: any agent in ${KAGENT_NS}, or a person in the dev group.
+          - "jwt.iss == 'https://idp.ate-system.svc' && jwt['actor.ate.dev'].atespace == '${KAGENT_NS}'"
+          - "has(jwt.groups) && '${DEV_GROUP_OBJECT_ID}' in jwt.groups"
+---
+# Per agent (unverified): only tokens that carry this agent's own audience AND come from this namespace.
+# The audience is chosen by whoever writes the ModelConfig, so it is not proof of identity on its own.
+# The atespace claim is set by Agent Substrate (the namespace of the Agent), which stops a ModelConfig in
+# another namespace from requesting the same audience. Inside ${KAGENT_NS}, the check is only as strong as
+# the Kubernetes RBAC on ModelConfig there: only the platform team may create or edit them.
+# jwt.aud may be a list or a string. The gateway provider for this issuer also validates aud (lab 08 step 10).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata: { name: agent-only-model, namespace: ${GATEWAY_NS} }
+spec:
+  parentRefs:
+    - { group: gateway.networking.k8s.io, kind: Gateway, name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} }
+  match: { model: agent-only-model }
+  visibility: Public
+  provider: OpenAI
+  policies:
+    auth: { secretRef: { name: openai-key } }
+    transformations:
+      - { field: model, expression: '"${STANDARD_MODEL_ID}"' }
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "jwt.iss == 'https://idp.ate-system.svc' && jwt['actor.ate.dev'].atespace == '${KAGENT_NS}' && 'agent.${KAGENT_NS}.gw-actor-test' in jwt.aud"
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata: { name: via-gateway-actor, namespace: ${KAGENT_NS} }
+spec:
+  provider: OpenAI
+  model: team-model
+  actorJwt:                       # exclusive with tokenPassthrough and apiKeySecret
+    audiences: [ "${ACTOR_AUDIENCE}" ]
+    expirationSeconds: 900
+  openAI:
+    baseUrl: ${GW_INTERNAL_URL}/v1
+    apiFormat: chatCompletions
+---
+# Per-agent attempt: a second audience that only this agent's ModelConfig asks for.
+# Anyone who may create AgentTemplates in this namespace can reference this ModelConfig, and anyone who
+# may write ModelConfigs here can request this audience. So the audience proves "a template that uses a
+# ModelConfig asking for it", not "this Agent". Restrict both with Kubernetes RBAC (lab 08 notes).
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata: { name: via-gateway-actor-gw-actor-test, namespace: ${KAGENT_NS} }
+spec:
+  provider: OpenAI
+  model: agent-only-model
+  actorJwt:
+    audiences: [ "${ACTOR_AUDIENCE}", "agent.${KAGENT_NS}.gw-actor-test" ]
+    expirationSeconds: 900
+  openAI:
+    baseUrl: ${GW_INTERNAL_URL}/v1
+    apiFormat: chatCompletions
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata: { name: gw-actor-test, namespace: ${KAGENT_NS} }
+spec:
+  description: Calls the model as its own Actor identity, not as the user
+  modelConfig: { name: via-gateway-actor-gw-actor-test }
+  systemPrompt: |
+    Answer in one short sentence.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata: { name: gw-actor-test, namespace: ${KAGENT_NS} }
+spec:
+  harnessRef: { name: kagent-default }
+  template: { ref: { name: gw-actor-test } }

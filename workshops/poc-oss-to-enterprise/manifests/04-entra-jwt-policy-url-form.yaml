@@ -1,0 +1,25 @@
+# Lab 04, alternative. Same policy with the JWKS fetched by URL instead of a backendRef.
+# The url field is valid in the v2026.11.1 API (RemoteJWKS: exactly one of backendRef or url; https enables TLS),
+# but this form is unverified against Entra. Prefer 04-entra-jwt-policy.yaml.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: entra-jwt
+  namespace: ${GATEWAY_NS}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: ${GATEWAY_NAME}
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: "${ENTRA_ISSUER}"
+          audiences:
+            - "${API_CLIENT_ID}"
+            - "api://${API_CLIENT_ID}"
+          jwks:
+            remote:
+              url: https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys
+              cacheDuration: 5m

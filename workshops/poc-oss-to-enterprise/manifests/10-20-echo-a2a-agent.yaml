@@ -1,0 +1,165 @@
+# Lab 10: a plain A2A agent that is NOT kagent, behind the same front door.
+# It speaks A2A v1 JSON-RPC (SendMessage, A2A-Version: 1.0) with the same request and reply shape as kagent,
+# so the front end calls both with the same code. Standard library Python, written for this workshop and
+# unverified. Replace it with any A2A v1 agent you already have.
+apiVersion: v1
+kind: Namespace
+metadata: { name: ${A2A_DEMO_NS} }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: echo-a2a, namespace: ${A2A_DEMO_NS} }
+data:
+  agent.py: |
+    import base64, json, os, uuid
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8000")
+    CARD = {
+        "name": "echo",
+        "description": "Echo agent: plain A2A v1 JSON-RPC, not kagent",
+        "version": "1.0.0",
+        "supportedInterfaces": [{"url": PUBLIC_URL, "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}],
+        "capabilities": {"streaming": False},
+        "defaultInputModes": ["text"],
+        "defaultOutputModes": ["text"],
+        "skills": [{"id": "echo", "name": "echo", "description": "Repeats the message and names the caller", "tags": ["demo"]}],
+    }
+
+    def caller(headers):
+        # The gateway already validated the token (preserveToken); this only reads the name for display.
+        auth = headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return "anonymous"
+        try:
+            seg = auth[7:].split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4)))
+            return claims.get("preferred_username") or claims.get("upn") or claims.get("oid") or "unknown"
+        except Exception:
+            return "unknown"
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, code, body):
+            data = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path.split("?")[0] == "/.well-known/agent-card.json":
+                return self.reply(200, CARD)
+            if self.path == "/healthz":
+                return self.reply(200, {"ok": True})
+            self.reply(404, {"error": "not found"})
+
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length") or 0)
+            try:
+                req = json.loads(self.rfile.read(size) or b"{}")
+            except ValueError:
+                return self.reply(200, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
+            rid = req.get("id")
+            if self.headers.get("A2A-Version") != "1.0":
+                return self.reply(200, {"jsonrpc": "2.0", "id": rid, "error": {"code": -32600, "message": "A2A-Version 1.0 required"}})
+            if req.get("method") != "SendMessage":
+                return self.reply(200, {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}})
+            msg = (req.get("params") or {}).get("message") or {}
+            text = " ".join(p["text"] for p in msg.get("parts", []) if "text" in p)
+            task = {
+                "id": str(uuid.uuid4()),
+                "contextId": msg.get("contextId") or str(uuid.uuid4()),
+                "status": {"state": "TASK_STATE_COMPLETED"},
+                "artifacts": [{"artifactId": str(uuid.uuid4()), "parts": [{"text": "echo for " + caller(self.headers) + ": " + text}]}],
+            }
+            self.reply(200, {"jsonrpc": "2.0", "id": rid, "result": {"task": task}})
+
+    ThreadingHTTPServer(("", 8000), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: echo-a2a, namespace: ${A2A_DEMO_NS} }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: echo-a2a } }
+  template:
+    metadata: { labels: { app: echo-a2a } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: agent
+          image: ${ECHO_IMAGE}
+          command: [ "python", "-u", "/app/agent.py" ]
+          env:
+            - { name: PUBLIC_URL, value: "${GW_URL}/a2a/echo" }
+          ports: [ { containerPort: 8000, name: http } ]
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ ALL ] } }
+          volumeMounts: [ { name: code, mountPath: /app } ]
+      volumes: [ { name: code, configMap: { name: echo-a2a } } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: echo-a2a, namespace: ${A2A_DEMO_NS} }
+spec:
+  selector: { app: echo-a2a }
+  ports: [ { name: http, port: 8000, targetPort: http } ]
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: { name: a2a-routes-to-echo, namespace: ${A2A_DEMO_NS} }
+spec:
+  from:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: ${GATEWAY_NS} }
+  to:
+    - { group: "", kind: Service, name: echo-a2a }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: a2a-echo, namespace: ${GATEWAY_NS} }
+spec:
+  parentRefs: [ { name: ${GATEWAY_NAME}, namespace: ${GATEWAY_NS} } ]
+  hostnames: [ "${GATEWAY_HOST}" ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /a2a/echo } } ]
+      filters: [ { type: URLRewrite, urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: "/" } } } ]
+      backendRefs: [ { name: echo-a2a, namespace: ${A2A_DEMO_NS}, port: 8000 } ]
+      timeouts: { request: "0s" }
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-echo-jwt, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-echo } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${ENTRA_ISSUER}
+          audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}", "${KAGENT_AUDIENCE}" ]
+          jwks:
+            remote:
+              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # lab 04
+              jwksPath: /${TENANT_ID}/discovery/v2.0/keys
+              cacheDuration: 5m
+    cors:
+      allowOrigins: [ "${FRONTEND_ORIGIN}" ]
+      allowMethods: [ GET, POST, OPTIONS ]
+      allowHeaders: [ Authorization, Content-Type, A2A-Version ]
+      maxAge: 600
+---
+# echo: all three groups.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2a-echo-access, namespace: ${GATEWAY_NS} }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-echo } ]
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "has(jwt.groups) && ('${USER_GROUP_OBJECT_ID}' in jwt.groups || '${DEV_GROUP_OBJECT_ID}' in jwt.groups || '${ADMIN_GROUP_OBJECT_ID}' in jwt.groups)"
