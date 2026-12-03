@@ -7,9 +7,14 @@ DIR="$(cd "$(dirname "$0")/.." && pwd)"; cd "$DIR"
 REPORT="${1:-ci-report.md}"
 fails=0
 row() { echo "| $1 | $2 | $3 |" >> "$REPORT"; }
-# Credentials never reach the CI log: JWTs, virtual keys, bearer values, provider keys, NAME_KEY=value pairs.
-redact() { sed -E -e 's/eyJ[A-Za-z0-9._-]+/***/g' -e 's/vk-[A-Za-z0-9_-]+/***/g' -e 's/Bearer [^ "]+/Bearer ***/g' \
-  -e 's/sk-[A-Za-z0-9_-]+/***/g' -e 's/([A-Za-z0-9_]*(KEY|TOKEN|SECRET|PASSWORD))=[^[:space:]]+/\1=***/g'; }
+# Credentials never reach the CI log: JWTs, virtual keys, bearer values, provider keys, key/token/secret/password
+# values after ':' or '=' (JSON quotes too), URL userinfo; then any line still holding a JWT is dropped. GNU sed (CI).
+redact() {
+  sed -E -e 's/eyJ[A-Za-z0-9._-]+/***/g' -e 's/vk-[A-Za-z0-9_-]+/***/g' -e 's/sk-[A-Za-z0-9_-]+/***/g' \
+    -e 's/(bearer[[:space:]]+)[^[:space:]",]+/\1***/Ig' \
+    -e 's/("?[A-Za-z0-9_-]*(key|token|secret|password)"?[[:space:]]*[:=][[:space:]]*"?)[^",[:space:]]+/\1***/Ig' \
+    -e 's#://[^/@[:space:]:]+:[^/@[:space:]]+@#://***:***@#g' | grep -v 'eyJ'
+}
 { echo "## Modules"; echo; echo "| Module | Result | Detail |"; echo "|---|---|---|"; } > "$REPORT"
 
 for f in modules/[A-Z][0-9]-*.md; do
