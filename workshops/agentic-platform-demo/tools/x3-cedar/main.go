@@ -16,6 +16,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -145,6 +146,11 @@ func (s *server) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3.C
 	if headers["x-envoy-auth-partial-body"] == "true" {
 		return s.deny(c.Username, "-", "", "the request body could not be read in full"), nil
 	}
+	// Go's decoder matches keys case-insensitively and lets the last duplicate win; the gateway's parser
+	// does neither. Refuse any body where the two could read a different method or tool.
+	if ambiguousJSON(body) {
+		return s.deny(c.Username, "-", "", "the request body has duplicate or case-variant keys"), nil
+	}
 	var rpc struct {
 		Method string `json:"method"`
 		Params struct {
@@ -257,4 +263,54 @@ func main() {
 	if err := gs.Serve(lis); err != nil {
 		log.Fatalf("x3-cedar: serve: %v", err)
 	}
+}
+
+// ambiguousJSON reports whether any JSON object in body repeats a key, or uses a case variant of a key the
+// decision depends on (method, params, name, arguments). Unreadable JSON counts as ambiguous.
+func ambiguousJSON(body []byte) bool {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
+	var walk func() bool
+	walk = func() bool {
+		tok, err := dec.Token()
+		if err != nil {
+			return true
+		}
+		d, ok := tok.(json.Delim)
+		if !ok {
+			return false
+		}
+		switch d {
+		case '{':
+			seen := map[string]bool{}
+			for dec.More() {
+				kt, err := dec.Token()
+				if err != nil {
+					return true
+				}
+				k, _ := kt.(string)
+				if seen[k] {
+					return true
+				}
+				seen[k] = true
+				for _, want := range []string{"method", "params", "name", "arguments"} {
+					if k != want && strings.EqualFold(k, want) {
+						return true
+					}
+				}
+				if walk() {
+					return true
+				}
+			}
+		case '[':
+			for dec.More() {
+				if walk() {
+					return true
+				}
+			}
+		}
+		_, err = dec.Token() // closing delimiter
+		return err != nil
+	}
+	return walk()
 }

@@ -7,7 +7,7 @@
 # and tools/x3-cedar/setup.sh (it is not in this file, so the .cedar file stays the one source). The service
 # reads one explicit file, /policy/policy.cedar, at start: change the ConfigMap, restart the service, and the
 # decision changes with no gateway change.
-# Image agw-demo-x3-cedar:1 is built and imported into the kind node by scripts/02-tools.sh.
+# Image agw-demo-x3-cedar:2 is built and imported into the kind node by scripts/02-tools.sh.
 # Contains ${TOOLS_NS} and ${OIDC_ISSUER}: apply with
 #   render gateway/53-cedar.yaml | kubectl --context $KCTX apply -f -     (render is in env.sh; or envsubst)
 apiVersion: apps/v1
@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: cedar
-          image: agw-demo-x3-cedar:1
+          image: agw-demo-x3-cedar:2
           imagePullPolicy: Never
           env:
             - { name: CEDAR_POLICY, value: /policy/policy.cedar }
