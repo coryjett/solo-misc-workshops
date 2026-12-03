@@ -1,7 +1,7 @@
 # X2 · Your policy engine decides: OPA over ext_authz
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [X1](X1-extension-points.md) · Next: [R0](R0-registry-open-source-workflow.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [X1](X1-extension-points.md) · Next: [X3](X3-cedar-policy-engine.md)
 <!-- nav:end -->
 
 **Area:** Platform · **Time:** 6 min
@@ -115,7 +115,7 @@ kubectl --context $KCTX -n agentgateway-system scale deploy/x2-opa --replicas=1
 - That an MCP client gets a clean tool error: an ext_authz denial is HTTP 403 before the MCP session, unlike the in-band JSON-RPC error of G7.
 - That OPA sees the gateway's MCP fields (target, tool after prefix stripping): it sees the raw HTTP request, so the rules match the prefixed tool name (`records_lookup_customer`).
 - That the decision is cached: no `cache` is set here, so OPA is asked on every request, including the handshake.
-- That Cedar runs live in this lab: OPA was chosen as a stock image; a Cedar ext_authz server plugs into the same hook.
+- That this route uses Cedar: it uses OPA as a stock image. [X3](X3-cedar-policy-engine.md) plugs a Cedar service into the same hook on its own route.
 - A gateway-wide PDP: here it is attached to one route; other routes on the same Gateway kept working while OPA was down.
 - That the LLM route uses it: `/pdp/v1` for models is not built in this lab.
 
@@ -130,5 +130,5 @@ kubectl --context $KCTX -n agentgateway-system delete deploy/x2-opa svc/x2-opa c
 ```
 
 <!-- nav:start -->
-[All modules](README.md) · [Platform](README.md#platform) · Previous: [X1](X1-extension-points.md) · Next: [R0](R0-registry-open-source-workflow.md)
+[All modules](README.md) · [Platform](README.md#platform) · Previous: [X1](X1-extension-points.md) · Next: [X3](X3-cedar-policy-engine.md)
 <!-- nav:end -->

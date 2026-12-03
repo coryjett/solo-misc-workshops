@@ -92,3 +92,6 @@ echo TOOLS-READY
 # G6's guardrail service image (its objects are applied with the rest of gateway/ by 04-gateway-config.sh).
 docker build -q -t agw-demo-g6-guard:4 "$DIR/tools/g6-guard" >/dev/null
 docker save agw-demo-g6-guard:4 | docker exec -i "${CLUSTER}-control-plane" ctr -n k8s.io images import --all-platforms - >/dev/null
+# X3's Cedar decision service image (Go, built here; its objects are in gateway/53-cedar.yaml).
+docker build -q -t agw-demo-x3-cedar:1 "$DIR/tools/x3-cedar" >/dev/null
+docker save agw-demo-x3-cedar:1 | docker exec -i "${CLUSTER}-control-plane" ctr -n k8s.io images import --all-platforms - >/dev/null

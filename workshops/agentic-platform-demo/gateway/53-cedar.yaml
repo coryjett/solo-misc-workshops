@@ -1,0 +1,160 @@
+# X3: Cedar as the policy engine. A small Cedar decision service (tools/x3-cedar, Go + cedar-go, speaking the
+# Envoy ext_authz gRPC API) is the policy decision point for its own route localhost:8081/cedar/mcp, so no
+# other module is ever affected. Same three systems and the same team rules, guardrails and On-Behalf-Of as
+# /mcp, so the route is not a bypass. The gateway sends every request on the route (headers plus the JSON-RPC
+# body) to the service and fails closed if it does not answer.
+# The policy is tools/x3-cedar/policy.cedar, loaded into ConfigMap x3-cedar-policy by scripts/04-gateway-config.sh
+# and tools/x3-cedar/setup.sh (it is not in this file, so the .cedar file stays the one source). The service
+# reads one explicit file, /policy/policy.cedar, at start: change the ConfigMap, restart the service, and the
+# decision changes with no gateway change.
+# Image agw-demo-x3-cedar:1 is built and imported into the kind node by scripts/02-tools.sh.
+# Contains ${TOOLS_NS} and ${OIDC_ISSUER}: apply with
+#   render gateway/53-cedar.yaml | kubectl --context $KCTX apply -f -     (render is in env.sh; or envsubst)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: x3-cedar, namespace: agentgateway-system, labels: { app: x3-cedar } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: x3-cedar } }
+  template:
+    metadata: { labels: { app: x3-cedar } }
+    spec:
+      containers:
+        - name: cedar
+          image: agw-demo-x3-cedar:1
+          imagePullPolicy: Never
+          env:
+            - { name: CEDAR_POLICY, value: /policy/policy.cedar }
+            - { name: LISTEN_ADDR, value: ":9090" }
+          ports: [ { containerPort: 9090, name: grpc } ]
+          volumeMounts: [ { name: policy, mountPath: /policy, readOnly: true } ]
+          readinessProbe: { tcpSocket: { port: 9090 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 128Mi } }
+      volumes:
+        - name: policy
+          configMap:
+            name: x3-cedar-policy
+            items: [ { key: policy.cedar, path: policy.cedar } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: x3-cedar, namespace: agentgateway-system }
+spec:
+  selector: { app: x3-cedar }
+  ports: [ { name: grpc, port: 9090, targetPort: 9090, appProtocol: kubernetes.io/h2c } ]
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata: { name: x3-cedar-mcp, namespace: agentgateway-system }
+spec:
+  entMcp:
+    targets:
+      - name: records
+        static: { host: records-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: inventory
+        static: { host: inventory-mcp.${TOOLS_NS}.svc.cluster.local, port: 8000, path: /mcp, protocol: StreamableHTTP }
+      - name: opsapi
+        static:
+          host: ops-api.${TOOLS_NS}.svc.cluster.local
+          port: 8000
+          protocol: OpenAPI
+          openAPI: { schemaRef: { name: opsapi-openapi } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: x3-cedar-mcp, namespace: agentgateway-system }
+spec:
+  parentRefs: [ { name: mcp-gateway, namespace: agentgateway-system } ]
+  rules:
+    - matches: [ { path: { type: PathPrefix, value: /cedar/mcp } } ]
+      backendRefs: [ { name: x3-cedar-mcp, group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend } ]
+      timeouts: { request: "0s" }
+---
+# The PDP hook: every request on /cedar/mcp goes to Cedar with its body; no answer means deny.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x3-cedar-extauth, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: x3-cedar-mcp } ]
+  traffic:
+    extAuth:
+      backendRef: { name: x3-cedar, port: 9090 }
+      grpc: {}
+      forwardBody: { maxSize: 8192 }
+      failureMode: FailClosed
+---
+# JWT as on /mcp (keeps the token for On-Behalf-Of).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x3-cedar-jwt, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: gateway.networking.k8s.io, kind: HTTPRoute, name: x3-cedar-mcp } ]
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+        - issuer: ${OIDC_ISSUER}
+          audiences: [ agentgateway ]
+          jwks:
+            remote:
+              backendRef: { name: keycloak, namespace: keycloak, port: 8080 }
+              cacheDuration: 5m
+              jwksPath: /realms/agentregistry-enterprise/protocol/openid-connect/certs
+---
+# Same team rules as /mcp (G1). Cedar decides on top of these, never instead of them.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x3-cedar-authz, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x3-cedar-mcp } ]
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+---
+# Same data guardrails as /mcp (G3).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x3-cedar-guardrails, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x3-cedar-mcp } ]
+  backend:
+    mcp:
+      guardrails:
+        processors:
+          - methods: { tools/call: Request }
+            expression:
+              condition: "mcp.params.name.startsWith('delete_')"
+              reject: "Blocked by policy: destructive tools are not available to AI clients"
+          - methods: { tools/call: Response }
+            expression:
+              transform: >-
+                mcp.result.merge({
+                  'content': mcp.result.content.map(c,
+                    c.type == 'text'
+                      ? c.merge({'text': c.text
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')})
+                      : c)
+                }).merge(
+                  has(mcp.result.structuredContent) && has(mcp.result.structuredContent.result)
+                    ? {'structuredContent': {'result': string(mcp.result.structuredContent.result)
+                          .regexReplaceAll('\\b\\d{4}-\\d{2}-\\d{2}\\b', '[DOB REDACTED]')
+                          .regexReplaceAll('\\b\\d{3}-\\d{3}-\\d{4}\\b', '[PHONE REDACTED]')}}
+                    : {})
+---
+# On-Behalf-Of, as on /mcp (G4).
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: x3-cedar-obo, namespace: agentgateway-system }
+spec:
+  targetRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: x3-cedar-mcp } ]
+  backend:
+    tokenExchange:
+      mode: ExchangeOnly

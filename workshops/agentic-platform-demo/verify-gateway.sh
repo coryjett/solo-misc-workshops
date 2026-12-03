@@ -77,6 +77,12 @@ check "agent-a reached agent-b"                 "agent-b was called by: agent-a"
 check "agent-a reached agent-c"                 "agent-c was called by: agent-a" "$R"
 check "agent-b to agent-c refused at gateway"   "agent-c: DENIED by gateway (HTTP 403)" "$R"
 
+echo "## Cedar policy engine (/cedar/mcp): ext_authz to x3-cedar, same team rules and guardrails as /mcp"
+CM="$GW_URL/cedar/mcp"
+check "/cedar/mcp: eng-dev permitted, PII still masked" "[DOB REDACTED]" "$(MCP_URL=$CM mcp eng-dev call records_lookup_customer '{"customer_id":"C-1001"}')"
+check "/cedar/mcp: forbid overrides the admin permit" "forbid restricted-customer" "$(MCP_URL=$CM mcp admin call records_lookup_customer '{"customer_id":"C-1002"}')"
+check "/cedar/mcp: sales-dev has no permit (default deny)" "default deny" "$(MCP_URL=$CM mcp sales-dev call opsapi_get_site_hours '{"path":{"site_id":"site-205"}}')"
+
 echo "## LLM"
 check "auto answers from the self-hosted model" "answered by" "$(chat eng-dev auto 'What is the capital of France?')"
 check "eng-dev asking gpt-4.1-mini -> 403" "model_authorization_denied" "$(chat eng-dev gpt-4.1-mini 'hi')"

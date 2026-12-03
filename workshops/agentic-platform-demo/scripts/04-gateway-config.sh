@@ -26,6 +26,9 @@ if [ ! -f "$DIR/.secrets/gateway-tls.crt" ]; then
 fi
 $K -n agentgateway-system create secret tls mcp-gateway-tls --cert="$DIR/.secrets/gateway-tls.crt" --key="$DIR/.secrets/gateway-tls.key" \
   --dry-run=client -o yaml | $K apply -f - >/dev/null
+# X3's Cedar policy: the .cedar file is the one source, loaded as ConfigMap x3-cedar-policy (gateway/53-cedar.yaml mounts it).
+$K -n agentgateway-system create configmap x3-cedar-policy --from-file=policy.cedar="$DIR/tools/x3-cedar/policy.cedar" \
+  --dry-run=client -o yaml | $K apply -f - >/dev/null
 for f in "$DIR"/gateway/*.yaml; do render "$f"; echo "---"; done | $K apply -f - >/dev/null
 $K -n agentgateway-system rollout status deploy/mcp-gateway --timeout=180s >/dev/null
 $K -n "$TOOLS_NS" rollout status deploy/injection-guard --timeout=180s >/dev/null

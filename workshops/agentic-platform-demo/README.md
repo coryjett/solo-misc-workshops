@@ -52,6 +52,7 @@ How the platform runs on Kubernetes, how to see everything it carries, and where
 - [P3 · Under load: latency the gateway adds, and behaviour when a backend fails](modules/P3-load-and-failure.md) _(5 min)_
 - [X1 · Extension points: plug your own logic into routing and policy](modules/X1-extension-points.md) _(5 min)_
 - [X2 · Your policy engine decides: OPA over ext_authz](modules/X2-ext-authz-policy-engine.md) _(6 min)_
+- [X3 · Cedar as the policy engine: readable rules, forbid wins](modules/X3-cedar-policy-engine.md) _(5 min)_
 
 ### MCP
 
