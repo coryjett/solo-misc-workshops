@@ -68,7 +68,7 @@ G8FAIL=$FAIL
 g8 forget >/dev/null
 check "/dual: no credentials -> 401"            "HTTP 401" "$(g8 none list)"
 check "/dual: user token only -> 401"           "HTTP 401" "$(g8 user list)"
-check "/dual: workload token only -> 401"       "HTTP 401" "$(g8 workload list)"
+check "/dual: workload token only -> 403 (ext-auth)" "HTTP 403" "$(g8 workload list)"
 check "/dual: workload JWT as the Bearer -> 401" "HTTP 401" "$(g8 swapped list)"
 check "/dual: both, eng-dev gets records tools"  "records_lookup_customer" "$(g8 both list)"
 check "/dual: both, sales-dev gets 4 tools"     "4 tools" "$(G8_USER=sales-dev g8 both list)"
@@ -76,12 +76,14 @@ W="$(g8 both call records_whoami '{}')"
 check "/dual: backend gets x-user-id from introspection" "x-user-id header: eng-dev" "$W"
 check "/dual: workload token removed before the backend" "workload token header: not received" "$W"
 check "/dual: OBO token for the user"           "agentgateway-system.svc.cluster.local:7777" "$W"
+check "/dual: client's own x-user-id overwritten" "x-user-id header: eng-dev" "$(G8_FORGE_USER=admin g8 both call records_whoami '{}')"
+echo "      info: $(G8_DEBUG=1 g8 both call records_whoami '{}' | grep 'meta path' || echo 'meta path: (no header)')"
 check "/dual: PII masked"                       "[DOB REDACTED]" "$(g8 both call records_lookup_customer '{"customer_id":"C-1001"}')"
 check "/dual: destructive tool blocked"         "destructive tools are not available" "$(g8 both call records_delete_customer_record '{"customer_id":"C-1001"}')"
 g8 login eng-dev >/dev/null
 check "/dual: signed-in session accepted"       "x-user-id header: eng-dev" "$(g8 both call records_whoami '{}')"
 g8 logout >/dev/null
-check "/dual: same token after sign-out -> 401" "HTTP 401" "$(g8 both call records_whoami '{}')"
+check "/dual: same token after sign-out -> 403" "HTTP 403" "$(g8 both call records_whoami '{}')"
 check "/mcp still accepts that token (local JWT check)" "eng-dev (sub" "$(G8_URL=$MCP_URL g8 user call records_whoami '{}')"
 g8 forget >/dev/null
 if [ "$FAIL" != "$G8FAIL" ]; then   # diagnostics for a failed /dual check (no tokens printed)

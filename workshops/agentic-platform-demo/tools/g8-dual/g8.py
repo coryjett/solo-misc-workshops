@@ -7,6 +7,7 @@
   ./tools/g8-dual/g8.py logout          sign that session out at Keycloak; its access token is now revoked
 User token: a Keycloak access token in Authorization (password grant, password = username), the saved
 session if there is one, else a fresh token for $G8_USER (default eng-dev).
+G8_FORGE_USER=<name> also sends x-user-id: <name>, as a client trying to choose its own identity.
 Workload token: a short-lived JWT in the x-workload-token header, signed with the stand-in workload identity
 provider's key (tools/g8-dual/keys.sh). Target: $G8_URL (default http://localhost:8081/dual/mcp)."""
 import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
@@ -65,6 +66,7 @@ def rpc(method, params, headers, sid=None, notify=False):
         print(f"HTTP {e.code}: {e.read().decode()[:300] or e.reason}")
         sys.exit(0)
     raw = r.read().decode()
+    if os.environ.get("G8_DEBUG") and r.headers.get("x-g8-meta-path"): print("meta path:", r.headers.get("x-g8-meta-path"))
     sid = r.headers.get("Mcp-Session-Id", sid)
     if notify or not raw.strip(): return None, sid
     for line in raw.splitlines():
@@ -98,6 +100,8 @@ def main(argv):
     if creds == "swapped":
         headers["Authorization"] = "Bearer " + workload_token(); said.append("workload token in Authorization, nothing in " + WORKLOAD_HEADER)
     if creds not in ("none", "user", "workload", "both", "swapped"): sys.exit(__doc__)
+    if os.environ.get("G8_FORGE_USER"):   # a client trying to name its own user; the gateway must overwrite it
+        headers["x-user-id"] = os.environ["G8_FORGE_USER"]; said.append("its own x-user-id: " + os.environ["G8_FORGE_USER"])
     print("sending: " + (", ".join(said) or "no credentials"))
     _, sid = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "g8-demo", "version": "1"}}, headers)
     rpc("notifications/initialized", {}, headers, sid, notify=True)

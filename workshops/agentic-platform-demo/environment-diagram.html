@@ -280,7 +280,7 @@ svg.focus .on text.lab{fill:var(--accent)}
          s: "The fourth call to one tool is denied while another tool still answers; a group limit stops a second user."},
     G8: {t: "Two credentials on one MCP route", a: "MCP", k: "act-eng act-client e-client idp e-trust2 r-mcp p-jwt p-filter p-guard p-obo e-tools mcp-records",
          p: "One MCP route needs a user token checked live with the IdP and a signed workload token; the user is passed on, the workload token is removed.",
-         s: "401 with either token alone; both accepted; the server sees the user, not the workload token; a signed-out user is refused at once."},
+         s: "Refused with either token alone; both accepted; the server sees the user, not the workload token; a signed-out user is refused at once."},
     G5: {t: "Tool search for large catalogs", a: "MCP", k: "act-eng act-sales act-client e-client r-search p-filter p-guard p-obo e-tools mcp-records mcp-inv mcp-ops",
          p: "An agent sees two tools, search and invoke, instead of every schema, so hundreds of tools do not fill its context.",
          s: "2 tools instead of 6; a lookup returns one schema; team rules and masking still apply."},
