@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant P as Okta or Google STS
+    participant B as Backend or Google Cloud API
+    C->>GW: Request + Bearer user token
+    GW->>GW: jwtAuthentication (preserveToken: true)
+    alt Okta preset
+        GW->>P: RFC 8693 exchange at the custom authorization server (audience or scopes, client secret)
+        P-->>GW: Token (sub = user, act = gateway app)
+    else Google preset
+        GW->>P: RFC 8693 exchange at sts.googleapis.com (audience = workload identity provider)
+        P-->>GW: Google access token for the federated user
+    end
+    GW->>B: Request + Bearer new token
+    B-->>C: Response (via gateway)

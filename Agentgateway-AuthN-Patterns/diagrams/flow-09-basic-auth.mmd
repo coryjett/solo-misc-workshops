@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as Legacy client
+    participant GW as agentgateway
+    participant B as Backend
+    C->>GW: Request + Authorization: Basic user:pass
+    GW->>GW: Compare with htpasswd hashes
+    alt match
+        GW->>B: Request (credential stripped)
+        B-->>GW: Response
+        GW-->>C: Response
+    else no match
+        GW-->>C: 401 + WWW-Authenticate
+    end

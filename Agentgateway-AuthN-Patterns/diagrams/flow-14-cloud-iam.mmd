@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant ID as Cloud identity (IRSA, Pod Identity, managed or workload identity)
+    participant API as Cloud API
+    C->>GW: Request (caller's own credential)
+    GW->>ID: Get short-lived credentials (first request, then cached)
+    ID-->>GW: Credentials or token
+    GW->>API: Request signed (AWS SigV4) or + Bearer token (Azure, Google)
+    API-->>C: Response (via gateway)

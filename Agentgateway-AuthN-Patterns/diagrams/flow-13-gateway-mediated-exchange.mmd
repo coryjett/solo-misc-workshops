@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant X as Solo STS or external authorization server
+    participant B as Backend
+    C->>GW: Request + Bearer user JWT
+    GW->>GW: jwtAuthentication (preserveToken: true)
+    alt Built-in Solo STS (backend.tokenExchange)
+        GW->>X: RFC 8693 exchange at the controller :7777
+        X-->>GW: STS-signed JWT (sub = user)
+    else External server (backend.auth.oauthTokenExchange or entTokenExchange)
+        GW->>X: RFC 8693 or RFC 7523 at your IdP
+        X-->>GW: IdP-signed token for the backend
+    end
+    GW->>B: Request + Bearer exchanged token
+    B-->>C: Response (via gateway)

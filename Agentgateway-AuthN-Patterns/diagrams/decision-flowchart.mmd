@@ -1,0 +1,35 @@
+flowchart TD
+  A{{"Who is calling?"}}
+  A -->|"User signs in from an MCP client<br/>(Claude Code, VS Code)"| I1["MCP OAuth sign-in"]
+  A -->|"User or agent already holds<br/>an IdP token"| I2["JWT authentication"]
+  A -->|"Person in a browser,<br/>no token yet"| I7["OIDC browser login"]
+  A -->|"Opaque or revocable<br/>tokens"| I8["Token introspection"]
+  A -->|"App, script or job<br/>with no login"| I3["API keys"]
+  A -->|"Workload with a<br/>client certificate"| I4["mTLS"]
+  A -->|"Mesh workload behind<br/>an ambient waypoint"| I9["Workload identity (WIMSE)"]
+  A -->|"User and workload,<br/>both required"| I5["Two credentials on one route"]
+  A -->|"Your own auth or<br/>policy service decides"| I6["ext_authz or OPA"]
+
+  I1 & I2 & I7 & I8 & I3 & I4 & I9 & I5 & I6 --> B{{"What does the<br/>backend receive?"}}
+
+  B -->|"One shared credential"| S{{"What kind?"}}
+  S -->|"Key or token from a Secret"| O1["Static key<br/>(extra headers if needed)"]
+  S -->|"Keypair JWT per request"| O9["Signed per-request JWT"]
+  S -->|"Client certificate"| O10["Backend mTLS"]
+  S -->|"Cloud service, no stored key"| O11["Cloud IAM"]
+  B -->|"The caller's token,<br/>unchanged"| O2["Passthrough"]
+  B -->|"A token for the user,<br/>issued by"| T{{"Which issuer?"}}
+  T -->|"The Solo STS"| O3["STS impersonation"]
+  T -->|"The Solo STS, naming<br/>user and agent"| O4["STS delegation<br/>(agent calls the STS)"]
+  T -->|"Your IdP"| O12["Token exchange at your IdP"]
+  T -->|"Entra ID"| O5["Entra on-behalf-of"]
+  T -->|"Okta or Google STS"| O13["Okta or Google preset"]
+  T -->|"Another organization's<br/>authorization server"| O14["Cross App Access"]
+  B -->|"The user's own account<br/>at a third-party SaaS"| C{{"When does the<br/>user consent?"}}
+  C -->|"Any time, per target,<br/>on the Connectors page or on demand"| O6["Connectors"]
+  C -->|"Through the gateway's OAuth issuer,<br/>at connect or first call"| O7["Brokered elicitation"]
+
+  classDef inbound fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a;
+  classDef outbound fill:#dcfce7,stroke:#16a34a,color:#14532d;
+  class I1,I2,I3,I4,I5,I6,I7,I8,I9 inbound;
+  class O1,O2,O3,O4,O5,O6,O7,O9,O10,O11,O12,O13,O14 outbound;

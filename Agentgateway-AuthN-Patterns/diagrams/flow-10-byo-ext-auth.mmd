@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant Z as Your ext_authz service
+    participant B as Backend
+    C->>GW: Request
+    GW->>Z: Check (headers, optional body)
+    alt allow
+        Z-->>GW: OK (+ headers to add)
+        GW->>B: Request
+        B-->>GW: Response
+        GW-->>C: Response
+    else deny
+        Z-->>GW: Denied
+        GW-->>C: 403
+    end

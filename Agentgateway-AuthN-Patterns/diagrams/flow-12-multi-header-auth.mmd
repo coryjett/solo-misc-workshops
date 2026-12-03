@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant W as Workload (for a user)
+    participant GW as agentgateway
+    participant EA as Solo ext auth service
+    participant IdP as Identity provider
+    participant M as MCP server
+    W->>GW: Request + x-workload-token (JWT) + Authorization: Bearer (user)
+    GW->>GW: jwtAuthentication on x-workload-token (strips it)
+    GW->>EA: entExtAuth check
+    EA->>IdP: Introspect user token
+    IdP-->>EA: active, user, groups
+    EA-->>GW: Allow + user metadata (extauthz.*)
+    GW->>GW: authorization on extauthz.* claims
+    GW->>M: Request (user identity in a header or exchanged token)
+    M-->>W: Result (via gateway)

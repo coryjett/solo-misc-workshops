@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as App or job
+    participant GW as agentgateway
+    participant B as Backend
+    C->>GW: Request + Authorization: Bearer <key>
+    GW->>GW: Match key (Secret or ConfigMap), load metadata
+    alt match
+        GW->>B: Request (key stripped)
+        B-->>GW: Response
+        GW-->>C: Response
+    else no match
+        GW-->>C: 401
+    end

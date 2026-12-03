@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant U as User
+    participant MC as MCP client or agent
+    participant GW as agentgateway
+    participant IS as Identity service
+    participant SaaS as SaaS OAuth + MCP server
+    U->>IS: Connect target on the Connectors page (OAuth with SaaS)
+    IS->>IS: Store encrypted grant (PostgreSQL, KEK)
+    MC->>GW: tools/call + Bearer user JWT
+    GW->>IS: Exchange user JWT for the target's credential
+    alt connected
+        IS-->>GW: User's SaaS token
+        GW->>SaaS: tools/call + SaaS token
+        SaaS-->>MC: Result (via gateway)
+    else not connected
+        GW-->>MC: URL-mode elicitation with the grant link
+    end

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant B as Backend
+    C->>GW: Request + Bearer JWT
+    GW->>GW: jwtAuthentication validates
+    GW->>GW: transformation: Authorization = f(jwt.team)
+    GW->>B: Request + mapped credential
+    B-->>C: Response (via gateway)

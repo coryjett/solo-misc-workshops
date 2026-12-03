@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant C as Client
+    participant GW as agentgateway
+    participant EA as Solo ext auth service
+    participant IdP as Identity provider
+    participant B as Backend
+    C->>GW: Request + Bearer token
+    GW->>EA: entExtAuth check
+    EA->>IdP: POST introspect (client credentials)
+    IdP-->>EA: active, sub, scope, groups
+    alt active
+        EA-->>GW: Allow + metadata (extauthz.*)
+        GW->>B: Request
+        B-->>C: Response (via gateway)
+    else inactive
+        EA-->>GW: Deny
+        GW-->>C: 403
+    end
