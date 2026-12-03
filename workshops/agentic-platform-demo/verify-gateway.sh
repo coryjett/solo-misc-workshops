@@ -26,11 +26,19 @@ echo "## registry -> gateway (Virtual runtime)"
 as_user admin >/dev/null
 arctl delete deployment default/customer-records-mcp >/dev/null 2>&1; sleep 3
 DEPOUT=$(arctl apply -f "$DIR/catalog/gateway/20-expose-records.yaml" 2>&1) || true
-for i in $(seq 1 24); do sleep 5; kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records && break; done
-if ! kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records; then
+route_up() { for i in $(seq 1 "$1"); do sleep 5; kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records && return 0; done; return 1; }
+if ! route_up 8; then
+  # Seen with agentregistry 2026.11.0: the Deployment stays Ready=False InvalidTarget ("Virtual runtime requires an
+  # MCPServer target") although the MCPServer is approved. Report it, then try the recoveries a presenter could use.
   echo "      apply: $DEPOUT"
-  arctl get deployment default/customer-records-mcp -o yaml 2>&1 | sed -n '/^status/,$p' | head -30 | sed 's/^/      /'
-  kubectl --context "$KCTX" -n agentregistry-system logs deploy/agentregistry-enterprise-server -c server --since=3m 2>&1 | grep -i 'customer-records\|forbidden\|error' | grep -v '"component":"audit-log"' | tail -8 | cut -c1-400 | sed 's/^/      /'
+  arctl get deployment default/customer-records-mcp -o yaml 2>&1 | sed -n '/^status/,$p' | head -12 | sed 's/^/      /'
+  kubectl --context "$KCTX" -n agentregistry-system logs deploy/agentregistry-enterprise-server -c server --since=5m 2>&1 | grep -v '"component":"audit-log"\|skill reconcile' | grep -i 'customer-records\|resync\|pipeline\|warn\|error' | tail -10 | cut -c1-400 | sed 's/^/      /'
+  arctl apply -f "$DIR/catalog/gateway/10-customer-records-mcp.yaml" 2>&1 | sed 's/^/      admin re-apply of the MCPServer: /'
+  if route_up 14; then echo "      recovered after the admin re-applied the MCPServer"; else
+    arctl delete deployment default/customer-records-mcp >/dev/null 2>&1; sleep 3
+    arctl apply -f "$DIR/catalog/gateway/20-expose-records.yaml" >/dev/null 2>&1
+    route_up 14 && echo "      recovered after deleting and re-creating the Deployment" || echo "      not recovered"
+  fi
 fi
 check "registry created the child HTTPRoute"   "customer-records-mcp" "$(kubectl --context "$KCTX" -n agentregistry-system get httproute -o name)"
 check "registry created the gateway backend"   "customer-records-mcp" "$(kubectl --context "$KCTX" -n agentregistry-system get enterpriseagentgatewaybackends -o name)"
