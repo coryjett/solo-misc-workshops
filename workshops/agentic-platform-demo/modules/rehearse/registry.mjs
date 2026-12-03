@@ -62,7 +62,9 @@ await section('R2', eng, async () => {
 // where the buttons sit on the row.
 const openRequest = async (p) => {
   if (await p.getByRole('button', { name: 'Withdraw', exact: true }).count() > 0) return;
-  await p.getByText('release-readiness-checker', { exact: false }).first().click({ force: true }); await p.waitForTimeout(2000);
+  const details = p.getByText('Details', { exact: true });
+  await (await details.count() > 0 ? details.first() : p.getByText('release-readiness-checker', { exact: false }).first()).click({ force: true });
+  await p.waitForTimeout(2000);
 };
 await section('R3', adm, async () => {
   await eng.requests();
@@ -74,7 +76,7 @@ await section('R3', adm, async () => {
   await adm.catalog(); await adm.requests(); await openRequest(adm);
   await adm.screenshot({ path: 'shots/r3-admin-request.png' });
   await adm.getByRole('button', { name: 'Approve', exact: true }).first().click({ timeout: 10000 }); await adm.waitForTimeout(1500);
-  const dlg = adm.locator('[role=dialog],[role=alertdialog]').last();
+  const dlg = adm.locator('[role=dialog],[role=alertdialog]').filter({ hasText: 'will be approved' }).last();
   check('R3 confirm dialog', /will be approved/.test(await dlg.innerText().catch(() => '')));
   await dlg.getByRole('button', { name: 'Approve', exact: true }).click({ timeout: 10000 }); await adm.waitForTimeout(3000);
   check('R3 approved: 2.0.0 live', /release-readiness-checker\s+2\.0\.0/.test(sh('. ./env.sh >/dev/null 2>&1; as_user admin >/dev/null; arctl get agents')));
@@ -84,7 +86,7 @@ await section('R3', adm, async () => {
   check('R3 2.0.0 depends on data-masking-mcp', /\/2\.0\.0\//.test(adm.url()) && /data-masking-mcp/.test(await adm.main()), adm.url());
   await adm.screenshot({ path: 'shots/r3-approved.png' });
 });
-sh('./modules/run-module.sh R3 --cleanup');
+try { sh('./modules/run-module.sh R3 --cleanup'); } catch (e) { check('R3 cleanup', false, 'see module R3 Cleanup'); }
 
 // R4: deploy customer-records-mcp to the gateway from the UI; eng-dev gets its tools, sales-dev none
 await section('R4', adm, async () => {
@@ -103,7 +105,7 @@ await section('R4', adm, async () => {
   check('R4 eng-dev gets 3 tools', /eng-dev: 3 tools/.test(tools), tools.split('\n')[0]);
   check('R4 sales-dev gets 0 tools', /sales-dev: 0 tools/.test(sh('. ./env.sh >/dev/null 2>&1; MCP_URL=$GW_URL/registry/records ./scripts/mcp.py sales-dev list 2>&1 || true')));
 });
-sh('./modules/run-module.sh R4 --cleanup');
+try { sh('./modules/run-module.sh R4 --cleanup'); } catch (e) { check('R4 cleanup', false, 'see module R4 Cleanup'); }
 
 await browser.close();
 console.log(results.join('\n'));

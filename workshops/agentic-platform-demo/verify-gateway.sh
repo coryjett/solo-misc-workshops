@@ -26,7 +26,7 @@ echo "## registry -> gateway (Virtual runtime)"
 as_user admin >/dev/null
 arctl delete deployment default/customer-records-mcp >/dev/null 2>&1; sleep 3
 DEPOUT=$(arctl apply -f "$DIR/catalog/gateway/20-expose-records.yaml" 2>&1) || true
-for i in $(seq 1 12); do sleep 5; kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records && break; done
+for i in $(seq 1 24); do sleep 5; kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records && break; done
 if ! kubectl --context "$KCTX" -n agentregistry-system get httproute -o name 2>/dev/null | grep -q customer-records; then
   echo "      apply: $DEPOUT"
   arctl get deployment default/customer-records-mcp -o yaml 2>&1 | sed -n '/^status/,$p' | head -30 | sed 's/^/      /'

@@ -23,19 +23,19 @@
 **1. The pending request as eng-dev**
 
 - **Go to:** registry UI (http://localhost:12121/are/) as `eng-dev`.
-- **Click:** **Catalog**, then the **Administrative Requests** bar to expand it.
-- **See:** `release-readiness-checker` `2.0.0` pending, with **Withdraw** only: eng-dev cannot approve their own request.
+- **Click:** **Catalog**, then the **Administrative Requests** bar to expand it, then **Details** on the `release-readiness-checker` request.
+- **See:** the request (`create`, tag `2.0.0`, pending) and the spec it asks for, with **Withdraw** only: eng-dev cannot approve their own request.
 
 **2. Review it as admin**
 
-- **Go to:** registry UI (http://localhost:12121/are/) as `admin`: **Catalog**, then expand **Administrative Requests**.
-- **Point:** the request row: operation **create** (hover it for the meaning), `release-readiness-checker` `2.0.0`, who asked and when.
-- **See:** **Approve** and **Withdraw**. 1.0.0 stays live until the approval.
+- **Go to:** registry UI (http://localhost:12121/are/) as `admin`: **Catalog**, expand **Administrative Requests**, then **Details** on the request.
+- **Point:** operation **create**, tag `2.0.0`, the submitter (shown as a user id) and when, then the requested spec: `data-masking-mcp` among the MCP servers.
+- **See:** **Approve** and **Withdraw** under the spec. 1.0.0 stays live until the approval.
 
 **3. Approve it**
 
 - **Go to:** stay in the registry UI (http://localhost:12121/are/) as `admin`.
-- **Click:** **Approve**, then **Approve** in the confirm dialog ("release-readiness-checker (2.0.0) will be approved and published").
+- **Click:** **Approve** under the spec, then **Approve** in the confirm dialog ("release-readiness-checker (2.0.0) will be approved and published").
 - **Click:** the **release-readiness-checker** card (it opens the newest version, 2.0.0) > **Agent Composition**
 - **See:** the new `data-masking-mcp` dependency. Pending requests drop to 0.
 
