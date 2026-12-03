@@ -5,6 +5,7 @@
 - Signature checks alone accept a revoked token until it expires; introspection does not
 - `extauth.solo.io/v1 AuthConfig` with `oauth2.accessTokenValidation.introspection`, used by `traffic.entExtAuth`
 - The gateway's ext-auth service calls Keycloak's introspection endpoint as client `agw-introspector`
+- Keycloak answers `active: true` only when the introspecting client is in the token's audience; the demo realm adds `agw-introspector` to the `aud` of `agw-client` tokens (without it, every token reads as inactive)
 - Works the same for opaque (non-JWT) tokens
 - Tested in CI: yes
 

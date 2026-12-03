@@ -190,6 +190,13 @@ diagnose() {
   K get gateway,httproute -A 2>&1
   K get enterpriseagentgatewaypolicy -A -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,STATUS:.status.ancestors[*].conditions[*].message' 2>&1
   K get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -30
+  local p
+  for p in $(K get pods -A --field-selector=status.phase=Pending -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{end}' 2>/dev/null); do
+    echo "--- pending pod $p"; K -n "${p%%/*}" describe pod "${p#*/}" 2>&1 | sed -n '/^Events:/,$p' | tail -8
+  done
+  for p in $(K get pods -A -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==false)]}{.metadata.namespace}/{.metadata.name}{" "}{end}' 2>/dev/null); do
+    echo "--- not ready pod $p (log tail)"; K -n "${p%%/*}" logs "${p#*/}" --tail=15 2>&1
+  done
   echo "--- controller log (tail)"; K -n agentgateway-system logs deploy/enterprise-agentgateway --tail=60 2>&1
   echo "--- proxy log (tail)";      K -n agentgateway-system logs deploy/agw --tail=60 2>&1
   echo "::endgroup::"

@@ -13,3 +13,9 @@ ui:
       secretRef: solo-enterprise-backend-secret
   features:
     connectors: true
+  # The UI's bundled ClickHouse asks for 2 CPU and 3 GiB by default, more than a small kind node has left.
+  # Smaller requests for the examples only; keep the defaults in production.
+  clickhouse:
+    resources:
+      requests: { cpu: 250m, memory: 768Mi, ephemeral-storage: 50Mi }
+      limits: { cpu: "2", memory: 3Gi, ephemeral-storage: 5Gi }

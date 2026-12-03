@@ -69,7 +69,7 @@ for v in "${VALUES[@]+"${VALUES[@]}"}"; do VALUE_ARGS+=(-f "$v"); done
 umask 077; printf '%s' "$LICENSE" > "$WORK/license"
 H upgrade -i enterprise-agentgateway "$AGW_CHARTS/enterprise-agentgateway" \
   -n agentgateway-system --version "$AGW_VERSION" \
-  --set-file licensing.licenseKey="$WORK/license" "${VALUE_ARGS[@]+"${VALUE_ARGS[@]}"}" --wait --timeout 8m >/dev/null
+  --set-file licensing.licenseKey="$WORK/license" "${VALUE_ARGS[@]+"${VALUE_ARGS[@]}"}" --wait --timeout 12m >/dev/null
 rc=$?; rm -f "$WORK/license"; [ $rc -eq 0 ] || die "agentgateway chart failed"
 K -n agentgateway-system rollout status deploy/enterprise-agentgateway --timeout=300s || die "controller not ready"
 K wait --for=condition=Accepted gatewayclass/enterprise-agentgateway --timeout=180s >/dev/null || die "GatewayClass not accepted"
