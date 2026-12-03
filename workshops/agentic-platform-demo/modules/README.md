@@ -62,6 +62,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [L7](L7-llm-api-keys.md) | LLM | Tell callers apart behind a key: API keys and virtual keys | 4 |
 | [X1](X1-extension-points.md) | Platform | Extension points: plug your own logic into routing and policy | 5 |
 | [X2](X2-ext-authz-policy-engine.md) | Platform | Your policy engine decides: OPA over ext_authz | 6 |
+| [X3](X3-cedar-policy-engine.md) | Platform | Cedar as the policy engine: readable rules, forbid wins | 5 |
 | [R0](R0-registry-open-source-workflow.md) | Registry | agentregistry open source: build, publish, discover | 6 |
 | [R1](R1-registry-catalog.md) | Registry | What exists: the catalog | 5 |
 | [R2](R2-registry-team-scoping.md) | Registry | Who sees what in the catalog | 3 |
@@ -82,6 +83,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 - [P3 · Under load: latency the gateway adds, and behaviour when a backend fails](P3-load-and-failure.md) _(5 min)_
 - [X1 · Extension points: plug your own logic into routing and policy](X1-extension-points.md) _(5 min)_
 - [X2 · Your policy engine decides: OPA over ext_authz](X2-ext-authz-policy-engine.md) _(6 min)_
+- [X3 · Cedar as the policy engine: readable rules, forbid wins](X3-cedar-policy-engine.md) _(5 min)_
 
 ### MCP
 - [G1 · One MCP endpoint for many systems, including a REST API as tools](G1-mcp-per-team-tools.md) _(3 min)_
