@@ -23,7 +23,7 @@ spec:
         - type: RequestHeaderModifier
           requestHeaderModifier: { remove: [ x-api-key ] }
       # "*" means the models whose parentRefs name THIS route (l8-code-assist, l8-header-check below), not every
-      # model on the gateway; the controller only accepts "*" here. verify-gateway.sh proves other models are refused.
+      # model on the gateway; the controller only accepts "*" here. verify-gateway.sh proves other models get 404 model_not_found.
       backendRefs: [ { group: agentgateway.dev, kind: AgentgatewayModel, name: "*" } ]
 ---
 # The one model coding tools are configured to ask for. Engineering (and the platform team) only.
