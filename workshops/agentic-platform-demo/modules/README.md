@@ -43,6 +43,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 | [G6](G6-mcp-guardrail-service.md) | MCP | Your guardrail service: a third-party check on every tool call | 6 |
 | [G7](G7-mcp-tool-rate-limits.md) | MCP | Rate-limit one tool, not the endpoint | 4 |
 | [A1](A1-a2a-who-calls-whom.md) | A2A | A2A: who can call whom | 8 |
+| [A2](A2-a2a-kill-switch.md) | A2A | Stop an agent now: a kill switch at the gateway | 4 |
 | [K1](K1-kagent-agents-on-the-platform.md) | Agents | Agents on the platform: kagent behind the gateway | 5 |
 | [K2](K2-kagent-same-agent-different-user.md) | Agents | Same agent, different user, different tools | 4 |
 | [K3](K3-kagent-gateway-policy-follows-the-agent.md) | Agents | Gateway policy follows the agent: PII masking and prompt guard | 4 |
@@ -94,6 +95,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 
 ### A2A
 - [A1 · A2A: who can call whom](A1-a2a-who-calls-whom.md) _(8 min)_
+- [A2 · Stop an agent now: a kill switch at the gateway](A2-a2a-kill-switch.md) _(4 min)_
 
 ### Agents
 - [K1 · Agents on the platform: kagent behind the gateway](K1-kagent-agents-on-the-platform.md) _(5 min)_
@@ -141,7 +143,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 ## Chaining rules
 
 1. Start with **S0** (pre-flight). After that, modules can run in any order: each one sets up what it needs.
-2. **A1, R3, R4, K6 and K7 change state** (allow a call, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
+2. **A1, A2, R3, R4, K6 and K7 change state** (allow a call, stop an agent, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
 3. Keep a demo to about 40 minutes of modules; leave the rest for questions.
 4. Show refusals in Terminal 2 (the live log), not in the UI.
 5. Do it in the CLI, then show the same fact in the UI (each module ends with a **Same thing in the UI** beat).

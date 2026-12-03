@@ -1,0 +1,17 @@
+# Kill switch for one agent (A2): agent-b stops talking and being talked to, at the gateway, in one apply.
+# Deny rules win over every Allow on the same route, so no other policy has to change.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata: { name: a2-stop-agent-b, namespace: agentgateway-system }
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-agent-a }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-agent-b }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: a2a-agent-c }
+  traffic:
+    authorization:
+      action: Deny
+      policy:
+        matchExpressions:
+          - "jwt.azp == 'agent-b'"                    # anything agent-b sends, on any agent route
+          - "request.path.startsWith('/a2a/agent-b')"  # anything sent to agent-b, by anyone

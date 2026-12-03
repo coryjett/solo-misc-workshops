@@ -1,7 +1,7 @@
 # K1 · Agents on the platform: kagent behind the gateway
 
 <!-- nav:start -->
-[All modules](README.md) · [Agents](README.md#agents) · Previous: [A1](A1-a2a-who-calls-whom.md) · Next: [K2](K2-kagent-same-agent-different-user.md)
+[All modules](README.md) · [Agents](README.md#agents) · Previous: [A2](A2-a2a-kill-switch.md) · Next: [K2](K2-kagent-same-agent-different-user.md)
 <!-- nav:end -->
 
 **Area:** Agents · **Time:** 5 min
@@ -55,5 +55,5 @@ grep -nE 'baseUrl|url:|tokenPassthrough|requireApproval' deploy/kagent-lab.yaml
 None: this module only reads; it leaves no state behind.
 
 <!-- nav:start -->
-[All modules](README.md) · [Agents](README.md#agents) · Previous: [A1](A1-a2a-who-calls-whom.md) · Next: [K2](K2-kagent-same-agent-different-user.md)
+[All modules](README.md) · [Agents](README.md#agents) · Previous: [A2](A2-a2a-kill-switch.md) · Next: [K2](K2-kagent-same-agent-different-user.md)
 <!-- nav:end -->
