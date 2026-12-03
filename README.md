@@ -43,8 +43,6 @@ Step-by-step guides for setting up On-Behalf-Of token exchange with Keycloak and
 
 ### Agent Gateway — OIDC Integration
 
-- **[OIDC Echo Server](oidc-integration/Agentgateway-OIDC-Echo.md)** — OIDC auth with echo backend
-- **[OIDC MCP Server](oidc-integration/Agentgateway-OIDC-MCP.md)** — OIDC auth for MCP tool access
 - **[OIDC MCP + OBO](obo-token-exchange/Agentgateway-OIDC-MCP-OBO.md)** — OIDC auth with OBO token exchange for MCP
 
 ### Agent Gateway — End-to-End Agent Identity, Authorization, and Delegation
@@ -58,12 +56,6 @@ Runnable end-to-end workshop securing every hop of an agentic call chain — use
 - **[Flow 13: Gateway-Mediated OIDC + Token Exchange with MCP](flow13-token-exchange/flow13-gateway-mediated-token-exchange/)** — End-to-end workshop: Keycloak OIDC auth with `ExchangeOnly` mode on `EnterpriseAgentgatewayPolicy`, AGW built-in STS (RFC 8693) automatically exchanges client JWT before forwarding to MCP backend — the client never calls the STS directly. Token-logging MCP server proves the STS-exchanged token (with `sub` + `act`) is what reaches the backend via `kubectl logs` and an `echo_token` tool. Covers `EnterpriseAgentgatewayParameters` (STS_URI/STS_AUTH_TOKEN), all three STS validators (subject/actor/api), and StreamableHTTP backend protocol.
 - **[Agent Identity & Token Exchange](workshops/agent-identity-token-exchange/)** — Working session covering agent identity, RFC 8693 token exchange, claim mapping and multi-IdP delegation. Per-hop JWT + CEL authorization, the built-in STS issuing `sub`/`act` delegated tokens, audience binding that refuses a token minted for another MCP server, and cross-IdP group spoofing refused on issuer. Includes `PRECONFIG.md` for the Okta setup and an appendix for using a real external IdP as the subject issuer when the tenant has no token-exchange grant. Validated clean-room on v2026.9.0, and the Okta path against a live tenant.
 - **[Flow 13b: External STS with Opaque Token Exchange](flow13-token-exchange/flow13b-external-sts-opaque-token/)** — Variant using an external RFC 8693-compliant STS that returns opaque tokens instead of JWTs. MCP server resolves identity via RFC 7662 introspection. Demonstrates the trade-off between self-contained JWTs and revocable opaque tokens.
-
-### Solo.io AI Platform — End-to-End Demo
-
-45-minute guided demo of the Solo.io AI platform: **Agent Registry**, **Agent Gateway**, and **kagent**. Covers each product independently, then shows how they work together. Includes local k3d/kind cluster provisioning.
-
-- **[Enterprise Demo Guide](enterprise-demo/)**
 
 ### Agent Gateway — MCP Authentication
 
