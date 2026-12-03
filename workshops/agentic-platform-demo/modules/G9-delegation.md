@@ -12,7 +12,7 @@
 - Pass only the user's token and the agent is invisible; give the agent its own token and the user is. Either way, policy cannot tell "eng-dev through the research agent" from "eng-dev through anything".
 - Next: the gateway's token service puts both in one signed token, and the gateway allows a call only when the user and the agent both match.
 
-**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match. The user may come from a second IdP the token service trusts; a token from an issuer it does not list is refused.
+**Proves:** The gateway's token service issues one delegated token that names the user (`sub`) and the agent (`act`), only for an agent the user's IdP groups allow (`may_act`), and the gateway admits a tool call only when the user's team and the agent both match. The user may come from a second IdP the token service trusts, with authorization scoped to that IdP: its users act only through their own agent, its group claims never count as the lab's, and a token from an issuer the token service does not list is refused.
 
 
 **Needs:** [S0](S0-preflight.md). Same three systems as [G1](G1-mcp-per-team-tools.md) at a separate path, localhost:8081/delegated/mcp; /mcp is untouched. Step 6 signs in at two more Keycloak realms (`partner-idp`, trusted; `untrusted-idp`, not). A lab built before G9 or before step 6 needs `./scripts/01-keycloak.sh`, `./scripts/02-tools.sh`, `./scripts/03-agentgateway.sh` and `./scripts/04-gateway-config.sh` once.
@@ -71,12 +71,14 @@ export MCP_URL=$GW_URL/delegated/mcp
 - **Go to:** Terminal 1 (lab folder).
 - **Run:**
 ```bash
-./modules/files/g9-delegation.sh partner-dev research-agent --idp partner-idp
+./modules/files/g9-delegation.sh partner-dev partner-agent --idp partner-idp
 ./scripts/mcp.py @.secrets/g9.jwt call records_whoami '{}'
-./modules/files/g9-delegation.sh partner-dev research-agent --idp untrusted-idp   # refused by the token service: issuer not trusted
+./modules/files/g9-delegation.sh partner-spoof partner-agent --idp partner-idp
+./scripts/mcp.py @.secrets/g9.jwt call records_whoami '{}'   # refused: 403, team-engineering claimed by the second IdP
+./modules/files/g9-delegation.sh partner-dev partner-agent --idp untrusted-idp   # refused by the token service: issuer not trusted
 ```
-- **See:** the user token's `iss` is the `partner-idp` realm, with the same `may_act`; the delegated token has `sub` partner-dev and `act` the research agent, and the records system sees `partner-dev`. Then the same user, groups and `may_act` from `untrusted-idp`: `STS refused: invalid_grant: invalid subject token: no key found for kid`.
-- **Point:** `config/helm-values.yaml`, `tokenExchange.subjectValidators`: one entry per trusted IdP, each with its issuer and its keys.
+- **See:** the user token's `iss` is the `partner-idp` realm, `groups` `partner-engineering`, `may_act` the partner agent; the delegated token has `sub` partner-dev and `act` partner-agent, and the records system sees `partner-dev`. Then partner-spoof, whose IdP put it in a group named `team-engineering`: the token service passes the claim on, and the gateway answers `HTTP 403`, because lab groups count only through research-agent. Last, the same user from `untrusted-idp`: `STS refused: invalid_grant: invalid subject token: no key found for kid`.
+- **Point:** `config/helm-values.yaml`, `tokenExchange.subjectValidators`: one entry per trusted IdP, each with its issuer and its keys. Then `gateway/51-delegation.yaml`: every rule that reads `jwt.groups` also names its agent.
 
 ## Say
 
@@ -86,6 +88,7 @@ export MCP_URL=$GW_URL/delegated/mcp
 - The user side is scoped too: `may_act` comes from group membership in the IdP (team-engineering here), so a user outside it cannot delegate at all.
 - The rule is one line of CEL: change the team or the agent there, nowhere else.
 - More than one IdP: the token service accepts user tokens from each issuer it lists, and only those. The route still accepts only the token service's tokens and the lab IdP's, so a second IdP's user gets in through delegation, with `may_act`, or not at all.
+- Federating a second IdP means trusting its claims: whoever runs it can put any group name in a token. So authorization is scoped per IdP. Here the scope rides on the agent, which no IdP can mint: lab groups count only through research-agent, `partner-*` groups only through partner-agent, records only.
 
 ## Don't claim
 
@@ -96,7 +99,8 @@ export MCP_URL=$GW_URL/delegated/mcp
 - That the backend sees the agent: this route's On-Behalf-Of, as on /mcp, gives the backend a token for the user only.
 - Chains of agents (one agent delegating to the next): the token service nests `act` per hop, but this module shows one hop.
 - That the second IdP is another product: both are Keycloak realms here; any OIDC IdP with a JWKS endpoint fits the same list.
-- That the delegated token records which IdP the user came from: it carries `sub` and the allowed claims (`groups`), not the original issuer.
+- That the delegated token records which IdP the user came from: it carries `sub` and the allowed claims (`groups`), not the original issuer. That is why the per-IdP scope is bound to the agent.
+- That binding to the agent closes every gap: it holds only while research-agent serves lab users alone. An agent that exchanges any token it is handed would carry a second IdP's claims into the lab's rules.
 
 ## Cleanup
 

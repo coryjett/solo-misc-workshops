@@ -78,19 +78,31 @@ check "sales-dev's user token has no may_act"    "may_act  (none)" "$R"
 check "sales-dev (no may_act): STS refuses"      "does not contain may_act" "$R"
 check "agent not in may_act: STS refuses"        "does not match may_act" "$("$G9" eng-dev ops-agent 2>&1)"
 # G9 step 6: a user from a second IdP (Keycloak realm partner-idp), trusted by the STS (subjectValidators).
-R="$("$G9" partner-dev research-agent --idp partner-idp 2>&1)"
+# Authorization is scoped per IdP through the agent: partner users act through partner-agent, records only.
+R="$("$G9" partner-dev partner-agent --idp partner-idp 2>&1)"
 check "second IdP: user token issued by partner-idp" "/realms/partner-idp" "$(echo "$R" | grep '^  iss' | head -1)"
-check "second IdP: user token carries may_act"   "research-agent" "$(echo "$R" | grep '^  may_act')"
+check "second IdP: user token's may_act names partner-agent" "partner-agent" "$(echo "$R" | grep '^  may_act')"
 check "second IdP: STS issues a delegated token for partner-dev" "partner-dev" "$(echo "$R" | sed -n '/^delegated/,$p' | grep '^  sub')"
-check "second IdP: delegated token names the agent in act" "system:serviceaccount:${TOOLS_NS}:research-agent" "$(echo "$R" | grep '^  act')"
+check "second IdP: delegated token names partner-agent in act" "system:serviceaccount:${TOOLS_NS}:partner-agent" "$(echo "$R" | grep '^  act')"
 check "second IdP: records system sees partner-dev" "partner-dev (sub" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
 check "second IdP: PII still masked"             "[DOB REDACTED]" "$(MCP_URL=$DG mcp "$G9T" call records_lookup_customer '{"customer_id":"C-1001"}')"
+check "second IdP: records only, no opsapi tools" "no-opsapi" "$(MCP_URL=$DG mcp "$G9T" list | grep -q opsapi_ && echo opsapi-listed || echo no-opsapi)"
+check "second IdP user through research-agent: STS refuses (may_act names partner-agent)" "does not match may_act" "$("$G9" partner-dev research-agent --idp partner-idp 2>&1)"
+# The second IdP claims the lab's group name: partner-spoof is in that realm's team-engineering. It counts for nothing.
+R="$("$G9" partner-spoof partner-agent --idp partner-idp 2>&1)"
+check "spoofed group: delegated token does carry team-engineering" "team-engineering" "$(echo "$R" | sed -n '/^delegated/,$p' | grep '^  groups')"
+check "spoofed group: team-engineering from the second IdP -> 403 on /delegated/mcp" "HTTP 403" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
+"$G9" partner-spoof none --idp partner-idp >/dev/null 2>&1
+check "spoofed group, plain STS token (no act) -> 403 on /delegated/mcp" "HTTP 403" "$(MCP_URL=$DG mcp "$G9T" call records_whoami '{}')"
+check "spoofed group, plain STS token -> 401 on /mcp (team route)" "HTTP 401" "$(mcp "$G9T" call records_whoami '{}')"
+check "spoofed group, plain STS token -> 401 on /opaque/mcp (team route)" "HTTP 401" "$(MCP_URL=$GW_URL/opaque/mcp mcp "$G9T" call records_whoami '{}')"
 PT="$(curl -s -m 20 -X POST "$KC_URL/realms/partner-idp/protocol/openid-connect/token" -d grant_type=password -d client_id=research-assistant \
-  -d client_secret=research-assistant-demo-secret-not-for-prod -d username=partner-dev -d password=partner-dev |
+  -d client_secret=research-assistant-demo-secret-not-for-prod -d username=partner-spoof -d password=partner-spoof |
   python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token",""))' 2>/dev/null)"
-check "second IdP's own token on /delegated/mcp -> 401 (only through the STS)" 401 "$(code -X POST "$DG" -H "Authorization: Bearer $PT" -H 'content-type: application/json' -d '{}')"
-R="$("$G9" partner-dev research-agent --idp untrusted-idp 2>&1)"
-check "untrusted IdP: user token has the same may_act" "research-agent" "$(echo "$R" | grep '^  may_act')"
+check "spoofed group, second IdP's own token -> 401 on /delegated/mcp" 401 "$(code -X POST "$DG" -H "Authorization: Bearer $PT" -H 'content-type: application/json' -d '{}')"
+check "spoofed group, second IdP's own token -> 401 on /mcp" 401 "$(code -X POST "$MCP_URL" -H "Authorization: Bearer $PT" -H 'content-type: application/json' -d '{}')"
+R="$("$G9" partner-dev partner-agent --idp untrusted-idp 2>&1)"
+check "untrusted IdP: user token has the same may_act" "partner-agent" "$(echo "$R" | grep '^  may_act')"
 check "untrusted IdP: STS refuses the subject token" "invalid subject token" "$R"
 check "untrusted IdP: no delegated token saved"  "no-token" "$([ -f "$DIR/.secrets/g9.jwt" ] && echo saved || echo no-token)"
 rm -f "$DIR/.secrets/g9.jwt"

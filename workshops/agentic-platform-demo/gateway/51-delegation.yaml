@@ -9,6 +9,11 @@
 # The user may also come from a second IdP (Keycloak realm partner-idp): the STS lists it in its helm value
 # subjectValidators (config/helm-values.yaml), so it accepts that user token as the subject; this route still
 # accepts only the STS's tokens and the lab IdP's, so a second-IdP user gets in through delegation or not at all.
+# Trusting a second IdP means trusting its claims, so authorization is scoped per IdP. The STS does not write
+# the subject's issuer into the delegated token (2026.11.1), so the scope is bound to the ACTOR, which the STS
+# checks against Kubernetes and no IdP can mint: research-agent serves lab users only, partner-agent serves
+# second-IdP users only. Every rule that reads jwt.groups also names its agent, so team-engineering claimed by
+# the second IdP (through partner-agent) counts for nothing, and partner-* groups count only via partner-agent.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: research-agent, namespace: ${TOOLS_NS} }   # the agent users may delegate to (named in may_act)
@@ -16,6 +21,10 @@ metadata: { name: research-agent, namespace: ${TOOLS_NS} }   # the agent users m
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: ops-agent, namespace: ${TOOLS_NS} }        # another agent, never named in may_act
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: partner-agent, namespace: ${TOOLS_NS} }    # the agent that serves users of the second IdP (partner-idp)
 ---
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayBackend
@@ -85,8 +94,10 @@ spec:
       policy:
         matchExpressions:
           - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:research-agent' && 'team-engineering' in jwt.groups"
+          - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:partner-agent' && 'partner-engineering' in jwt.groups"
 ---
-# Same team rules as /mcp (G1), on top of the delegation rule.
+# Same team rules as /mcp (G1), on top of the delegation rule, each bound to the agent of the IdP that owns
+# the group: lab groups only through research-agent, partner-* groups only through partner-agent (records only).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata: { name: g9-delegated-authz, namespace: agentgateway-system }
@@ -98,9 +109,10 @@ spec:
         action: Allow
         policy:
           matchExpressions:
-            - "'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
-            - "'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
-            - "'are-admins' in jwt.groups || 'team-governance' in jwt.groups"
+            - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:research-agent' && 'team-engineering' in jwt.groups && (mcp.tool.target == 'records' || mcp.tool.target == 'opsapi')"
+            - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:research-agent' && 'team-sales' in jwt.groups && (mcp.tool.target == 'inventory' || mcp.tool.target == 'opsapi')"
+            - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:research-agent' && ('are-admins' in jwt.groups || 'team-governance' in jwt.groups)"
+            - "has(jwt.act) && jwt.act.sub == 'system:serviceaccount:${TOOLS_NS}:partner-agent' && 'partner-engineering' in jwt.groups && mcp.tool.target == 'records'"
 ---
 # Same data guardrails as /mcp (G3).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

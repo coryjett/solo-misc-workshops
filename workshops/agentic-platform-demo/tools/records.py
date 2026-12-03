@@ -11,7 +11,7 @@ CUSTOMERS = {
     "C-1002": {"name": "Casey Morgan", "dob": "1971-11-02", "phone": "555-201-0199", "plan": "Basic", "status": "past due"},
 }
 DEMO_USERS = {"00000000-0000-0000-0000-000000000101": "admin", "00000000-0000-0000-0000-000000000102": "approver", "00000000-0000-0000-0000-000000000103": "eng-dev", "00000000-0000-0000-0000-000000000104": "sales-dev", "00000000-0000-0000-0000-000000000105": "auditor",
-              "00000000-0000-0000-0000-000000000301": "partner-dev"}  # demo realm user ids (301: G9's second IdP)
+              "00000000-0000-0000-0000-000000000301": "partner-dev", "00000000-0000-0000-0000-000000000303": "partner-spoof"}  # demo realm user ids (30x: G9's second IdP)
 # G4 variant: an opaque token (not a JWT) is resolved by RFC 7662 introspection at the external token service.
 INTROSPECT_URL = os.environ.get("INTROSPECT_URL", f"http://g4-external-sts.{os.environ.get('TOOLS_NS', 'demo-tools')}.svc.cluster.local:8000/introspect")
 INTROSPECT_AUTH = "Basic " + base64.b64encode(b"records:records-introspect-demo-secret-not-for-prod").decode()

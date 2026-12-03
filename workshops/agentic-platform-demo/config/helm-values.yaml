@@ -10,6 +10,8 @@ tokenExchange:
   allowedSubjectClaims: [ groups ]
   # Subject tokens (the user's) are accepted from each IdP listed here, checked against that IdP's keys and
   # issuer. G9 adds a second IdP (Keycloak realm partner-idp); a token from any other issuer is refused.
+  # Trusting an IdP here means trusting its claims (groups included), and STS tokens do not say which IdP the
+  # user came from, so gateway/51-delegation.yaml scopes each IdP's groups to its own agent (act claim).
   subjectValidators:
     - validatorType: remote
       issuer: "${OIDC_ISSUER}"

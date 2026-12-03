@@ -6,13 +6,24 @@
   "accessTokenLifespan": 3600,
   "groups": [
     {
+      "name": "partner-engineering",
+      "attributes": {
+        "may_act": [
+          "{\"sub\":\"system:serviceaccount:demo-tools:partner-agent\"}"
+        ],
+        "description": [
+          "Engineering at the second organization (partner-* groups: this IdP's own names)"
+        ]
+      }
+    },
+    {
       "name": "team-engineering",
       "attributes": {
         "may_act": [
-          "{\"sub\":\"system:serviceaccount:demo-tools:research-agent\"}"
+          "{\"sub\":\"system:serviceaccount:demo-tools:partner-agent\"}"
         ],
         "description": [
-          "Engineering at the second organization"
+          "Negative test: the second IdP claims the lab's group name. The gateway must not trust it."
         ]
       }
     }
@@ -33,9 +44,28 @@
         }
       ],
       "groups": [
-        "/team-engineering"
+        "/partner-engineering"
       ],
       "id": "__USER_ID__"
+    },
+    {
+      "username": "partner-spoof",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "partner-spoof@example.org",
+      "firstName": "Spoofed",
+      "lastName": "Claim",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "partner-spoof",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/team-engineering"
+      ],
+      "id": "__USER_ID2__"
     }
   ],
   "clients": [

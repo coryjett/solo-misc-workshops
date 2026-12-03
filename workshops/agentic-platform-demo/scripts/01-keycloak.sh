@@ -14,7 +14,7 @@ $K create namespace keycloak --dry-run=client -o yaml | $K apply -f - >/dev/null
 # service that trusts one realm's keys must not accept another realm's tokens.
 mkdir -p "$DIR/.secrets" && chmod 700 "$DIR/.secrets"
 RENDER_DIR="$(mktemp -d)"; trap 'rm -rf "$RENDER_DIR"' EXIT
-# render_realm <template> <output name> <key name> [realm name] [user id]
+# render_realm <template> <output name> <key name> [realm name] [user id] [second user id]
 render_realm() {
   local key="$DIR/.secrets/$3.key" crt="$DIR/.secrets/$3.crt"
   if [ ! -f "$key" ]; then
@@ -22,16 +22,16 @@ render_realm() {
     chmod 600 "$key"
   fi
   REALM_KEY="$(openssl pkcs8 -topk8 -nocrypt -in "$key" -outform DER | base64 | tr -d '\n')" \
-  REALM_CRT="$(openssl x509 -in "$crt" -outform DER | base64 | tr -d '\n')" REALM_NAME="${4:-}" USER_ID="${5:-}" \
+  REALM_CRT="$(openssl x509 -in "$crt" -outform DER | base64 | tr -d '\n')" REALM_NAME="${4:-}" USER_ID="${5:-}" USER_ID2="${6:-}" \
   python3 -c 'import os,sys; t=open(sys.argv[1]).read(); e=os.environ
-t=t.replace("__REALM_PRIVATE_KEY__",e["REALM_KEY"]).replace("__REALM_CERTIFICATE__",e["REALM_CRT"]).replace("__REALM__",e["REALM_NAME"]).replace("__USER_ID__",e["USER_ID"])
+t=t.replace("__REALM_PRIVATE_KEY__",e["REALM_KEY"]).replace("__REALM_CERTIFICATE__",e["REALM_CRT"]).replace("__REALM__",e["REALM_NAME"]).replace("__USER_ID__",e["USER_ID"]).replace("__USER_ID2__",e["USER_ID2"])
 open(sys.argv[2],"w").write(t)' "$1" "$RENDER_DIR/$2"
 }
 render_realm "$DIR/config/agentregistry-enterprise-realm.json" agentregistry-enterprise-realm.json realm-signing
 # G9: a second IdP the gateway's token service trusts (partner-idp), and one it does not (untrusted-idp).
 # Same users, groups and may_act in both; only the issuer and signing key differ.
-render_realm "$DIR/config/second-idp-realm.json" partner-idp-realm.json partner-idp-signing partner-idp 00000000-0000-0000-0000-000000000301
-render_realm "$DIR/config/second-idp-realm.json" untrusted-idp-realm.json untrusted-idp-signing untrusted-idp 00000000-0000-0000-0000-000000000302
+render_realm "$DIR/config/second-idp-realm.json" partner-idp-realm.json partner-idp-signing partner-idp 00000000-0000-0000-0000-000000000301 00000000-0000-0000-0000-000000000303
+render_realm "$DIR/config/second-idp-realm.json" untrusted-idp-realm.json untrusted-idp-signing untrusted-idp 00000000-0000-0000-0000-000000000302 00000000-0000-0000-0000-000000000304
 $K -n keycloak create configmap keycloak-realm --from-file="$RENDER_DIR" --dry-run=client -o yaml | $K apply -f - >/dev/null
 
 cat <<EOF | $K apply -f -
