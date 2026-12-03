@@ -167,4 +167,6 @@ load_openai_key() {
   export OPENAI_API_KEY
 }
 load_local_llm_key() { [ -n "${LOCAL_LLM_KEY:-}" ] || { [ -n "${LOCAL_LLM_KEYCHAIN_SERVICE:-}" ] && LOCAL_LLM_KEY="$(security find-generic-password -s "$LOCAL_LLM_KEYCHAIN_SERVICE" -w 2>/dev/null || true)"; }; export LOCAL_LLM_KEY; }
-render() { envsubst '${OIDC_ISSUER} ${KC_REALM} ${KC_HOST_PORT} ${TOOLS_NS} ${TOOLS_IMAGE} ${GW_NODE_PORT} ${UI_NODE_PORT} ${LOCAL_LLM_BASE_URL} ${LOCAL_LLM_MODEL} ${KAGENT_NODE_PORT}' < "$1"; }
+# G8's workload JWKS (public key only), made by tools/g8-dual/keys.sh; gateway/54-dual-credential.yaml inlines it.
+[ -f "$DEMO_DIR/.secrets/g8-workload-jwks.json" ] && export G8_JWKS="$(cat "$DEMO_DIR/.secrets/g8-workload-jwks.json")"
+render() { envsubst '${OIDC_ISSUER} ${KC_REALM} ${KC_HOST_PORT} ${TOOLS_NS} ${TOOLS_IMAGE} ${GW_NODE_PORT} ${UI_NODE_PORT} ${LOCAL_LLM_BASE_URL} ${LOCAL_LLM_MODEL} ${KAGENT_NODE_PORT} ${G8_JWKS}' < "$1"; }

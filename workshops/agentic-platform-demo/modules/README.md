@@ -42,6 +42,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 | [G5](G5-mcp-tool-search.md) | MCP | Tool search: hundreds of tools without filling the context | 5 |
 | [G6](G6-mcp-guardrail-service.md) | MCP | Your guardrail service: a third-party check on every tool call | 6 |
 | [G7](G7-mcp-tool-rate-limits.md) | MCP | Rate-limit one tool, not the endpoint | 4 |
+| [G8](G8-two-credentials.md) | MCP | Two credentials on one MCP route: a user token and a workload token | 5 |
 | [A1](A1-a2a-who-calls-whom.md) | A2A | A2A: who can call whom | 8 |
 | [A2](A2-a2a-kill-switch.md) | A2A | Stop an agent now: a kill switch at the gateway | 4 |
 | [K1](K1-kagent-agents-on-the-platform.md) | Agents | Agents on the platform: kagent behind the gateway | 5 |
@@ -89,6 +90,7 @@ Bite-size, industry-neutral modules on one lab (agentregistry Enterprise, agentg
 - [G5 · Tool search: hundreds of tools without filling the context](G5-mcp-tool-search.md) _(5 min)_
 - [G6 · Your guardrail service: a third-party check on every tool call](G6-mcp-guardrail-service.md) _(6 min)_
 - [G7 · Rate-limit one tool, not the endpoint](G7-mcp-tool-rate-limits.md) _(4 min)_
+- [G8 · Two credentials on one MCP route: a user token and a workload token](G8-two-credentials.md) _(5 min)_
 
 ### Identity
 - [G4 · Token flow: on-behalf-of, the backend never sees the user's token](G4-token-flow-obo.md) _(4 min)_
