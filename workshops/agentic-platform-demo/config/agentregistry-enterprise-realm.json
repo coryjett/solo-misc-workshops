@@ -398,6 +398,19 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [],
       "webOrigins": []
+    },
+    {
+      "clientId": "g8-nameless",
+      "name": "G8 negative test: user tokens with no user name or groups claims",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": [],
+      "redirectUris": [],
+      "webOrigins": []
     }
   ],
   "components": {

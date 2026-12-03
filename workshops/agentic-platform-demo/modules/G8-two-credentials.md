@@ -84,7 +84,7 @@ G8_URL=$GW_URL/mcp ./tools/g8-dual/g8.py user call records_whoami '{}'
 **6. The config**
 
 - **Go to:** your editor: `gateway/54-dual-credential.yaml`.
-- **Point:** policy `g8-dual-workload-jwt` (`jwtAuthentication` with `location.header.name: x-workload-token`, the workload JWKS inline), policy `g8-dual-user-introspection` (`entExtAuth` to AuthConfig `g8-user-introspection`, plus the x-user-id header), both on the `/dual/mcp` route.
+- **Point:** policy `g8-dual-workload-jwt` (`jwtAuthentication` with `location.header.name: x-workload-token`, the workload JWKS inline), policy `g8-dual-user-introspection` (`entExtAuth` to AuthConfig `g8-user-introspection`, a `Require` rule that refuses any request whose introspection answer has no user name, and the x-user-id header set from that name only), both on the `/dual/mcp` route.
 - **See:** two credentials, two checks, one route. The team rules, guardrails and On-Behalf-Of are copies of /mcp's.
 
 ## Say

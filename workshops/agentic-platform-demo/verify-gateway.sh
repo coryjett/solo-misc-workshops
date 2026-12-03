@@ -77,7 +77,8 @@ check "/dual: backend gets x-user-id from introspection" "x-user-id header: eng-
 check "/dual: workload token removed before the backend" "workload token header: not received" "$W"
 check "/dual: OBO token for the user"           "agentgateway-system.svc.cluster.local:7777" "$W"
 check "/dual: client's own x-user-id overwritten" "x-user-id header: eng-dev" "$(G8_FORGE_USER=admin g8 both call records_whoami '{}')"
-echo "      info: $(G8_DEBUG=1 g8 both call records_whoami '{}' | grep 'meta path' || echo 'meta path: (no header)')"
+check "/dual: active user token with no user name -> 403" "HTTP 403" "$(g8 nameless list)"
+echo "      refused by: $(kubectl --context "$KCTX" -n agentgateway-system logs deploy/mcp-gateway --since=1m 2>/dev/null | grep 'route=agentgateway-system/g8-dual-mcp' | grep 'http.status=403' | tail -1 | grep -oE 'reason=[A-Za-z]+' || echo '(no log line)')"
 check "/dual: PII masked"                       "[DOB REDACTED]" "$(g8 both call records_lookup_customer '{"customer_id":"C-1001"}')"
 check "/dual: destructive tool blocked"         "destructive tools are not available" "$(g8 both call records_delete_customer_record '{"customer_id":"C-1001"}')"
 g8 login eng-dev >/dev/null

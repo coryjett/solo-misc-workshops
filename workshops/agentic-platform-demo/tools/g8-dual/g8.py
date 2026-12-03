@@ -3,6 +3,7 @@
   ./tools/g8-dual/g8.py <creds> list
   ./tools/g8-dual/g8.py <creds> call <tool> '<json args>'
       creds: none | user | workload | both | swapped (the workload JWT sent as the Bearer token)
+             | nameless (both, but the user token comes from client g8-nameless: active, no user name or groups)
   ./tools/g8-dual/g8.py login <user>    sign in and keep the session (.secrets/g8-session.json); user and both use it
   ./tools/g8-dual/g8.py logout          sign that session out at Keycloak; its access token is now revoked
 User token: a Keycloak access token in Authorization (password grant, password = username), the saved
@@ -32,8 +33,8 @@ def keycloak(path, form):
         sys.exit(f"Keycloak {path}: HTTP {e.code}: {e.read().decode()[:200]}")
     return json.loads(raw) if raw.strip() else {}
 
-def login(user):
-    return keycloak("token", {"grant_type": "password", "client_id": "are-cli", "username": user, "password": user, "scope": "openid"})
+def login(user, client="are-cli"):
+    return keycloak("token", {"grant_type": "password", "client_id": client, "username": user, "password": user, "scope": "openid"})
 
 def user_token():
     if os.path.exists(SESSION):
@@ -66,7 +67,6 @@ def rpc(method, params, headers, sid=None, notify=False):
         print(f"HTTP {e.code}: {e.read().decode()[:300] or e.reason}")
         sys.exit(0)
     raw = r.read().decode()
-    if os.environ.get("G8_DEBUG") and r.headers.get("x-g8-meta-path"): print("meta path:", r.headers.get("x-g8-meta-path"))
     sid = r.headers.get("Mcp-Session-Id", sid)
     if notify or not raw.strip(): return None, sid
     for line in raw.splitlines():
@@ -95,11 +95,14 @@ def main(argv):
     if creds in ("user", "both"):
         tok, who = user_token()
         headers["Authorization"] = "Bearer " + tok; said.append(f"user token ({who})")
-    if creds in ("workload", "both"):
+    if creds == "nameless":
+        u = os.environ.get("G8_USER", "eng-dev")
+        headers["Authorization"] = "Bearer " + login(u, "g8-nameless")["access_token"]; said.append(f"user token ({u}, via g8-nameless: no user name claim)")
+    if creds in ("workload", "both", "nameless"):
         headers[WORKLOAD_HEADER] = workload_token(); said.append(f"workload token ({WORKLOAD_ID}, in {WORKLOAD_HEADER})")
     if creds == "swapped":
         headers["Authorization"] = "Bearer " + workload_token(); said.append("workload token in Authorization, nothing in " + WORKLOAD_HEADER)
-    if creds not in ("none", "user", "workload", "both", "swapped"): sys.exit(__doc__)
+    if creds not in ("none", "user", "workload", "both", "swapped", "nameless"): sys.exit(__doc__)
     if os.environ.get("G8_FORGE_USER"):   # a client trying to name its own user; the gateway must overwrite it
         headers["x-user-id"] = os.environ["G8_FORGE_USER"]; said.append("its own x-user-id: " + os.environ["G8_FORGE_USER"])
     print("sending: " + (", ".join(said) or "no credentials"))
