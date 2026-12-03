@@ -51,7 +51,7 @@ Source: API reference, not the lab.
 - One method per policy: `aws`, `azure` and `gcp` are mutually exclusive with keys and exchanges.
 - The first request pays for credential discovery (seconds); results are cached.
 - AWS signing runs last, after every policy that changes the request.
-- Works with any caller: the identity is the gateway's.
+- The identity is the gateway's, not the caller's, so the route must not sign for anyone who reaches it (a confused deputy). Authenticate the caller (`jwtAuthentication`), allow only the exact calls the app needs (`authorization` on method, path and query), and scope the gateway's IAM identity to those calls.
 
 ## Docs
 
