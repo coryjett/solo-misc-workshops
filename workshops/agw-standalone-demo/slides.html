@@ -1,0 +1,181 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentgateway Standalone Overview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=DM+Sans:wght@400;500&family=DM+Mono&display=swap">
+<style>
+*{margin:0;box-sizing:border-box} html,body{height:100%;background:#05070d;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;padding:120px 128px 160px;display:flex;flex-direction:column;gap:40px;color:#fff;font-family:'DM Sans',Arial,sans-serif;overflow:hidden;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1),visibility 0s linear .5s}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1)}
+.slide::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 92% 58%,rgba(255,255,255,0.045) 0 1.5px,transparent 2px 96px);-webkit-mask-image:radial-gradient(circle at 92% 58%,#000 0,#000 30%,transparent 72%);mask-image:radial-gradient(circle at 92% 58%,#000 0,#000 30%,transparent 72%)}
+.slide[data-num]::after{content:attr(data-num);position:absolute;right:110px;top:60px;font:500 300px/1 'Figtree',Arial,sans-serif;letter-spacing:-20px;color:rgba(138,63,252,0.10);pointer-events:none}
+.slide>*{position:relative;z-index:1}
+.card{position:relative;overflow:hidden;box-shadow:0 24px 60px rgba(5,7,13,0.45);transition:border-color .2s}
+.card::before{content:'';position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,#8a3ffc,rgba(138,63,252,0))}
+.slide.on .card{animation:rise .7s cubic-bezier(.16,1,.3,1) both}
+.slide.on .card:nth-child(2){animation-delay:.08s}.slide.on .card:nth-child(3){animation-delay:.16s}
+.slide.on h2,.slide.on h1{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.card.lite{gap:20px;padding:56px 48px;justify-content:flex-start}
+.card.lite .ic{width:88px;height:88px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2a3044 0%,#4c1d95 100%);border:1px solid rgba(255,255,255,0.12);box-shadow:0 0 40px rgba(138,63,252,0.35);margin-bottom:12px}
+.card.lite h3{font-size:46px}
+.card.lite .one{font-size:30px;line-height:1.4;color:#c8ccdb}
+.row{margin-top:auto;margin-bottom:auto}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#progress{position:absolute;left:128px;right:128px;bottom:44px;display:flex;align-items:flex-start;gap:12px;z-index:5}
+#progress .seg{flex:1;cursor:pointer;display:flex;flex-direction:column;gap:12px}
+#progress .bar{height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden}
+#progress .fill{height:100%;width:0;border-radius:999px;background:#8a3ffc;transition:width .5s cubic-bezier(.16,1,.3,1)}
+#progress .seg.done .fill{width:100%;background:rgba(138,63,252,0.55)}
+#progress .seg.on .fill{width:100%;box-shadow:0 0 18px rgba(138,63,252,0.9)}
+#progress .lbl{font:20px 'DM Mono',monospace;letter-spacing:1px;color:#5a6078;white-space:nowrap;transition:color .3s}
+#progress .seg.on .lbl{color:#c8a8ff}#progress .seg.done .lbl{color:#8289a3}
+#progress .count{flex:none;font:20px 'DM Mono',monospace;color:#8289a3;padding-left:12px;margin-top:-6px}
+h1{font-family:'Figtree',Arial,sans-serif;font-size:120px;font-weight:500;line-height:1.05;letter-spacing:-2px;max-width:1500px}
+h2{font-family:'Figtree',Arial,sans-serif;font-size:68px;font-weight:500;line-height:1.1;letter-spacing:-1px;max-width:1660px}
+h3{font-family:'Figtree',Arial,sans-serif;font-size:40px;font-weight:500;line-height:1.15}
+.eyebrow{font-family:'DM Mono','Courier New',monospace;font-size:24px;letter-spacing:2px;color:#c8a8ff}
+.lede{font-size:40px;line-height:1.4;color:#c8ccdb;max-width:1300px}
+.row{display:flex;gap:32px;align-items:stretch;margin-top:auto;margin-bottom:auto}
+.card{flex:1;display:flex;flex-direction:column;gap:22px;background:#1e2337;padding:48px;border:1px solid rgba(255,255,255,0.12);border-radius:14px}
+.card ul{padding-left:1.1em;font-size:30px;line-height:1.5;color:#c8ccdb}
+.tile{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2a3044 0%,#4c1d95 100%);border:1px solid rgba(255,255,255,0.12);box-shadow:0 0 50px rgba(138,63,252,0.4)}
+.arch{gap:16px;padding-top:72px;padding-bottom:150px}
+.diagram{flex:1;min-height:0;display:flex;background:#14161a;border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px 28px;
+ --bg:#14161a;--fg:#e8e6e0;--muted:#a3a7ae;--accent:#6fb1ec;--gw:#1b2a3d;--gwb:#6fb1ec;--idp:#352a18;--idpb:#e0a85a;--up:#1b2f22;--upb:#7fcf9c;--cl:#23262c;--clb:#9aa0a8;--rule:#2d3138;color:#e8e6e0}
+.diagram svg{width:100%;height:100%;display:block;flex:1}
+.diagram text{font-family:'DM Sans',Arial,sans-serif}
+
+</style></head><body><div id="stage">
+<section class="slide" id="cover" data-label="INTRO" style="background:linear-gradient(135deg,#0b0e18 0%,#1b0f2e 60%,#4c1d95 100%);justify-content:center">
+<div class="tile" style="width:104px;height:104px;border-radius:26px"><svg aria-label="agentgateway icon" width="72" height="72" viewBox="0 0 32 32" fill="none">
+<path d="M16.0042 21.5249C17.4421 21.5249 18.6077 22.7505 18.6078 24.2624C18.6078 25.7743 17.4421 27 16.0042 27C14.5663 27 13.4006 25.7743 13.4006 24.2624C13.4006 22.7505 14.5663 21.5249 16.0042 21.5249Z" fill="#ffffff"></path>
+<path d="M22.3964 9.12945C23.8344 9.12945 25 10.3551 25 11.8671C25 12.3939 24.8583 12.8858 24.613 13.3033C24.6128 13.3036 24.6129 13.304 24.6132 13.3042C24.6135 13.3044 24.6136 13.3048 24.6134 13.3052C24.1554 14.0927 23.8865 15.0178 23.8865 16.004C23.8865 16.9638 24.1374 17.8524 24.567 18.6214C24.8405 19.0546 25 19.5744 25 20.1333C25 21.6452 23.8344 22.8709 22.3964 22.8709C20.9585 22.8709 19.7929 21.6452 19.7929 20.1333C19.7929 19.5858 19.9458 19.0759 20.2091 18.6481C20.6479 17.8729 20.9048 16.975 20.9048 16.004C20.9048 15.0104 20.6359 14.0931 20.1782 13.3057C20.1778 13.3051 20.178 13.3043 20.1786 13.3039C20.1792 13.3035 20.1793 13.3027 20.179 13.302C19.9342 12.8848 19.7929 12.3933 19.7929 11.8671C19.7929 10.3551 20.9585 9.12945 22.3964 9.12945Z" fill="#ffffff"></path>
+<path d="M9.60356 9.12932C11.0415 9.12932 12.2071 10.3549 12.2071 11.8668C12.2071 12.3937 12.0653 12.8857 11.82 13.3033C11.8198 13.3036 11.8199 13.304 11.8203 13.3042C11.8206 13.3044 11.8207 13.3049 11.8205 13.3052C11.3625 14.0927 11.0936 15.0178 11.0936 16.004C11.0936 16.9634 11.3443 17.8515 11.7736 18.6203C12.0474 19.0537 12.2071 19.5738 12.2071 20.1332C12.2071 21.6451 11.0415 22.8708 9.60356 22.8708C8.16566 22.8708 7.00001 21.6451 7 20.1332C7 19.5851 7.15322 19.0747 7.41701 18.6466C7.85537 17.8718 8.1119 16.9743 8.1119 16.004C8.1119 15.0104 7.84307 14.0931 7.38531 13.3058C7.38494 13.3051 7.38513 13.3043 7.38575 13.3039C7.38637 13.3035 7.38656 13.3026 7.38618 13.302C7.14137 12.8847 7 12.3931 7 11.8668C7.00002 10.3549 8.16566 9.12933 9.60356 9.12932Z" fill="#ffffff"></path>
+<path d="M16.0042 5C17.4421 5 18.6078 6.22568 18.6078 7.7376C18.6077 8.29614 18.4485 8.81549 18.1754 9.24853C17.7453 10.0183 17.4942 10.9141 17.4942 11.8669C17.4942 12.8608 17.7632 13.7783 18.2212 14.5658C18.2213 14.5661 18.2212 14.5665 18.221 14.5666C18.2207 14.5668 18.2206 14.5672 18.2207 14.5675C18.466 14.985 18.6077 15.477 18.6078 16.0039C18.6078 17.5158 17.4421 18.7415 16.0042 18.7415C14.5663 18.7415 13.4006 17.5158 13.4006 16.0039C13.4006 15.4776 13.5419 14.986 13.7867 14.5687C13.7871 14.5681 13.7869 14.5674 13.7863 14.567C13.7857 14.5666 13.7855 14.5658 13.7859 14.5652C14.2437 13.7779 14.5125 12.8606 14.5125 11.8669C14.5125 10.8954 14.2554 9.99698 13.816 9.22149C13.5532 8.79396 13.4006 8.28453 13.4006 7.7376C13.4006 6.22569 14.5663 5.00001 16.0042 5Z" fill="#ffffff"></path>
+</svg></div>
+<p class="eyebrow" style="margin-top:40px">• agentgateway · standalone</p>
+<h1>One door for every AI call</h1>
+<p class="lede">Cost, tools and prompts governed at one point, on the identity your IdP already issues.</p></section>
+<section class="slide" id="problem" data-label="PROBLEM" style="background:#151927"><p class="eyebrow">THE PROBLEM</p><h2>Agents inherit what the developer holds</h2><div class="row"><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Invisible spend</h3><p class="one">Shared keys, no owner per call</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></div><h3>Full tool access</h3><p class="one">Every tool, every permission</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Unchecked prompts</h3><p class="one">Injection and PII pass straight through</p></div></div></section>
+<section class="slide" id="cost" data-label="COST" data-num="01" style="background:#151927"><p class="eyebrow">1 · COST AND USAGE</p><h2>Every call has a user and a price</h2><div class="row"><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Per-user cost</h3><p class="one">Tokens and dollars on every call</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div><h3>Budgets on identity</h3><p class="one">Over budget: a clean 429</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></div><h3>The right model</h3><p class="one">Group-based access, with failover</p></div></div></section>
+<section class="slide" id="mcp" data-label="MCP GATE" data-num="02" style="background:#151927"><p class="eyebrow">2 · MCP GATE</p><h2>The agent gets what policy grants</h2><div class="row"><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></div><h3>One /mcp endpoint</h3><p class="one">MCP servers and REST APIs</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Guardrails first</h3><p class="one">Block, inspect, mask</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>Real identity</h3><p class="one">The backend knows the user</p></div></div></section>
+<section class="slide" id="prompts" data-label="PROMPTS" data-num="03" style="background:#151927"><p class="eyebrow">3 · PROMPT INSPECTION</p><h2>Prompts checked before any model</h2><div class="row"><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div><h3>Rules</h3><p class="one">Regex and PII masks</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>AI judge</h3><p class="one">Catches the clever ones</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg></div><h3>Your detector</h3><p class="one">Plug in any classifier</p></div></div></section>
+<section class="slide" id="laptops" data-label="LAPTOPS" data-num="04" style="background:#0b0e18"><p class="eyebrow">AGENTDESKTOP</p><h2>Then extend it to every laptop</h2><div class="row"><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div><h3>Discover</h3><p class="one">AI tools and MCP servers in use</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8l4 4-4 4"/></svg></div><h3>Route</h3><p class="one">Every client points at the gateway</p></div><div class="card lite"><div class="ic"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div><h3>Roll out</h3><p class="one">Through your MDM</p></div></div></section>
+<section class="slide arch" id="arch" data-label="ARCHITECTURE" style="background:#151927">
+<p class="eyebrow">WHAT IS RUNNING IN THE DEMO</p><h2>One binary, one file, every AI call</h2>
+<div class="diagram"><svg viewBox="0 0 1100 620" role="img" aria-label="Clients send requests with an IdP-issued JWT to a single standalone agentgateway process, which validates the token, applies policy, and routes to models, MCP servers and a REST API behind it. The gateway also hosts a UI and writes a request log.">
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+</defs>
+<g font-family="Inter, system-ui, sans-serif" font-size="13" fill="currentColor" color="var(--fg)">
+
+<!-- Clients column -->
+<text x="110" y="40" text-anchor="middle" font-size="12" fill="var(--muted)" letter-spacing="1">CLIENTS</text>
+<rect x="20" y="60" width="180" height="56" rx="8" fill="var(--cl)" stroke="var(--clb)" stroke-width="1.5"/>
+<text x="110" y="84" text-anchor="middle" font-weight="600">MCP Inspector</text>
+<text x="110" y="103" text-anchor="middle" font-size="12" fill="var(--muted)">stand-in for Cursor, Claude</text>
+
+<rect x="20" y="136" width="180" height="56" rx="8" fill="var(--cl)" stroke="var(--clb)" stroke-width="1.5"/>
+<text x="110" y="160" text-anchor="middle" font-weight="600">Claude Code</text>
+<text x="110" y="179" text-anchor="middle" font-size="12" fill="var(--muted)">Anthropic API, user JWT</text>
+
+<rect x="20" y="212" width="180" height="56" rx="8" fill="var(--cl)" stroke="var(--clb)" stroke-width="1.5"/>
+<text x="110" y="236" text-anchor="middle" font-weight="600">Apps and scripts</text>
+<text x="110" y="255" text-anchor="middle" font-size="12" fill="var(--muted)">OpenAI-compatible, REST</text>
+
+<!-- IdP -->
+<rect x="20" y="400" width="180" height="76" rx="8" fill="var(--idp)" stroke="var(--idpb)" stroke-width="1.5"/>
+<text x="110" y="426" text-anchor="middle" font-weight="600">Identity provider</text>
+<text x="110" y="445" text-anchor="middle" font-size="12" fill="var(--muted)">Keycloak (demo)</text>
+<text x="110" y="462" text-anchor="middle" font-size="12" fill="var(--muted)">Entra / Okta / Ping in prod</text>
+
+<!-- IdP to clients: login -->
+<path d="M110,400 V280" stroke="var(--idpb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--idpb)"/>
+<text x="118" y="345" font-size="12" fill="var(--idpb)">login, JWT with groups</text>
+
+<!-- Clients to gateway -->
+<path d="M200,88 H330" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<path d="M200,164 H330" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<path d="M200,240 H330" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+<text x="265" y="78" text-anchor="middle" font-size="12" fill="var(--muted)">/mcp</text>
+<text x="265" y="154" text-anchor="middle" font-size="12" fill="var(--muted)">/v1/messages</text>
+<text x="265" y="230" text-anchor="middle" font-size="12" fill="var(--muted)">/v1/chat, /api/*</text>
+<text x="265" y="290" text-anchor="middle" font-size="12" fill="var(--muted)">Authorization:</text><text x="265" y="306" text-anchor="middle" font-size="12" fill="var(--muted)">Bearer &lt;JWT&gt;</text>
+
+<!-- IdP to gateway: JWKS -->
+<path d="M200,438 H420 V352" stroke="var(--idpb)" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)" color="var(--idpb)"/>
+<text x="300" y="430" text-anchor="middle" font-size="12" fill="var(--idpb)">JWKS (verify signatures)</text>
+
+<!-- Gateway -->
+<rect x="330" y="50" width="350" height="300" rx="10" fill="var(--gw)" stroke="var(--gwb)" stroke-width="2"/>
+<text x="505" y="78" text-anchor="middle" font-weight="650" font-size="15">Enterprise agentgateway</text>
+<text x="505" y="97" text-anchor="middle" font-size="12" fill="var(--muted)">one binary, one config.yaml, port 4000</text>
+<line x1="350" y1="110" x2="660" y2="110" stroke="var(--rule)"/>
+<text x="350" y="134" font-size="12" fill="var(--muted)" letter-spacing="1">AT THE DOOR</text>
+<text x="350" y="155">JWT validation (issuer, audience, JWKS)</text>
+<text x="350" y="175">Authorization by group: models, tools, routes</text>
+<text x="350" y="195">Prompt guards: regex, AI judge, PII masking</text>
+<text x="350" y="215">MCP guardrails: block tools, inspect args, mask results</text>
+<text x="350" y="235">Budgets (USD per user, per group), rate limits</text>
+<text x="350" y="255">Backend auth: passthrough or per-target token</text>
+<line x1="350" y1="270" x2="660" y2="270" stroke="var(--rule)"/>
+<text x="350" y="293">UI :15000  (edits config.yaml)</text>
+<text x="350" y="313">SQLite: budgets, analytics, request log</text>
+<text x="350" y="333" fill="var(--muted)" font-size="12">Access log: user, group, model, tool, tokens, cost, decision</text>
+
+<!-- Upstreams column -->
+<text x="930" y="40" text-anchor="middle" font-size="12" fill="var(--muted)" letter-spacing="1">BEHIND THE GATEWAY</text>
+
+<rect x="810" y="60" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5"/>
+<text x="930" y="82" text-anchor="middle" font-weight="600">Self-hosted model</text>
+<text x="930" y="100" text-anchor="middle" font-size="12" fill="var(--muted)">OpenAI-compatible, first choice</text>
+
+<rect x="810" y="126" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5"/>
+<text x="930" y="148" text-anchor="middle" font-weight="600">OpenAI</text>
+<text x="930" y="166" text-anchor="middle" font-size="12" fill="var(--muted)">premium model, gated; also failover</text>
+
+<rect x="810" y="206" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5"/>
+<text x="930" y="228" text-anchor="middle" font-weight="600">Customer Records MCP</text>
+<text x="930" y="246" text-anchor="middle" font-size="12" fill="var(--muted)">returns PII, has a delete tool</text>
+
+<rect x="810" y="272" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5"/>
+<text x="930" y="294" text-anchor="middle" font-weight="600">Inventory MCP</text>
+<text x="930" y="312" text-anchor="middle" font-size="12" fill="var(--muted)">operations team only</text>
+
+<rect x="810" y="338" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5"/>
+<text x="930" y="360" text-anchor="middle" font-weight="600">Operations REST API</text>
+<text x="930" y="378" text-anchor="middle" font-size="12" fill="var(--muted)">OpenAPI spec exposed as MCP tools</text>
+
+<rect x="810" y="420" width="240" height="52" rx="8" fill="var(--up)" stroke="var(--upb)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="930" y="442" text-anchor="middle" font-weight="600">AI injection judge</text>
+<text x="930" y="460" text-anchor="middle" font-size="12" fill="var(--muted)">webhook guardrail, any detector</text>
+
+<!-- Gateway to upstreams -->
+<path d="M680,120 H810 V86" stroke="var(--upb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--upb)"/>
+<path d="M680,150 H810 V152" stroke="var(--upb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--upb)"/>
+<path d="M680,200 H760 V232 H810" stroke="var(--upb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--upb)"/>
+<path d="M680,230 H745 V298 H810" stroke="var(--upb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--upb)"/>
+<path d="M680,260 H730 V364 H810" stroke="var(--upb)" stroke-width="1.5" fill="none" marker-end="url(#arr)" color="var(--upb)"/>
+<path d="M505,350 V446 H810" stroke="var(--upb)" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)" color="var(--upb)"/>
+<text x="745" y="110" text-anchor="middle" font-size="12" fill="var(--upb)">"auto" virtual model</text>
+<text x="700" y="190" font-size="12" fill="var(--upb)">one federated /mcp</text>
+<text x="560" y="470" font-size="12" fill="var(--upb)">prompt to judge, verdict back</text>
+
+<!-- bottom note -->
+<rect x="330" y="520" width="720" height="70" rx="8" fill="none" stroke="var(--rule)"/>
+<text x="350" y="545" font-weight="600">Same picture on a VM</text>
+<text x="350" y="566" font-size="12" fill="var(--muted)">Swap Keycloak for Entra: three values in the JWT policy. Laptop, VM, ECS or bare metal: same binary, same file.</text>
+<text x="350" y="582" font-size="12" fill="var(--muted)">Kubernetes is one more place it runs, not a prerequisite.</text>
+</g>
+</svg></div></section>
+<div id="progress"></div></div>
+<script>
+const s=[...document.querySelectorAll('.slide')];let i=Math.max(0,Math.min(s.length-1,(parseInt(location.hash.slice(1))||1)-1));
+const P=document.getElementById('progress');P.innerHTML=s.map((e,k)=>'<div class="seg" data-k="'+k+'"><div class="bar"><div class="fill"></div></div><div class="lbl">'+e.dataset.label+'</div></div>').join('')+'<div class="count"></div>';
+P.addEventListener('click',e=>{const g=e.target.closest('.seg');if(g){e.stopPropagation();i=+g.dataset.k;show()}});
+function show(){s.forEach((e,k)=>e.classList.toggle('on',k===i));[...P.querySelectorAll('.seg')].forEach((g,k)=>{g.classList.toggle('on',k===i);g.classList.toggle('done',k<i)});P.querySelector('.count').textContent=String(i+1).padStart(2,'0')+' / '+String(s.length).padStart(2,'0');history.replaceState(null,'','#'+(i+1))}
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('stage').style.transform='translate(-50%,-50%) scale('+k+')'}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))i=Math.min(s.length-1,i+1);else if(['ArrowLeft','PageUp'].includes(e.key))i=Math.max(0,i-1);else return;e.preventDefault();show()});
+addEventListener('click',e=>{i=e.clientX>innerWidth/3?Math.min(s.length-1,i+1):Math.max(0,i-1);show()});
+addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1));if(n>=1&&n<=s.length&&n!==i+1){i=n-1;show()}});
+addEventListener('resize',fit);fit();show();
+</script></body></html>

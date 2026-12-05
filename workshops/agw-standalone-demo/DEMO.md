@@ -12,7 +12,7 @@ export OPENAI_API_KEY=sk-...    # plus SOLO_LICENSE_KEY and LOCAL_LLM_BASE_URL/L
 ./logs.sh                       # Terminal 3 (logs): leave visible the whole call
 ```
 
-Diagram to screen-share in the Opening: `architecture.html` (open in Chrome).
+Slides for the Opening: `slides.html` (open in Chrome; arrow keys; last slide is the architecture diagram). Diagram alone: `architecture.html`.
 
 Windows: **Terminal 1 (commands)** is where you type everything below · **Terminal 2 (inspector)** · **Terminal 3 (logs)** ·
 **Chrome tab UI** http://localhost:15000/ui · **Chrome tab Inspector** http://127.0.0.1:6274. Click through the UI pages named
@@ -34,9 +34,21 @@ MCP > Servers, Policies, Tool Playground · Traffic > Gateways, Routes · Tools 
 
 **Frame:** This is what runs on your VM. One process, one file, a UI that edits that file. No Kubernetes, no containers required.
 
+Terminal 1 (commands):
 
-- Terminal 1 (commands): `ls -la ~/.agentgateway/bin/` and `head -20 gateway/config.yaml`: one binary, one file. That is the install.
-- Chrome tab UI > **Traffic > Routes**: the routes. Open one, show the Raw (`<>`) toggle, close. Say: the UI edits this file; ClickOps now, commit the file for GitOps later.
+```bash
+# the whole install on a VM (show it, don't run it)
+curl -fsSL https://run.solo.io/agentgateway/install | sh
+
+~/.agentgateway/bin/agentgateway --version | grep '"version"'                        # enterprise build
+ls -lh ~/.agentgateway/bin/agentgateway | awk '{print "binary:", $5}'                 # ~91M, one file
+ps -o rss= -p $(lsof -ti tcp:4000 | head -1) | awk '{printf "memory: %d MB\n", $1/1024}'   # ~70 MB
+time ./gateway.sh validate                                                          # about half a second
+```
+
+- Say: one 90 MB binary, about 70 MB of memory, serving models, MCP tools and a REST API for three teams right now.
+- Say: the config validates in about half a second, so it gates a CI pipeline like any other file.
+- Chrome tab UI > **Traffic > Routes**: open one, show the Raw (`<>`) toggle, close. Say: the UI edits that same file. ClickOps today, commit the file for GitOps later.
 - Chrome tab UI > **Settings**: storage mode (file) and database.
 
 ## 2. Identity at the door (6 min)
