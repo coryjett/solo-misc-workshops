@@ -117,6 +117,32 @@ ul.list li{ font-size:32px; line-height:1.4; color:var(--fg-2); }
 <p class="lead">Run agents on Kubernetes and put every model, tool and agent call behind one gateway, with identity and policy on each one.</p>
 <aside>Today: how to run agents on Kubernetes with every model, tool and agent call behind one gateway, with identity and policy on each, then a live demo on a lab you could rebuild yourself.</aside>
 </section>
+<section id="why-problem" class="alt" data-topics="always" data-title="The problem">
+<p class="eyebrow">The problem</p>
+<h2>AI use is growing faster than the controls around it</h2>
+<div class="grid3">
+<div class="card"><p class="k">Models</p><h3>Every team picks its own</h3><p>Separate keys and providers per team, so spend and data handling differ everywhere.</p></div>
+<div class="card"><p class="k">Tools</p><h3>Wired in one by one</h3><p>MCP servers and APIs connect straight to assistants and agents, each with its own access.</p></div>
+<div class="card"><p class="k">Agents</p><h3>No shared inventory</h3><p>Built in different frameworks and clouds, with no one place to see or stop them.</p></div>
+<div class="card"><p class="k">Identity</p><h3>Who did what</h3><p>Hard to tell which person, or which agent on their behalf, made a call.</p></div>
+<div class="card"><p class="k">Cost</p><h3>No single view</h3><p>Usage is scattered across accounts, with no budgets that stop an overrun.</p></div>
+<div class="card"><p class="k">Risk</p><h3>Data and actions</h3><p>Sensitive data in prompts and results, and destructive actions with no guardrail.</p></div>
+</div>
+<aside>Start from their world, not the product: ask which of these they recognize, and which hurts most today.</aside>
+</section>
+<section id="why-outcome" data-topics="always" data-title="What good looks like">
+<p class="eyebrow">What good looks like</p>
+<h2>One governed way in to models, tools and agents</h2>
+<div class="grid3">
+<div class="card"><p class="k">Front door</p><h3>One place for every call</h3><p>Model, tool and agent traffic all go through the same entry point.</p></div>
+<div class="card"><p class="k">Identity</p><h3>The IdP you already run</h3><p>People and agents sign in the same way, and access follows their groups.</p></div>
+<div class="card"><p class="k">Policy</p><h3>Defined once</h3><p>Access, guardrails and budgets set once, applied to people and agents alike.</p></div>
+<div class="card"><p class="k">Visibility</p><h3>Every call accounted for</h3><p>Who asked, which model or tool answered, what it cost and what happened.</p></div>
+<div class="card"><p class="k">Platform</p><h3>Yours to run</h3><p>On your Kubernetes, configured as files in Git like the rest of your platform.</p></div>
+<div class="card"><p class="k">Growth</p><h3>No new silos</h3><p>New teams, models and agents join the same controls instead of building their own.</p></div>
+</div>
+<aside>The outcome before the technology: the next slides show how each piece delivers it, then the demo shows it running.</aside>
+</section>
 <section id="registry-overview" data-topics="registry" data-title="agentregistry: one registry">
 <p class="eyebrow">agentregistry (open source)</p>
 <h2>One registry for MCP servers, agents and skills</h2>
