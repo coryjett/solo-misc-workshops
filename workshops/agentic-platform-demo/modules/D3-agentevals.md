@@ -21,21 +21,20 @@
 ```bash
 python3.12 -m venv /tmp/agentevals-venv && . /tmp/agentevals-venv/bin/activate   # Python 3.12 works; the Mac's default (3.15) is untested
 pip install agentevals-cli==0.14.1                                                # CLI, REST API, OTLP receivers, embedded web UI
-git clone --depth 1 https://github.com/agentevals-dev/agentevals /tmp/agentevals  # only for samples/ (recorded traces and eval sets)
-cd /tmp/agentevals
-agentevals run samples/helm.json --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score   # PASS: the trace calls helm_list_releases
-agentevals run samples/k8s.json  --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score   # FAIL: expected helm_list_releases, actual (none)
-agentevals run samples/helm.json --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score --output json   # same result, machine readable for CI
+cd modules/files/d3-agentevals                                                    # recorded traces and eval set, copied from upstream samples/ (see README there)
+agentevals run helm.json --eval-set eval_set_helm.json -m tool_trajectory_avg_score   # PASS: the trace calls helm_list_releases
+agentevals run k8s.json  --eval-set eval_set_helm.json -m tool_trajectory_avg_score   # FAIL: expected helm_list_releases, actual (none)
+agentevals run helm.json --eval-set eval_set_helm.json -m tool_trajectory_avg_score --output json   # same result, machine readable for CI
 agentevals serve                                                                 # web UI on http://localhost:8001, API docs at /docs; also opens OTLP 4317/4318 (Ctrl-C to stop)
 ```
 
-Editor: `samples/eval_set_helm.json` is the golden run: the expected tool call per turn. The trace files are recorded OTLP JSON from a Kubernetes Helm agent.
+Editor: `modules/files/d3-agentevals/eval_set_helm.json` is the golden run: the expected tool call per turn. The trace files are recorded OTLP JSON from a Kubernetes Helm agent.
 
 ## In the UI
 
 - **Go to:** agentevals UI (http://localhost:8001). It does not open a browser by itself.
 - **Click:** **Offline evaluations**.
-- **Point:** drop `samples/helm.json` into **Trace Files** and `samples/eval_set_helm.json` into **Eval Set (Optional)**; `tool_trajectory_avg_score` is already ticked.
+- **Point:** from `modules/files/d3-agentevals`, drop `helm.json` into **Trace Files** and `eval_set_helm.json` into **Eval Set (Optional)**; `tool_trajectory_avg_score` is already ticked.
 - **Click:** **Run Evaluation**.
 - **See:** 100% pass rate, average score 1.000.
 - **Click:** the `helm_agent` row.
@@ -70,7 +69,7 @@ Editor: `samples/eval_set_helm.json` is the golden run: the expected tool call p
 
 ```bash
 deactivate
-rm -rf /tmp/agentevals /tmp/agentevals-venv
+rm -rf /tmp/agentevals-venv
 ```
 Stop `agentevals serve` with Ctrl-C first. Nothing in the cluster was touched.
 
