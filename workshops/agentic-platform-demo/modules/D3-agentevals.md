@@ -6,36 +6,48 @@
 
 **Area:** Ecosystem · **Time:** 5 min
 
-**Status:** draft, not rehearsed on this lab. Run it once end to end before using it in a demo, then remove this line.
+## Framing
+
+- Agents change with every prompt, model and tool update, and nobody re-checks what they actually do.
+- A regression shows up in front of users, not in a test.
+- Next: scoring an agent from the traces it already emits, against a known-good run, with a pass or fail that can gate a pipeline.
 
 **Proves:** An agent's behavior can be scored from the telemetry it already emits: did it call the expected tools, and is the answer close to a known-good one. No rerun of the agent, no SDK, and results go back out as OpenTelemetry events.
 
-**Needs:** The Mac only, not the lab. Python 3.11 or later in a virtualenv (agentevals-cli 0.14.1 on PyPI requires `>=3.11`), `git`, network to PyPI and GitHub. No cluster, no CRDs, no API keys for the deterministic metrics shown here. The lab cannot run the upstream Kubernetes walkthrough as is: it needs kagent `v1.0.0-alpha12` or later with a real Anthropic model config and a `helm upgrade` of kagent's telemetry settings, and the lab runs OSS kagent 0.10.1 with a placeholder model key. Not rehearsed on this lab yet (unverified).
+**Needs:** The Mac only, not the lab. Do the install and the first `agentevals serve` before the call: the install takes about 100 s (it pulls google-adk, litellm, scipy) and the first `serve` start about 60 s (later starts about 2 s). Python 3.11 or later in a virtualenv (agentevals-cli 0.14.1 on PyPI requires `>=3.11`), `git`, network to PyPI and GitHub. No cluster, no CRDs, no API keys for the deterministic metrics shown here. The lab cannot run the upstream Kubernetes walkthrough as is: it needs kagent `v1.0.0-alpha12` or later with a real Anthropic model config and a `helm upgrade` of kagent's telemetry settings, and the lab runs OSS kagent 0.10.1 with a placeholder model key.
 
 ## Steps
 
 ```bash
-python3.12 -m venv /tmp/agentevals-venv && . /tmp/agentevals-venv/bin/activate   # any Python 3.11+; the Mac's default may be too new for the dependency wheels (unverified)
+python3.12 -m venv /tmp/agentevals-venv && . /tmp/agentevals-venv/bin/activate   # Python 3.12 works; the Mac's default (3.15) is untested
 pip install agentevals-cli==0.14.1                                                # CLI, REST API, OTLP receivers, embedded web UI
 git clone --depth 1 https://github.com/agentevals-dev/agentevals /tmp/agentevals  # only for samples/ (recorded traces and eval sets)
 cd /tmp/agentevals
 agentevals run samples/helm.json --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score   # PASS: the trace calls helm_list_releases
 agentevals run samples/k8s.json  --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score   # FAIL: expected helm_list_releases, actual (none)
 agentevals run samples/helm.json --eval-set samples/eval_set_helm.json -m tool_trajectory_avg_score --output json   # same result, machine readable for CI
-agentevals serve                                                                 # web UI on http://localhost:8001 (Ctrl-C to stop)
+agentevals serve                                                                 # web UI on http://localhost:8001, API docs at /docs; also opens OTLP 4317/4318 (Ctrl-C to stop)
 ```
 
 Editor: `samples/eval_set_helm.json` is the golden run: the expected tool call per turn. The trace files are recorded OTLP JSON from a Kubernetes Helm agent.
 
 ## In the UI
 
-agentevals UI http://localhost:8001: upload `samples/helm.json` and `samples/eval_set_helm.json`, pick `tool_trajectory_avg_score`, run, then open the span tree to show the `execute_tool` span that matched. Exact button labels unverified; the upstream README says the UI lets you "upload traces and eval sets, pick evaluators, inspect span trees, watch live sessions". API docs at http://localhost:8001/docs.
+- **Go to:** agentevals UI (http://localhost:8001). It does not open a browser by itself.
+- **Click:** **Offline evaluations**.
+- **Point:** drop `samples/helm.json` into **Trace Files** and `samples/eval_set_helm.json` into **Eval Set (Optional)**; `tool_trajectory_avg_score` is already ticked.
+- **Click:** **Run Evaluation**.
+- **See:** 100% pass rate, average score 1.000.
+- **Click:** the `helm_agent` row.
+- **See:** the Invocation Summary (user input, "1 tool used", the response) and Expected vs Actual `helm_list_releases` with Score 1.00. There is no span tree view.
+- The settings panel warns that `GOOGLE_API_KEY / GEMINI_API_KEY is not set`: that is for the default LLM judge and does not affect the trajectory metric.
 
 ## Expect
 
 - First run: `[PASS]  tool_trajectory_avg_score  1  PASSED`.
 - Second run: `[FAIL] ... 0  FAILED` with `Expected: - helm_list_releases({})` and `Actual: (none)`.
-- The CLI exit code differs between the two (the README says the exit code can gate a deployment; exact codes unverified).
+- Exit code 0 on the PASS run and 1 on the FAIL run, so it can gate a pipeline step.
+- `--output json`: valid JSON with score 1.0, PASSED, and the expected and actual trajectories.
 
 ## Say
 
