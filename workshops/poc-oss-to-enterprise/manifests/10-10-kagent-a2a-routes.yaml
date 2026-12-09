@@ -1,9 +1,9 @@
-# Lab 10: kagent agents behind the gateway's front door, one route per agent.
+# Part 10: kagent agents behind the gateway's front door, one route per agent.
 # kagent serves A2A on the controller (port 8083): GET /agents/{ns}/{name}/.well-known/agent-card.json and
 # POST /agents/{ns}/{name} (JSON-RPC, A2A-Version: 1.0). The gateway serves them under ${KAGENT_PUBLIC_PREFIX},
 # strips the prefix, and does not buffer or time out streams. Helm config.gateway.publicUrl makes the cards
 # advertise ${GW_URL}${KAGENT_PUBLIC_PREFIX}/agents/{ns}/{name}.
-# Unverified: the end-to-end gateway route to :8083 with an Entra JWT. Run lab 10 before relying on it.
+# Unverified: the end-to-end gateway route to :8083 with an Entra JWT. Run part 10 before relying on it.
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata: { name: a2a-routes-to-kagent, namespace: ${KAGENT_NS} }
@@ -45,8 +45,8 @@ spec:
 ---
 # Every front-door call carries an Entra token. preserveToken: the controller validates the same token.
 # Audiences: the gateway API (option A, the front end's token). Option B (fallback) adds the kagent API; see below.
-# JWKS through lab 04's entra-jwks backend (backendRef + jwksPath, the form the Solo Entra doc tests).
-# Route-level jwtAuthentication replaces lab 04's Gateway-wide entra-jwt on these routes.
+# JWKS through part 04's entra-jwks backend (backendRef + jwksPath, the form the Solo Entra doc tests).
+# Route-level jwtAuthentication replaces part 04's Gateway-wide entra-jwt on these routes.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata: { name: a2a-kagent-jwt, namespace: ${GATEWAY_NS} }
@@ -60,13 +60,13 @@ spec:
       preserveToken: true
       providers:
         - issuer: ${ENTRA_ISSUER}
-          # Only the gateway API's audience. For lab 10's fallback B (the front end asks for the kagent API
+          # Only the gateway API's audience. For part 10's fallback B (the front end asks for the kagent API
           # scope), add "${KAGENT_AUDIENCE}" here AND require the front end's client in authorization:
           # "jwt.azp == '${FRONTEND_CLIENT_ID}'", so a token minted for another kagent client is not accepted.
           audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}" ]
           jwks:
             remote:
-              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # lab 04
+              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # part 04
               jwksPath: /${TENANT_ID}/discovery/v2.0/keys
               cacheDuration: 5m
 ---

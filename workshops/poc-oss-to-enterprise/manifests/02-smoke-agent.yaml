@@ -1,4 +1,4 @@
-# Smoke-test agent for lab 02: proves one chat works end to end on Enterprise.
+# Smoke-test agent for part 02: proves one chat works end to end on Enterprise.
 # Uses the kagent-default Harness and the default-model-config ModelConfig that the chart creates.
 # Apply with: envsubst '${KAGENT_NS}' < manifests/02-smoke-agent.yaml | kubectl --context "$KCTX" apply -f -
 apiVersion: api.kagent.dev/v1alpha3

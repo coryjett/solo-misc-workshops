@@ -1,4 +1,4 @@
-# Lab 06. The OBO preset does NOT validate the user token. Keep JWT authentication on the route,
+# Part 06. The OBO preset does NOT validate the user token. Keep JWT authentication on the route,
 # and keep the validated token on the request (preserveToken: true) so the preset can read it.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy

@@ -1,8 +1,8 @@
 # 02 · Migrate kagent to Enterprise on Agent Substrate
 
-Reinstall kagent as Solo Enterprise for kagent on Agent Substrate on EKS, then re-create your agents from the files exported in lab 00.
+Reinstall kagent as Solo Enterprise for kagent on Agent Substrate on EKS, then re-create your agents from the files exported in part 00.
 
-**Type:** Do · **Time:** 3 h · **Proves:** Agents re-created on Enterprise; Substrate on EKS
+**Time:** 3 h · **Proves:** Agents re-created on Enterprise; Substrate on EKS
 
 ## Goal
 
@@ -11,7 +11,7 @@ Reinstall kagent as Solo Enterprise for kagent on Agent Substrate on EKS, then r
 - Your ModelConfigs, RemoteMCPServers and agents exist again as `api.kagent.dev/v1alpha3` objects.
 - Success: every Agent reports `READY True`, and one chat over A2A gets an answer.
 
-**This is a reinstall, not an upgrade.** The order is always: export (lab 00), uninstall open source kagent, install Enterprise, re-apply. There is no in-place path:
+**This is a reinstall, not an upgrade.** The order is always: export (part 00), uninstall open source kagent, install Enterprise, re-apply. There is no in-place path:
 
 - The Enterprise CLI refuses to install over releases from other charts: `install does not upgrade a release from other charts in place: run kagent uninstall first`.
 - Uninstalling kagent deletes the kagent CRDs, and with them every kagent object in every namespace.
@@ -20,15 +20,15 @@ Reinstall kagent as Solo Enterprise for kagent on Agent Substrate on EKS, then r
 
 ## Before you start
 
-- Lab 00 done. `$BACKUP_DIR/README.txt` says which kagent line you run. That picks the path in step 14:
+- Part 00 done. `$BACKUP_DIR/README.txt` says which kagent line you run. That picks the path in step 14:
   - **From 1.0.x**: the eight `api.kagent.dev/v1alpha3` CRDs are field-identical in open source 1.0 and Enterprise. You re-apply the exported files.
   - **From 0.10.x**: `kagent.dev/v1alpha2` objects must be converted, and every Agent is rewritten as AgentTemplate + Harness + Agent.
 - Two license keys: `KAGENT_LICENSE_KEY` and `AGENTGATEWAY_LICENSE_KEY`. Agent Substrate runs its own Solo Enterprise agentgateway and needs the agentgateway key.
 - A PostgreSQL instance for production use, for example Amazon RDS: PostgreSQL 14 or later for kagent (13 or later for Agent Substrate alone; 14 or later when shared). Admin credentials to create databases and users.
 - Tools: `kubectl`, `helm` 3, `jq`, `yq` v4, `openssl`, `envsubst`, the Enterprise `kagent` CLI `2026.11.2`, and the open source `kagent` CLI you installed with (1.0.x path only).
 - Permission to change the current kubectl context: the `kagent` CLI, `kubectl ate` and the exported `install.sh` act on the current context and have no context flag.
-- `source env.sh`. This lab uses `SUBSTRATE_VERSION`, `KAGENT_WORK_DIR`, `KAGENT_RELEASE` (`kagent`) and `OPENAI_API_KEY` (the default model provider key; see Notes to use another provider) from it.
-- New variables in this lab:
+- `source env.sh`. This part uses `SUBSTRATE_VERSION`, `KAGENT_WORK_DIR`, `KAGENT_RELEASE` (`kagent`) and `OPENAI_API_KEY` (the default model provider key; see Notes to use another provider) from it.
+- New variables in this part:
 
 ```bash
 export KUBECTL_ATE_VERSION="1.1.0-alpha1"          # upstream release that publishes kubectl-ate
@@ -70,7 +70,7 @@ kubectl --context "$KCTX" get --raw /.well-known/openid-configuration | jq -r .i
   - Turn off automatic node replacement (automated upgrades, node expiry, consolidation). Do node upgrades by hand in a window.
   - Do not use Spot capacity, unless a failed turn is acceptable for those agents.
   - Do not scale the WorkerPool down while it serves traffic.
-- Worker pods set no resource requests by default, so the scheduler reserves nothing for agents. Lab 09 sets requests; size for concurrent turns, not for the number of agents.
+- Worker pods set no resource requests by default, so the scheduler reserves nothing for agents. Part 09 sets requests; size for concurrent turns, not for the number of agents.
 - **Run:**
 
 ```bash
@@ -150,7 +150,7 @@ cd -
   - `ateCa.enabled: true` for the pod certificate controller.
   - `createSecret: false` for both licenses: the charts read the Secrets you create in step 11.
   - Only environment references such as `${KAGENT_LICENSE_KEY}` and `${OPENAI_API_KEY}`, never a literal key. Helm does not expand them; `install.sh` passes each one with `--set-file` from a private temporary file.
-  - Commit `kagent-install/` and `config/` to your GitOps repository (lab 03). Review every values file first: the export copies your own values as written and does not remove secrets from them.
+  - Commit `kagent-install/` and `config/` to your GitOps repository (part 03). Review every values file first: the export copies your own values as written and does not remove secrets from them.
 
 **6. Freeze and re-export the kagent objects**
 
@@ -171,7 +171,7 @@ kubectl --context "$KCTX" get secrets -n "$KAGENT_NS" -o yaml \
 ```
 
 - **See:**
-  - The export from lab 00 refreshed. From here on, stop changes to agents until step 14 is done.
+  - The export from part 00 refreshed. From here on, stop changes to agents until step 14 is done.
 
 **7. Uninstall open source kagent**
 
@@ -362,7 +362,7 @@ helm --kube-context "$KCTX" list -A --filter 'kagent|substrate'
   - The releases install in the fixed order: `kagent-crds`, `substrate-crds`, `substrate-podcert`, `substrate-atelet` (the script waits for the `atelet` DaemonSet), `substrate`, `kagent`.
   - All six releases `deployed`.
   - The license values passed by the script are not used, because both charts read the license Secrets (`createSecret: false`). The model key is stored by the chart in the `kagent-openai` Secret.
-  - From now on, manage these releases with Helm or Argo CD (lab 03). Do not run `kagent install` against this cluster again: it re-applies the CLI config and overwrites changes.
+  - From now on, manage these releases with Helm or Argo CD (part 03). Do not run `kagent install` against this cluster again: it re-applies the CLI config and overwrites changes.
 
 **13. Verify the installation**
 
@@ -438,7 +438,7 @@ done
 | Agent `spec.declarative.tools` (`type: McpServer` or `type: Agent`) | AgentTemplate `spec.tools`: each binding has an `mcp` block or a `subAgent` block, no `type` |
 | Agent `spec.declarative.memory` | Harness `spec.kagent.memory` |
 | Agent `spec.declarative.deployment`, `runtime` | Harness `spec.workload` and `spec.substrate`. Agents no longer run as Deployments. |
-| Agent `spec.type: BYO`, `spec.byo` | A Harness with the `byo` runtime (lab 09) |
+| Agent `spec.type: BYO`, `spec.byo` | A Harness with the `byo` runtime (part 09) |
 | `a2aConfig`, `stream`, `executeCodeBlocks`, `shareTools`, `context`, `iconUrl`, `version` | None. A2A is always on at `/agents/{namespace}/{name}`. |
 
 - **Run (ModelConfig, ModelProviderConfig, RemoteMCPServer):**
@@ -488,7 +488,7 @@ kubectl --context "$KCTX" apply -f "$OUT/agents-v1alpha3.yaml"
 
 - **See:**
   - One AgentTemplate and one Agent per declarative agent, each Agent pointing at the `$KAGENT_HARNESS` Harness.
-  - A list of agents that need manual work: BYO agents (lab 09), sub-agent tools (`subAgent` bindings need a `name`, `description` and `templateRef`), memory, custom deployment settings.
+  - A list of agents that need manual work: BYO agents (part 09), sub-agent tools (`subAgent` bindings need a `name`, `description` and `templateRef`), memory, custom deployment settings.
   - A per-tool `requireApproval` list becomes a second binding with `requireApproval: true`, because v1alpha3 sets approval per binding.
   - The helper [`02-agents-0x-to-v1alpha3.yq`](../manifests/02-agents-0x-to-v1alpha3.yq) was written for this guide and follows the doc's field map. Review its output before you apply it.
   - A Harness is namespace-local. Agents outside `$KAGENT_NS` need a Harness in their own namespace (see Notes).
@@ -511,7 +511,7 @@ kagent agent invoke -n "$KAGENT_NS" --session "$SESSION_ID" --task "Reply with t
 - **See:**
   - Every Agent with `READY True`. For one that is not, `kubectl --context "$KCTX" describe agents.api.kagent.dev <name> -n <ns>`: a `ResolvedRefs` condition names the missing Harness, template, ModelConfig or WorkerPool.
   - `condition met` for `poc-smoke`. The first Ready takes longer: a Worker builds the agent's golden snapshot.
-  - The login warns that the bundled identity provider has no real authentication. Lab 04 replaces it with Entra ID. Until then, keep the UI and API private.
+  - The login warns that the bundled identity provider has no real authentication. Part 04 replaces it with Entra ID. Until then, keep the UI and API private.
   - The agent answers `ready`. `kagent agent invoke` sends the task through the A2A API, so this proves the path from the API to the Actor and on to the model.
   - Stop the port-forward with `kill %1`.
 
@@ -533,7 +533,7 @@ kubectl --context "$KCTX" get workerpools -A
 
 ## Roll back
 
-- Enterprise and open source kagent cannot run side by side, so roll back is a reinstall in the other direction. Keep the lab 00 backup until the POC ends.
+- Enterprise and open source kagent cannot run side by side, so roll back is a reinstall in the other direction. Keep the part 00 backup until the POC ends.
 - **Run:**
 
 ```bash
@@ -542,13 +542,13 @@ kagent uninstall          # the Enterprise CLI: removes the six releases, the CR
 ```
 
 - Your PostgreSQL databases stay (the CLI only removes a database it deployed). Drop them by hand if you do not want them.
-- **Back to 0.10.x:** reinstall the open source charts at the version from lab 00 with the saved values, then re-apply the exported objects:
+- **Back to 0.10.x:** reinstall the open source charts at the version from part 00 with the saved values, then re-apply the exported objects:
 
 ```bash
 helm --kube-context "$KCTX" upgrade -i kagent-crds oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \
-  -n "$KAGENT_NS" --version "<0.10.x version from lab 00>"
+  -n "$KAGENT_NS" --version "<0.10.x version from part 00>"
 helm --kube-context "$KCTX" upgrade -i kagent oci://ghcr.io/kagent-dev/kagent/helm/kagent \
-  -n "$KAGENT_NS" --version "<0.10.x version from lab 00>" \
+  -n "$KAGENT_NS" --version "<0.10.x version from part 00>" \
   -f "$BACKUP_DIR/helm/${KAGENT_NS}_kagent.user-values.yaml"
 for f in "$BACKUP_DIR"/clean/*.kagent.dev.yaml; do
   case "$f" in *.api.kagent.dev.yaml) continue ;; esac
@@ -567,20 +567,20 @@ done
 - **One license key worked for kagent, Substrate and agentgateway** in Solo's test. Your trial may issue separate keys; use the ones in your license email.
 
 - **History does not move.** Conversations, sessions and traces stay in the old database. Enterprise cannot read it and does not copy it. Tell users before the window.
-- **Native mode on EKS.** Native credential mode needs Kubernetes 1.37 or later with the ClusterTrustBundle and PodCertificateRequest APIs served and projected. _Unverified:_ whether EKS will serve them. This lab uses compatibility mode, which works from 1.34.
+- **Native mode on EKS.** Native credential mode needs Kubernetes 1.37 or later with the ClusterTrustBundle and PodCertificateRequest APIs served and projected. _Unverified:_ whether EKS will serve them. This part uses compatibility mode, which works from 1.34.
 - **gVisor on EKS nodes.** The docs do not describe a RuntimeClass setup: the `atelet` DaemonSet downloads gVisor itself and needs host paths (`/dev`, `/var/lib/ate`, kubelet plugin directories). _Unverified:_ Amazon Linux 2023, Bottlerocket and arm64 nodes. Check `kubectl --context "$KCTX" get pods -n ate-system -l app.kubernetes.io/name=atelet` early, and test on the node type you will use. If your cluster enforces Pod Security admission on new namespaces, check that it admits `atelet` (_Unverified_).
 - **kubectl-ate binary.** The docs download `kubectl-ate` from the upstream project, and note an open question about using that binary with the Enterprise build below Kubernetes 1.37. If a `make-ca-pool` call fails on your cluster, stop and contact Solo.
 - **No context flag.** `kagent`, `kubectl ate` and `install.sh` use the current kubeconfig context. Steps 1, 7, 9 and 12 print it before anything changes. `kubectl` refuses flags placed before a plugin name, so `kubectl ate` cannot take `--context` there.
 - **CLI values merge.** The export merges the values files from `02-kagent-cli-config.yaml` with values the CLI generates. Which wins on a conflict is not documented (_Unverified_), so step 5 checks the result with `grep`.
-- **The CLI and compatibility mode.** The docs say compatibility mode needs the Helm install. This lab uses the CLI only to export Helm commands and values (`--dry-run`), adds the compatibility values in the input files, and does the non-Helm steps by hand (steps 8 to 11), as the export's own README describes for a new cluster.
+- **The CLI and compatibility mode.** The docs say compatibility mode needs the Helm install. This part uses the CLI only to export Helm commands and values (`--dry-run`), adds the compatibility values in the input files, and does the non-Helm steps by hand (steps 8 to 11), as the export's own README describes for a new cluster.
 - **Production PostgreSQL on RDS.** Password logins are used here. AWS IAM authentication through IRSA or EKS Pod Identity is supported by both charts (see the PostgreSQL guide); _Unverified:_ its use together with compatibility mode. Certificate logins need the default credential mode.
-- **ClickHouse.** The bundled ClickHouse stores traces in an `emptyDir` volume: a pod restart loses them, and retention is unlimited unless you set it. Add persistent storage or bring your own ClickHouse before relying on traces (lab 11).
+- **ClickHouse.** The bundled ClickHouse stores traces in an `emptyDir` volume: a pod restart loses them, and retention is unlimited unless you set it. Add persistent storage or bring your own ClickHouse before relying on traces (part 11).
 - **Snapshot store.** The bundled RustFS store has one server, default credentials and no backups. For production use your own S3 bucket. Changing the store later deletes every snapshot in it.
 - **Agents outside the kagent namespace.** `spec.harnessRef` is namespace-local, and the Substrate credential provider only lets the `$KAGENT_NS` atespace read Secrets in `$KAGENT_NS` (`credentialProvider.namespacePolicies` in `02-values-substrate.yaml`). Agents in other namespaces need their own Harness and a matching policy entry. _Unverified:_ that setup. The simplest POC keeps agents in `$KAGENT_NS`.
 - **Runtime image of 1.0.x Harnesses.** _Unverified:_ running an open source runtime image on Enterprise. Step 14a compares images so you can switch to the Enterprise one.
-- **Two agentgateways.** Agent Substrate deploys its own Solo Enterprise agentgateway in `ate-system`, separate from your gateway from lab 01. _Unverified:_ their coexistence on one cluster. They use different namespaces and their own license Secrets.
-- **Another model provider.** Set `defaultModelProvider` in `02-kagent-cli-config.yaml` (OpenAI, Anthropic, AzureOpenAI, Ollama, Gemini, GeminiVertexAI, AnthropicVertexAI, Bedrock) and export that provider's key variable instead of `OPENAI_API_KEY`. Lab 08 sends model traffic through your gateway.
-- **The model key in Helm.** `install.sh` passes the model key to the chart, which writes it to the `kagent-openai` Secret; Helm also keeps it in its release Secret. Restrict who can read Secrets in `$KAGENT_NS`. Lab 03 moves the key to a Secret you manage.
+- **Two agentgateways.** Agent Substrate deploys its own Solo Enterprise agentgateway in `ate-system`, separate from your gateway from part 01. _Unverified:_ their coexistence on one cluster. They use different namespaces and their own license Secrets.
+- **Another model provider.** Set `defaultModelProvider` in `02-kagent-cli-config.yaml` (OpenAI, Anthropic, AzureOpenAI, Ollama, Gemini, GeminiVertexAI, AnthropicVertexAI, Bedrock) and export that provider's key variable instead of `OPENAI_API_KEY`. Part 08 sends model traffic through your gateway.
+- **The model key in Helm.** `install.sh` passes the model key to the chart, which writes it to the `kagent-openai` Secret; Helm also keeps it in its release Secret. Restrict who can read Secrets in `$KAGENT_NS`. Part 03 moves the key to a Secret you manage.
 
 ## References
 

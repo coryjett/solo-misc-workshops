@@ -1,8 +1,8 @@
-# Lab 12. Rate card overlay (USD per 1M tokens) for the proxy's model cost catalog.
+# Part 12. Rate card overlay (USD per 1M tokens) for the proxy's model cost catalog.
 # The built-in catalog already prices common provider models. An overlay entry REPLACES the built-in entry
 # for that model, so restate every rate you keep. Example rates; use your contract prices.
-# Keys are provider, then the model ID the provider is called with (after any model rewrite in lab 08).
-# Wire it with spec.modelCatalog.sources on the Gateway's parameters (see the lab). That re-rolls the proxy.
+# Keys are provider, then the model ID the provider is called with (after any model rewrite in part 08).
+# Wire it with spec.modelCatalog.sources on the Gateway's parameters (see part 12). That re-rolls the proxy.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -20,8 +20,8 @@ data:
       }
     }
 ---
-# Used only when the Gateway has no parametersRef yet (lab 11 step 3 may have created poc-proxy-params;
-# then patch that object instead, as the lab shows).
+# Used only when the Gateway has no parametersRef yet (part 11 step 3 may have created poc-proxy-params;
+# then patch that object instead, as part 12 shows).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayParameters
 metadata:

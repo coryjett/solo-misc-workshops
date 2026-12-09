@@ -2,21 +2,21 @@
 
 What a custom identity service does today, what Solo Enterprise does natively, and what stays custom.
 
-**Type:** Tell · **Time:** 45 min (plus 20 min optional demo) · **Proves:** What Enterprise replaces in a custom identity service, and what remains
+**Time:** 45 min (plus 20 min optional demo) · **Proves:** What Enterprise replaces in a custom identity service, and what remains
 
 ## Goal
 
 - Map each job of a typical custom identity service to a native option, or mark it as still custom.
 - Know the two native delegation models and when each fits:
-  - **Entra on-behalf-of** (lab 06): Entra mints the downstream token; it names the user, not the agent.
+  - **Entra on-behalf-of** (part 06): Entra mints the downstream token; it names the user, not the agent.
   - **Solo token service delegation**: the gateway's STS mints a token that names the user and the agent.
 - Know what kagent sends to the gateway, and what its agent token does and does not say.
 - Leave with a list of open questions for an identity architecture session.
 
 ## Before you start
 
-- Labs 04 to 06 done, or read.
-- For the optional demo: `DEV_TOKEN` from lab 04, the `enterprise-agentgateway` release in `$AGW_ENT_NS`, and rights to upgrade it. After lab 03, put the demo values in that release's values file in Git instead (see the README).
+- Parts 04 to 06 done, or read.
+- For the optional demo: `DEV_TOKEN` from part 04, the `enterprise-agentgateway` release in `$AGW_ENT_NS`, and rights to upgrade it. After part 03, put the demo values in that release's values file in Git instead (see the README).
 - Terms:
   - **Subject:** the user the work is for.
   - **Actor:** the agent or service doing the work.
@@ -34,9 +34,9 @@ Many platforms put a small service between agents and backends. Typically it:
 5. Forwards the call, often adding headers that name the agent for the backend's logs.
 6. Holds the secrets for all of this, and is on the critical path of every agent call.
 
-The rest of this lab takes those six jobs one by one.
+The rest of this part takes those six jobs one by one.
 
-## Native option A: Entra on-behalf-of preset (lab 06)
+## Native option A: Entra on-behalf-of preset (part 06)
 
 - The proxy calls Entra's token endpoint with the user's token as the assertion (`jwt-bearer`, `requested_token_use=on_behalf_of`).
 - **Entra** mints the downstream token. The downstream trusts Entra, as it does today.
@@ -83,11 +83,11 @@ traffic:
   - `sub` is `actor/<namespace>/session-<id>`.
   - Claim `actor.ate.dev` holds `atespace`, `actorName`, `actorUID`.
   - It names the **namespace and the session, not the agent**. Per-team rules work on the namespace (`atespace`).
-- Per-agent identity today (_Unverified_ at the gateway, lab 08 step 10):
+- Per-agent identity today (_Unverified_ at the gateway, part 08 step 10):
   - Ask the kagent controller to resolve the agent (`ResolveAgentIdentity` on port 8083, audience `kagent-agent-info`).
   - Or one ModelConfig per agent with a distinct `actorJwt` audience, matched as `jwt.aud` at the gateway.
 - So a kagent agent cannot, on its own, present user plus agent in one token today. Combining them needs the STS exchange above, with a component that holds both tokens.
-- `tokenPassthrough` on MCP servers works on the Go `kagent` runtime. The Python runtime and the Claude and Codex harnesses reject it (lab 08 Notes). _Unverified:_ BYO images calling MCP servers with the user's token (lab 09).
+- `tokenPassthrough` on MCP servers works on the Go `kagent` runtime. The Python runtime and the Claude and Codex harnesses reject it (part 08 Notes). _Unverified:_ BYO images calling MCP servers with the user's token (part 09).
 
 ## Entra Agent ID
 
@@ -105,7 +105,7 @@ traffic:
 - Each such platform needs a **platform app** (GitHub App or OAuth app) and a per-user credential.
 - The gateway stores that credential once per user through a connector (the identity service) and injects it on each call.
 - The older elicitation flow for this is deprecated in 2026.11.1 in favor of connectors.
-- See lab 14.
+- See part 14.
 
 ## Optional demo: delegation with the Solo token service
 
@@ -172,14 +172,14 @@ kill %1
 
 | Job of the custom service | What Enterprise replaces | What remains custom | Open questions for the identity architecture session |
 |---|---|---|---|
-| Validate the user token | `jwtAuthentication` on every route (lab 04) | Nothing | v1 or v2 tokens everywhere? Which app is the single audience? |
+| Validate the user token | `jwtAuthentication` on every route (part 04) | Nothing | v1 or v2 tokens everywhere? Which app is the single audience? |
 | Validate the agent (actor) token | STS `actorValidators` (Kubernetes ServiceAccount, JWKS) | Trust in the agent platform's own issuer, if not Kubernetes | Which issuers may vouch for agents? |
 | Mint or look up an agent identity | kagent agent token (namespace and session); STS `act` claim | Per-agent identity names; Entra Agent ID (not supported today) | Is per-team identity enough, or must every agent be distinct? |
-| Get a backend token for the user | Entra OBO preset (lab 06) | Backends outside Entra (lab 14 for GitHub) | Which backends accept only Entra tokens? |
+| Get a backend token for the user | Entra OBO preset (part 06) | Backends outside Entra (part 14 for GitHub) | Which backends accept only Entra tokens? |
 | Tell the backend which agent acted | STS delegation with `act` (backend must trust the STS) | Backends that trust only Entra cannot see the agent | Can key backends trust a second issuer? Is gateway-side attribution enough for audit? |
 | Decide on user and agent together | CEL on the delegated token | Rules that need data outside the token | Where does `may_act` come from for Entra users? |
 | Hold secrets, sit on the call path | Gateway holds the mid-tier credential; no application permissions | Rotation process for that credential | Secret or certificate? Who rotates it? |
-| Audit | Gateway access logs with user claims (lab 11) | Joining logs to agent names | Which claim is the audit key: `oid`, `upn`, or both? |
+| Audit | Gateway access logs with user claims (part 11) | Joining logs to agent names | Which claim is the audit key: `oid`, `upn`, or both? |
 
 ## Check
 

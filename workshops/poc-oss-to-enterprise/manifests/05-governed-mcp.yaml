@@ -1,4 +1,4 @@
-# Lab 05. One governed MCP endpoint, ${GW_URL}/mcp, federating three systems.
+# Part 05. One governed MCP endpoint, ${GW_URL}/mcp, federating three systems.
 # Tools are prefixed with the target name, so names stay unique across systems.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayBackend
@@ -27,7 +27,7 @@ spec:
           openAPI:
             schemaRef: { name: petstore-schema }
 ---
-# The two .well-known paths let MCP clients discover how to sign in (lab step 3).
+# The two .well-known paths let MCP clients discover how to sign in (part 05 step 3).
 # The gateway answers them before JWT validation; without these matches clients get a 404.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

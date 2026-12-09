@@ -1,4 +1,4 @@
-# Lab 05. Three sample systems to federate. Replace with your own MCP servers and REST APIs.
+# Part 05. Three sample systems to federate. Replace with your own MCP servers and REST APIs.
 #   everything : MCP server, Streamable HTTP on :3001 /mcp (reference server from the MCP project)
 #   fetcher    : MCP server, SSE on :80 (website fetcher used in the Solo docs)
 #   petstore   : plain REST API on :8080, exposed as MCP tools from its OpenAPI schema

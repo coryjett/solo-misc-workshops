@@ -2,7 +2,7 @@
 
 Every model request is priced, attributed to a team and a user, and refused once a budget is spent.
 
-**Type:** Do · **Time:** 60 min · **Proves:** Spend by team and user; budgets enforced
+**Time:** 60 min · **Proves:** Spend by team and user; budgets enforced
 
 ## Goal
 
@@ -15,15 +15,15 @@ Every model request is priced, attributed to a team and a user, and refused once
 
 ## Before you start
 
-- Labs 04 and 08 done: Entra tokens validated at the Gateway; models `standard` and `premium` published by lab 08.
-- The agentgateway UI installed, with proxy traces reaching its collector: either lab 11 step 6, or step 2 here.
-- Two test users: `DEV_TOKEN` (developer group) and `USER_TOKEN` (user group), from lab 04 step 3.
-- After lab 03: step 1 changes the `enterprise-agentgateway` Helm release. Put those values in its values file in Git instead (see the README).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `AGW_ENT_NS` and `STANDARD_MODEL_ID` (lab 08) from it.
-- New in this lab (shell only, derived from `USER_TOKEN`):
+- Parts 04 and 08 done: Entra tokens validated at the Gateway; models `standard` and `premium` published by part 08.
+- The agentgateway UI installed, with proxy traces reaching its collector: either part 11 step 6, or step 2 here.
+- Two test users: `DEV_TOKEN` (developer group) and `USER_TOKEN` (user group), from part 04 step 3.
+- After part 03: step 1 changes the `enterprise-agentgateway` Helm release. Put those values in its values file in Git instead (see the README).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `AGW_ENT_NS` and `STANDARD_MODEL_ID` (part 08) from it.
+- New in this part (shell only, derived from `USER_TOKEN`):
 
 ```bash
-jwt() { jq -rR 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d' <<<"$1"; }   # from lab 04
+jwt() { jq -rR 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d' <<<"$1"; }   # from part 04
 export TEST_USER_SUB=$(jwt "$USER_TOKEN" | jq -r .sub)   # the "user" dimension for Entra users is the sub claim
 echo "$TEST_USER_SUB"
 llm() {  # token model prompt: prints the HTTP status
@@ -50,7 +50,7 @@ kubectl --context "$KCTX" -n "$AGW_ENT_NS" get configmap agentgateway-enterprise
 - **See:** The `team` entry in the dimensions ConfigMap. The controller syncs it to the gateway namespaces and pushes it to running proxies; nothing restarts.
 - `ui.features.costManagement` is off by default because the dashboard reads ClickHouse heavily; size ClickHouse before production.
 
-**2. Traces to the UI collector** (skip if lab 11 step 6 is in place)
+**2. Traces to the UI collector** (skip if part 11 step 6 is in place)
 
 - **Run:**
 
@@ -71,7 +71,7 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" logs deploy/"$GATEWAY_NAME" --since=2
   | grep -E '^(http.status|user|team|gen_ai.request.model|gen_ai.usage.input_tokens|gen_ai.usage.output_tokens|agw.ai.usage.cost.total)='
 ```
 
-- **See:** `200`, then one line per field: status, user, team (if lab 11 step 6 is applied), model, tokens, and `agw.ai.usage.cost.total` in USD.
+- **See:** `200`, then one line per field: status, user, team (if part 11 step 6 is applied), model, tokens, and `agw.ai.usage.cost.total` in USD.
 - The built-in catalog prices common provider models. A model it cannot price adds no USD spend (tokens still count).
 
 **4. Your rate card** (optional: contract prices or self-hosted models)
@@ -165,7 +165,7 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" logs deploy/"$GATEWAY_NAME" --since=3
 
 - **See:** One access log record per priced request. Three ways out:
   - Stdout, picked up by your existing node log shipper.
-  - OTLP to your collector (lab 11 step 6), then to Splunk, S3 or a warehouse. Lab 11 adds `user` and `team` to each record.
+  - OTLP to your collector (part 11 step 6), then to Splunk, S3 or a warehouse. Part 11 adds `user` and `team` to each record.
   - CSV export from the dashboard.
 - For Prometheus: `sum by (gen_ai_request_model) (increase(agentgateway_gen_ai_client_token_usage_sum[1d]))` for tokens. A cost counter (`gen_ai_client_cost`, unit usd) is also exported; check its exact name on the proxy `:15020/metrics`.
 
@@ -184,14 +184,14 @@ kubectl --context "$KCTX" -n "$AGW_ENT_NS" exec "$EXT_CACHE" -- sh -c \
   'for k in $(redis-cli --scan --pattern "*poc-budgets*"); do redis-cli del "$k" >/dev/null; done'
 ```
 
-- Rate card: remove `spec.modelCatalog` from the parameters (or the `parametersRef` if this lab added it), then delete ConfigMap `poc-model-costs`.
+- Rate card: remove `spec.modelCatalog` from the parameters (or the `parametersRef` if this part added it), then delete ConfigMap `poc-model-costs`.
 - Dashboard and dimension: remove `ui.features.costManagement` and `budgetDimensions` from your Helm values file, then upgrade the release with that file.
-- Delete `12-ui-tracing.yaml` only if lab 11 replaces it.
+- Delete `12-ui-tracing.yaml` only if part 11 replaces it.
 
 ## Notes
 
 - Spend is tokens times the rate card. It is an estimate and may not match the provider invoice line for line.
-- The default `group` dimension reads a singular `group` claim (or `apiKey.group`). Entra sends `groups` as a list of GUIDs, so this lab adds `team` instead.
+- The default `group` dimension reads a singular `group` claim (or `apiKey.group`). Entra sends `groups` as a list of GUIDs, so this part adds `team` instead.
 - `user` for Entra users is `sub`, which is pairwise per app registration. Stable for one API, but not the same value as `oid`.
 - Your `attributes` list replaces the default list. Keep the `virtualKey` entry or virtual-key budgets stop matching.
 - An empty or failing dimension expression leaves the dimension unset; budgets keyed on it do not match that request.

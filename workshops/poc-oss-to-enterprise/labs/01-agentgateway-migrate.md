@@ -2,7 +2,7 @@
 
 Install Solo Enterprise for agentgateway next to the open source control plane, move your Gateway to it, and prove that the same requests get the same answers.
 
-**Type:** Do · **Time:** 90 min · **Proves:** Existing routes and policies keep working on Enterprise
+**Time:** 90 min · **Proves:** Existing routes and policies keep working on Enterprise
 
 ## Goal
 
@@ -16,11 +16,11 @@ Install Solo Enterprise for agentgateway next to the open source control plane, 
 
 ## Before you start
 
-- Lab 00 done: `$BACKUP_DIR` holds the export, the Helm values and the Gateway address.
+- Part 00 done: `$BACKUP_DIR` holds the export, the Helm values and the Gateway address.
 - An agentgateway Enterprise trial license in `AGENTGATEWAY_LICENSE_KEY`.
 - Two or more user access tokens for an MCP route on your gateway, from your identity provider as it works today. Users with different access are best: one who may call a tool, one who may not.
-- `source env.sh`. `GATEWAY_NS` is the namespace of your Gateway; it stays the same through this lab. Only the control plane moves to `$AGW_ENT_NS`.
-- New variables in this lab:
+- `source env.sh`. `GATEWAY_NS` is the namespace of your Gateway; it stays the same through this part. Only the control plane moves to `$AGW_ENT_NS`.
+- New variables in this part:
 
 ```bash
 export CANARY_GATEWAY_NAME="agentgateway-ent"         # option A only: name of the new Gateway
@@ -28,7 +28,7 @@ export CHECK_URL="https://${GATEWAY_HOST}/mcp"        # MCP URL that clients use
 export TOKENS_DIR="$BACKUP_DIR/tokens"                # one file per user: <label>.jwt
 export CHECK_TOOL="<tool-name>"                       # a tool one user may call and another may not
 export CHECK_TOOL_ARGS='{}'                           # JSON arguments for CHECK_TOOL
-export OSS_AGW_VERSION="v1.8.1"                       # your open source chart version, from lab 00
+export OSS_AGW_VERSION="v1.8.1"                       # your open source chart version, from part 00
 ```
 
 - Save each user token to `$TOKENS_DIR/<label>.jwt` and run `chmod 600 "$TOKENS_DIR"/*.jwt`. Tokens expire, so refresh them before each check run.
@@ -269,7 +269,7 @@ kubectl --context "$KCTX" get svc "$CANARY_GATEWAY_NAME" -n "$GATEWAY_NS" -o yam
 
 - **See:**
   - `condition met`, and a new load balancer hostname or IP.
-  - Service annotations that match the ones you recorded in lab 00 (`$BACKUP_DIR/raw/gateway-service.yaml`). If your load balancer settings come from an `AgentgatewayParameters` on the OSS GatewayClass, they are missing here. See Notes.
+  - Service annotations that match the ones you recorded in part 00 (`$BACKUP_DIR/raw/gateway-service.yaml`). If your load balancer settings come from an `AgentgatewayParameters` on the OSS GatewayClass, they are missing here. See Notes.
 
 **A5. Run the check against the canary**
 
@@ -337,11 +337,11 @@ kubectl --context "$KCTX" delete gateway "$GATEWAY_NAME" -n "$GATEWAY_NS"
 - **See:**
   - Routes and policies reference only the canary. The loops only touch objects that already reference the canary, so a route you did not attach in A2 is left alone (and still points at the old Gateway: fix it before the delete).
   - The old Gateway and its load balancer are deleted.
-  - In `env.sh`, set `GATEWAY_NAME` to the canary's name (the value of `$CANARY_GATEWAY_NAME`, written out). Later labs use `$GATEWAY_NAME`, and `GW_INTERNAL_URL` follows it. `GATEWAY_NS` does not change.
+  - In `env.sh`, set `GATEWAY_NAME` to the canary's name (the value of `$CANARY_GATEWAY_NAME`, written out). Later parts use `$GATEWAY_NAME`, and `GW_INTERNAL_URL` follows it. `GATEWAY_NS` does not change.
 
 ### Cutover B: in-place switch
 
-**B1. Move class-level proxy settings to the Gateway (only if lab 00 step 8 found any)**
+**B1. Move class-level proxy settings to the Gateway (only if part 00 step 8 found any)**
 
 - **Run:**
 
@@ -403,7 +403,7 @@ diff "$BACKUP_DIR/check-before.txt" "$BACKUP_DIR/check-after.txt" && echo "SAME"
 
 - **See:**
   - `CLASS enterprise-agentgateway`, `PROGRAMMED True`.
-  - The same load balancer address as in lab 00. If it changed, update DNS (see Notes).
+  - The same load balancer address as in part 00. If it changed, update DNS (see Notes).
   - `SAME`.
   - Stop the curl pod in the second terminal. It deletes itself (`--rm`).
 
@@ -467,10 +467,10 @@ bash manifests/01-check-requests.sh | diff "$BACKUP_DIR/check-before.txt" - && e
 ## Roll back
 
 - **Before step 9 (OSS control plane still installed):**
-  - Cutover A, before the DNS switch: `kubectl --context "$KCTX" delete -f "$BACKUP_DIR/canary-gateway.yaml"`, then restore routes and policies to their lab 00 state: `kubectl --context "$KCTX" apply -f "$BACKUP_DIR/clean/httproutes.gateway.networking.k8s.io.yaml"` (same for `grpcroutes` and `agentgatewaypolicies`). The exported objects have no canary references.
+  - Cutover A, before the DNS switch: `kubectl --context "$KCTX" delete -f "$BACKUP_DIR/canary-gateway.yaml"`, then restore routes and policies to their part 00 state: `kubectl --context "$KCTX" apply -f "$BACKUP_DIR/clean/httproutes.gateway.networking.k8s.io.yaml"` (same for `grpcroutes` and `agentgatewaypolicies`). The exported objects have no canary references.
   - Cutover A, after the DNS switch: point DNS back at the old address in `$BACKUP_DIR/gateway-dns.txt`. The old Gateway still serves until A7.
   - Cutover B: patch the class back with `kubectl --context "$KCTX" patch gateway "$GATEWAY_NAME" -n "$GATEWAY_NS" --type=merge -p '{"spec":{"gatewayClassName":"agentgateway"}}'`. Expect the same few seconds of interruption.
-- **After step 9:** reinstall the OSS control plane first, with the values you saved in lab 00, then use the roll back above.
+- **After step 9:** reinstall the OSS control plane first, with the values you saved in part 00, then use the roll back above.
 
 ```bash
 helm --kube-context "$KCTX" upgrade -i agentgateway oci://cr.agentgateway.dev/charts/agentgateway \
@@ -490,7 +490,7 @@ helm --kube-context "$KCTX" upgrade -i agentgateway oci://cr.agentgateway.dev/ch
 - **The Enterprise namespace matters.** Installed in the OSS namespace, the Enterprise chart does not create the `enterprise-agentgateway` GatewayClass.
 - **Cutover A gives a new address.** The canary Gateway is a new object, so it gets a new load balancer. Clients follow only after the DNS switch.
 - **Cutover B interrupts briefly.** The docs say connections are interrupted for "typically several seconds" while the new proxy is provisioned.
-- **Same AWS NLB on cutover B.** The docs say the in-place switch reuses the same Gateway and address. _Unverified:_ that the same AWS load balancer (and its hostname) is kept on EKS. Step B4 compares the address with lab 00; if it changed, update DNS as in A6.
+- **Same AWS NLB on cutover B.** The docs say the in-place switch reuses the same Gateway and address. _Unverified:_ that the same AWS load balancer (and its hostname) is kept on EKS. Step B4 compares the address with part 00; if it changed, update DNS as in A6.
 - **AgentgatewayParameters after the class switch.** _Unverified:_ at run time. Reading the Enterprise controller source, it applies `AgentgatewayParameters` referenced from the Gateway (`spec.infrastructure.parametersRef`) and from its own GatewayClass. Parameters attached to the OSS `agentgateway` GatewayClass are not read for an Enterprise Gateway. Step B1 moves them to the Gateway. Confirm proxy replicas, resources and Service annotations after the switch.
 - **Usual causes of a diff in A5:** a policy that targets the Gateway by name and was not patched in A3; a `ListenerSet` or another kind attached to the old Gateway that the A2 loop does not cover (it handles HTTPRoute and GRPCRoute); TLS certificate Secrets in another namespace without a `ReferenceGrant` for the canary.
 - **Policy swap order.** Step 10 applies the Enterprise policy, then deletes the OSS one, so both exist for a moment. Which one wins while both target the same object is not documented (_Unverified_). Do the swap in a quiet period.

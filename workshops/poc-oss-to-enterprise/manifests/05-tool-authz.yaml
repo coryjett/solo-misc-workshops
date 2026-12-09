@@ -1,4 +1,4 @@
-# Lab 05. What may each group use? Evaluated per tool:
+# Part 05. What may each group use? Evaluated per tool:
 #   tools/list : tools a caller may not use are filtered out of the list,
 #   tools/call : a call to such a tool is rejected (the real boundary).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

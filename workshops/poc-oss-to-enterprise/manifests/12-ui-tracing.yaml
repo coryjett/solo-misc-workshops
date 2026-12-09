@@ -1,4 +1,4 @@
-# Lab 12. Only if you skipped lab 11 step 6: proxy traces straight to the agentgateway UI collector.
+# Part 12. Only if you skipped part 11 step 6: proxy traces straight to the agentgateway UI collector.
 # Cost Management is built from these spans, so without tracing the dashboard stays empty.
 # Same shape as the "Set up the UI" guide. Do not apply it next to 11-gateway-telemetry.yaml.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

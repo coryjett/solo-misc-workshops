@@ -1,9 +1,9 @@
-# Lab 14. Claude Code and Codex reach their model providers only through the gateway, as the signed-in Entra user.
+# Part 14. Claude Code and Codex reach their model providers only through the gateway, as the signed-in Entra user.
 #   ${GW_URL}/claude  Anthropic Messages API for Claude Code (ANTHROPIC_BASE_URL=${GW_URL}/claude)
 #   ${GW_URL}/codex   OpenAI Responses API for Codex      (base_url=${GW_URL}/codex/v1)
-# Provider keys stay in the gateway: Secrets anthropic-secret and openai-key (lab 08) in GATEWAY_NS.
+# Provider keys stay in the gateway: Secrets anthropic-secret and openai-key (part 08) in GATEWAY_NS.
 # Backend shape from the agentgateway "Claude Code" and "Codex" client pages. The /claude and /codex prefixes
-# and the URLRewrite are this lab's choice, so the routes sit beside lab 08's models. Unverified.
+# and the URLRewrite are this part's choice, so the routes sit beside part 08's models. Unverified.
 # AI route keys match by path suffix, so they work with or without the rewrite; the rewrite keeps
 # Passthrough requests (/v1/models) on the provider's real paths. Only the paths the coding clients need are
 # listed: the gateway adds the org's provider key, so a catch-all would let any caller use that key on any

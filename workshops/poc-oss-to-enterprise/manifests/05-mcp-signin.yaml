@@ -1,4 +1,4 @@
-# Lab 05. Entra sign-in for MCP clients, plus "only our three groups may connect at all".
+# Part 05. Entra sign-in for MCP clients, plus "only our three groups may connect at all".
 # jwtAuthentication.mcp with provider Entra makes the gateway:
 #   - serve OAuth protected resource and authorization server metadata for /mcp,
 #   - strip the RFC 8707 resource parameter that Entra rejects (AADSTS9010010),

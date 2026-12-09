@@ -1,4 +1,4 @@
-# Snapshot store for the substrate and substrate-atelet releases (lab 02).
+# Snapshot store for the substrate and substrate-atelet releases (part 02).
 # This is the bundled RustFS store for evaluation: one server, default credentials, no backups,
 # and it needs a default StorageClass. For production use your own S3 bucket (see the object store doc).
 objectStore:

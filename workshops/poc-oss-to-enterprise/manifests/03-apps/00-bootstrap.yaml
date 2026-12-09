@@ -1,5 +1,5 @@
 # Wave -1: objects the charts need before they start and that may live in Git:
-# ExternalSecrets for the license Secrets, and optionally the public trust ConfigMaps from lab 02.
+# ExternalSecrets for the license Secrets, and optionally the public trust ConfigMaps from part 02.
 # Never put private keys or credentials in this folder.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

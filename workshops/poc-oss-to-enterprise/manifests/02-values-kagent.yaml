@@ -1,6 +1,6 @@
-# kagent-enterprise chart values (lab 02). Certificate compatibility mode, external PostgreSQL
+# kagent-enterprise chart values (part 02). Certificate compatibility mode, external PostgreSQL
 # with password logins, license and model key from pre-created Secrets.
-# Rendered with envsubst in lab 02 (step 4).
+# Rendered with envsubst in part 02 (step 4).
 global:
   cluster: "${KAGENT_CLUSTER_NAME}"     # recorded on all telemetry; do not change it later
   licensing:

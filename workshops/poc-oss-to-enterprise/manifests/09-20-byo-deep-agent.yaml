@@ -1,7 +1,7 @@
-# Lab 09: run the Deep Agents image as a kagent BYO agent on Agent Substrate.
+# Part 09: run the Deep Agents image as a kagent BYO agent on Agent Substrate.
 # Harness: spec.byo {}, image pinned by sha256 digest, command required, env literal values only.
 # No secrets here: the model credential is the user's token, swapped in by the Substrate egress
-# gateway because the AgentTemplate references the via-gateway ModelConfig (tokenPassthrough, lab 08).
+# gateway because the AgentTemplate references the via-gateway ModelConfig (tokenPassthrough, part 08).
 apiVersion: api.kagent.dev/v1alpha3
 kind: Harness
 metadata: { name: deep-research, namespace: ${KAGENT_NS} }

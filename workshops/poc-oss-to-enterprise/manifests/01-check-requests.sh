@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Before/after request check for lab 01.
+# Before/after request check for part 01.
 # Sends the same MCP requests for every user token and prints a stable text summary.
 # Run it before the migration and after each cutover, then diff the two outputs.
 #

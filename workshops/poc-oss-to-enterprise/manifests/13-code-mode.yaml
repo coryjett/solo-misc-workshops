@@ -1,4 +1,4 @@
-# Lab 13. The same MCP servers as lab 05 (everything + petstore), exposed four ways for a side-by-side test:
+# Part 13. The same MCP servers as part 05 (everything + petstore), exposed four ways for a side-by-side test:
 #   ${GW_URL}/cm/standard    toolMode Standard   every tool schema on tools/list
 #   ${GW_URL}/cm/search      toolMode Search     get_tool + invoke_tool
 #   ${GW_URL}/cm/code        toolMode Code       one run_code tool; JavaScript calls the tools
@@ -120,7 +120,7 @@ spec:
       backendRefs: [ { group: enterpriseagentgateway.solo.io, kind: EnterpriseAgentgatewayBackend, name: cm-codesearch } ]
       timeouts: { request: "0s" }
 ---
-# Same sign-in rule as lab 04: a valid Entra token from the admin or developer group.
+# Same sign-in rule as part 04: a valid Entra token from the admin or developer group.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata: { name: code-mode-test-jwt, namespace: ${GATEWAY_NS} }

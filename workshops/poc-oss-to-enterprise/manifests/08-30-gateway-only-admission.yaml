@@ -1,11 +1,11 @@
-# Lab 08: keep the gateway the only path, at admission time.
+# Part 08: keep the gateway the only path, at admission time.
 # Agent Substrate egress is default-deny, but kagent always allows the origins that an agent's
 # ModelConfig and RemoteMCPServer name, and every EgressPolicy an Agent selects. So the remaining
 # bypasses are a ModelConfig or RemoteMCPServer that points somewhere else, and an extra EgressPolicy.
 # These standard Kubernetes ValidatingAdmissionPolicies (admissionregistration.k8s.io/v1, GA in 1.30)
 # close them for namespaces labeled agent-egress=gateway-only. They apply to kubectl, GitOps and the
 # kagent UI alike, because the UI writes through the Kubernetes API.
-# Unverified against kagent CRDs: run the lab 08 check before relying on it.
+# Unverified against kagent CRDs: run the part 08 check before relying on it.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata: { name: kagent-models-via-gateway }

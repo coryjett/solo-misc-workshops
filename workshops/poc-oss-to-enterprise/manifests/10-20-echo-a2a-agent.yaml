@@ -1,6 +1,6 @@
-# Lab 10: a plain A2A agent that is NOT kagent, behind the same front door.
+# Part 10: a plain A2A agent that is NOT kagent, behind the same front door.
 # It speaks A2A v1 JSON-RPC (SendMessage, A2A-Version: 1.0) with the same request and reply shape as kagent,
-# so the front end calls both with the same code. Standard library Python, written for this workshop and
+# so the front end calls both with the same code. Standard library Python, written for this walkthrough and
 # unverified. Replace it with any A2A v1 agent you already have.
 apiVersion: v1
 kind: Namespace
@@ -142,7 +142,7 @@ spec:
           audiences: [ "${API_CLIENT_ID}", "api://${API_CLIENT_ID}", "${KAGENT_AUDIENCE}" ]
           jwks:
             remote:
-              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # lab 04
+              backendRef: { group: agentgateway.dev, kind: AgentgatewayBackend, name: entra-jwks, port: 443 }   # part 04
               jwksPath: /${TENANT_ID}/discovery/v2.0/keys
               cacheDuration: 5m
     cors:

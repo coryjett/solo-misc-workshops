@@ -1,4 +1,4 @@
-# Lab 05 and 06. Small curl helpers for MCP over Streamable HTTP. Source this file: . manifests/05-mcp-helpers.sh
+# Parts 05 and 06. Small curl helpers for MCP over Streamable HTTP. Source this file: . manifests/05-mcp-helpers.sh
 # Works in bash and zsh. Needs GW_URL. Each function takes the bearer token first, then the MCP path (default /mcp).
 
 _mcp_post() {  # token path sid body

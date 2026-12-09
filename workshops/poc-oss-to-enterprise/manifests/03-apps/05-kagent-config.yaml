@@ -24,7 +24,7 @@ spec:
     syncOptions:
       - ServerSideApply=true
   # Optional: ignore fields that the kagent UI or API is allowed to change.
-  # Only use this for objects you deliberately leave editable outside Git (see lab 03 step 7).
+  # Only use this for objects you deliberately leave editable outside Git (see part 03 step 7).
   # ignoreDifferences:
   #   - group: api.kagent.dev
   #     kind: AgentTemplate

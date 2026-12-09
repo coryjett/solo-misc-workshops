@@ -1,15 +1,15 @@
 # 00 · Inventory and back up what you run today
 
-Record what runs today and export every gateway and kagent object to files, so each later lab has a known starting point and a way back.
+Record what runs today and export every gateway and kagent object to files, so each later part has a known starting point and a way back.
 
-**Type:** Do · **Time:** 45 min · **Proves:** Safe starting point
+**Time:** 45 min · **Proves:** Safe starting point
 
 ## Goal
 
 - A written record of versions: Kubernetes, Helm releases, chart versions, CRD API versions.
-- The kagent line you run (0.x or 1.0), which decides the path in lab 02.
+- The kagent line you run (0.x or 1.0), which decides the path in part 02.
 - Every `agentgateway.dev`, Gateway API and kagent object exported to YAML, cleaned so it can be re-applied.
-- The Gateway's current load balancer address and DNS answer, for the cutover in lab 01.
+- The Gateway's current load balancer address and DNS answer, for the cutover in part 01.
 - A database dump, if kagent uses an external PostgreSQL today.
 - Success: a backup folder you could rebuild the gateway and kagent configuration from.
 
@@ -17,8 +17,8 @@ Record what runs today and export every gateway and kagent object to files, so e
 
 - Read-only access is enough for every step except the optional database dump.
 - Tools: `kubectl`, `helm`, `jq`, `yq` (v4), and `pg_dump` if you dump a database.
-- `source env.sh`. This lab uses `BACKUP_DIR`, `GATEWAY_NAME`, `GATEWAY_NS`, `GATEWAY_HOST`, `AGW_OSS_NS` and `KAGENT_NS` from it. `BACKUP_DIR` is a fixed path, so every later lab finds the same folder.
-- New in this lab (step 9 only): `KAGENT_DB_URL`, the connection string of an external kagent database. Set it in your shell from your secret manager, not in `env.sh`.
+- `source env.sh`. This part uses `BACKUP_DIR`, `GATEWAY_NAME`, `GATEWAY_NS`, `GATEWAY_HOST`, `AGW_OSS_NS` and `KAGENT_NS` from it. `BACKUP_DIR` is a fixed path, so every later part finds the same folder.
+- New in this part (step 9 only): `KAGENT_DB_URL`, the connection string of an external kagent database. Set it in your shell from your secret manager, not in `env.sh`.
 - Create the folder:
 
 ```bash
@@ -42,7 +42,7 @@ helm --kube-context "$KCTX" list -A --filter 'agentgateway|kagent|substrate'
 ```
 
 - **See:**
-  - `serverVersion` in `kubernetes-version.yaml`. Lab 02 needs Kubernetes 1.34 or newer.
+  - `serverVersion` in `kubernetes-version.yaml`. Part 02 needs Kubernetes 1.34 or newer.
   - Releases named `agentgateway-crds` and `agentgateway` in `$AGW_OSS_NS`, with chart versions such as `agentgateway-v1.8.1`.
   - Releases `kagent-crds` and `kagent` in `$KAGENT_NS`. With kagent 1.0 you also see `substrate-crds`, `substrate-podcert`, `substrate-atelet` and `substrate`.
 
@@ -63,7 +63,7 @@ ls -l "$BACKUP_DIR/helm"
   - Two files per release: the values you set, and the merged values.
   - These files can contain API keys or license keys. That is why `helm/` is mode 700.
 
-**3. Decide the kagent path for lab 02**
+**3. Decide the kagent path for part 02**
 
 - **Run:**
 
@@ -76,7 +76,7 @@ helm --kube-context "$KCTX" list -n "$KAGENT_NS" -o json | jq -r '.[] | "\(.name
 
 - **See:**
 
-| You see | You run | Lab 02 path |
+| You see | You run | Part 02 path |
 |---|---|---|
 | `agents.kagent.dev` (API `kagent.dev/v1alpha2`), chart `kagent-0.10.x` | kagent 0.x | **From 0.10.x**: rewrite each Agent |
 | `agents.api.kagent.dev` (API `api.kagent.dev/v1alpha3`), chart `kagent-1.0.x`, `ate.dev` resources present | kagent 1.0 on Agent Substrate | **From 1.0.x**: re-apply exported files |
@@ -99,7 +99,7 @@ yq '.items[] | .metadata.name + "  " + ([.spec.versions[] | select(.served) | .n
 - **See:**
   - One file per API group. Groups you do not use produce an empty list.
   - The served versions, for example `agentgatewaypolicies.agentgateway.dev  v1alpha1`.
-  - These files are a reference. Lab 01 does not delete or replace the `agentgateway.dev` CRDs, it only changes their Helm owner.
+  - These files are a reference. Part 01 does not delete or replace the `agentgateway.dev` CRDs, it only changes their Helm owner.
 
 **5. Export every gateway and kagent object**
 
@@ -151,7 +151,7 @@ chmod 600 "$BACKUP_DIR/secrets/"*.yaml
 - **See:**
   - Each ModelConfig with the Secret that holds its provider key.
   - A list of Secret names in the kagent namespace, without Helm release records.
-  - Lab 02 recreates these Secrets after the kagent reinstall. If your Secrets come from a secret manager, note that instead and skip the full copy.
+  - Part 02 recreates these Secrets after the kagent reinstall. If your Secrets come from a secret manager, note that instead and skip the full copy.
 
 **7. Record the Gateway address and DNS**
 
@@ -170,7 +170,7 @@ dig +short "$GATEWAY_HOST" | tee "$BACKUP_DIR/gateway-dns.txt"
 - **See:**
   - Class `agentgateway` with controller `agentgateway.dev/agentgateway`.
   - Your Gateway, its class and its address, for example an AWS load balancer hostname.
-  - The Service annotations that shape the AWS load balancer (scheme, type, subnets). Lab 01 compares them after the cutover.
+  - The Service annotations that shape the AWS load balancer (scheme, type, subnets). Part 01 compares them after the cutover.
   - `gateway-dns.txt` shows what `$GATEWAY_HOST` resolves to today. Note the TTL of that record in your DNS tool too.
 
 **8. Note where proxy settings come from**
@@ -185,7 +185,7 @@ kubectl --context "$KCTX" get gateway -A -o json \
 
 - **See:**
   - Whether proxy settings (replicas, resources, Service annotations) come from an `AgentgatewayParameters` on the GatewayClass, on each Gateway, or nowhere.
-  - Settings on the OSS GatewayClass stay on that class. Lab 01 explains what that means for the cutover.
+  - Settings on the OSS GatewayClass stay on that class. Part 01 explains what that means for the cutover.
 
 **9. Back up the kagent database (only if external)**
 
@@ -200,7 +200,7 @@ pg_restore --list "$BACKUP_DIR/secrets/kagent-db.dump" | head
 
 - **See:**
   - A dump file and a table of contents from `pg_restore --list`.
-  - The dump is a restore point for the old installation only. Enterprise kagent starts on a new database, and chat history does not carry over (see lab 02).
+  - The dump is a restore point for the old installation only. Enterprise kagent starts on a new database, and chat history does not carry over (see part 02).
 
 ## Check
 
@@ -221,14 +221,14 @@ kubectl --context "$KCTX" apply --dry-run=server -f "$BACKUP_DIR/clean/httproute
 
 ## Roll back
 
-- Nothing to roll back. This lab only reads from the cluster.
+- Nothing to roll back. This part only reads from the cluster.
 - To remove the backup, delete `$BACKUP_DIR`. Keep it until the POC ends.
 
 ## Notes
 
 - The cleaned files keep `ownerReferences`. Objects that a controller creates (for example a Service that belongs to a Gateway) are recreated by the controller, so do not re-apply those by hand.
 - `gateway.networking.x-k8s.io` covers experimental Gateway API kinds. It is empty unless you installed the experimental channel.
-- Exporting `ate.dev` objects (kagent 1.0 only) is for reference. Lab 02 does not re-apply them; Enterprise creates its own WorkerPool and Harnesses. _Unverified:_ re-applying self-made WorkerPools on Enterprise.
+- Exporting `ate.dev` objects (kagent 1.0 only) is for reference. Part 02 does not re-apply them; Enterprise creates its own WorkerPool and Harnesses. _Unverified:_ re-applying self-made WorkerPools on Enterprise.
 - For kagent 0.x, the Enterprise docs list these kinds for the 0.5.x export: Agents, AgentHarnesses, SandboxAgents, Memories, ToolServers, RemoteMCPServers, ModelConfigs, ModelProviderConfigs. The loop in step 5 exports whatever your cluster serves under `kagent.dev`, so it covers the open source 0.10.x set as well.
 - Store the full Secret copies and the database dump the way you store other credentials. They are needed only for roll back.
 

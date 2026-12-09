@@ -1,4 +1,4 @@
-# Lab 06. Entra on-behalf-of, run by the proxy (entTokenExchange.entra preset).
+# Part 06. Entra on-behalf-of, run by the proxy (entTokenExchange.entra preset).
 # The proxy posts the user's token as the assertion to https://login.microsoftonline.com/<tenantId>/oauth2/v2.0/token
 # with grant_type jwt-bearer and requested_token_use=on_behalf_of, authenticated as the mid-tier app.
 # Entra mints the downstream token. Public Entra cloud only.

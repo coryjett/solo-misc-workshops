@@ -1,4 +1,4 @@
-# Lab 04, alternative. Same policy with the JWKS fetched by URL instead of a backendRef.
+# Part 04, alternative. Same policy with the JWKS fetched by URL instead of a backendRef.
 # The url field is valid in the v2026.11.1 API (RemoteJWKS: exactly one of backendRef or url; https enables TLS),
 # but this form is unverified against Entra. Prefer 04-entra-jwt-policy.yaml.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

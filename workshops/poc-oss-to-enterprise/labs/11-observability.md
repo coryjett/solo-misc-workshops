@@ -2,7 +2,7 @@
 
 Gateway and agent telemetry lands in the tools you already use, without losing the Solo UIs.
 
-**Type:** Show · **Time:** 60 min · **Proves:** Telemetry lands where you already look
+**Time:** 60 min · **Proves:** Telemetry lands where you already look
 
 ## Goal
 
@@ -11,16 +11,16 @@ Gateway and agent telemetry lands in the tools you already use, without losing t
 - Datadog: gateway metrics through OpenMetrics, gateway and agent traces over OTLP.
 - LangSmith: gateway LLM traces; BYO agents trace themselves.
 - Splunk: gateway access logs over OTLP to a collector with the Splunk HEC exporter.
-- One collector you own fans telemetry out, so the agentgateway UI (lab 12 cost dashboard) and the kagent UI keep their data.
+- One collector you own fans telemetry out, so the agentgateway UI (part 12 cost dashboard) and the kagent UI keep their data.
 
 ## Before you start
 
-- Labs 04 and 08 done: Entra tokens at the gateway; `access-log-identity` policy from lab 08 applied.
-- The agentgateway UI installed ([Set up the UI](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/ui/setup/)). Lab 12 also needs it.
+- Parts 04 and 08 done: Entra tokens at the gateway; `access-log-identity` policy from part 08 applied.
+- The agentgateway UI installed ([Set up the UI](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/ui/setup/)). Part 12 also needs it.
 - Only the parts you use: kube-prometheus-stack, a Datadog org and API key, a LangSmith API key, a Splunk HEC token and URL.
-- After lab 03: steps 2 and 7 change the `enterprise-agentgateway` and `kagent` Helm releases. Put those values in their values files in Git instead (see the README).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `AGW_ENT_NS` and `KAGENT_RELEASE` from it, and `DEV_TOKEN` from lab 04 in your shell.
-- New variables in this lab:
+- After part 03: steps 2 and 7 change the `enterprise-agentgateway` and `kagent` Helm releases. Put those values in their values files in Git instead (see the README).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `AGW_ENT_NS` and `KAGENT_RELEASE` from it, and `DEV_TOKEN` from part 04 in your shell.
+- New variables in this part:
 
 ```bash
 export OTEL_NS="observability"                     # where your collector runs
@@ -49,7 +49,7 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" get gateway "$GATEWAY_NAME" -o jsonpa
 ```
 
 - **See:**
-  - Usually two policies: `tracing` (from the UI setup, to `enterprise-agentgateway-ui-telemetry-collector`) and `access-log-identity` (lab 08).
+  - Usually two policies: `tracing` (from the UI setup, to `enterprise-agentgateway-ui-telemetry-collector`) and `access-log-identity` (part 08).
   - The Gateway's `parametersRef`, or nothing. Step 3 needs this.
 - A Gateway has one `frontend.tracing` destination and one access log export. Step 6 puts both on your collector.
 
@@ -114,7 +114,7 @@ envsubst < manifests/11-datadog-tracing-direct.yaml | kubectl --context "$KCTX" 
 ```
 
 - **See:** The policy is valid. Apply it for real only on a test Gateway, or skip to step 5.
-- Why not apply it here: it moves the one tracing destination to Datadog, so the agentgateway UI Tracing page and the lab 12 cost dashboard go empty.
+- Why not apply it here: it moves the one tracing destination to Datadog, so the agentgateway UI Tracing page and the part 12 cost dashboard go empty.
 - The Datadog OTLP Service is node-local (`internalTrafficPolicy: Local`): every proxy node needs an Agent.
 
 **5. Your collector: one place that fans out** _Unverified_
@@ -158,7 +158,7 @@ done
   - agentgateway UI **Tracing**: the three requests (UI still fed, through the collector).
   - Datadog **APM / LLM Observability**: the same spans.
   - LangSmith project: the LLM spans with prompt, tokens and model.
-  - Splunk: `index=agentgateway sourcetype=agentgateway:access` returns one event per request, with `user`, `team` and `agw.ai.usage.cost.total` (lab 12 adds prices).
+  - Splunk: `index=agentgateway sourcetype=agentgateway:access` returns one event per request, with `user`, `team` and `agw.ai.usage.cost.total` (part 12 adds prices).
 - The name `tracing` is the UI setup guide's policy name; use the names step 1 printed if yours differ.
 
 **7. Point kagent at the collector**
@@ -171,7 +171,7 @@ helm upgrade "$KAGENT_RELEASE" oci://us-docker.pkg.dev/solo-public/kagent-enterp
   -f <(envsubst < manifests/11-kagent-telemetry-values.yaml)
 ```
 
-- Then start a new session with any agent from lab 08 and send one message (agents recompile after the controller restarts; a session created before that keeps the old settings).
+- Then start a new session with any agent from part 08 and send one message (agents recompile after the controller restarts; a session created before that keeps the old settings).
 - **See:**
   - kagent UI **Tracing**: the new turn (still fed, through the collector).
   - Datadog: services `kagent-controller` and the agent's name, with `invoke_agent` and `generate_content` spans.
@@ -186,8 +186,8 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" create secret generic langsmith-api-ke
 envsubst < manifests/11-langsmith-egress.yaml | kubectl --context "$KCTX" apply -f -
 ```
 
-- In the lab 09 Harness, add to `spec.env`: `LANGSMITH_TRACING=true`, `LANGSMITH_ENDPOINT=https://api.smith.langchain.com`, `LANGSMITH_API_KEY=injected-by-gateway`.
-- In the lab 09 Agent, add `spec.egressPolicyRefs: [ { name: langsmith } ]`.
+- In the part 09 Harness, add to `spec.env`: `LANGSMITH_TRACING=true`, `LANGSMITH_ENDPOINT=https://api.smith.langchain.com`, `LANGSMITH_API_KEY=injected-by-gateway`.
+- In the part 09 Agent, add `spec.egressPolicyRefs: [ { name: langsmith } ]`.
 - **See:** The BYO agent's runs in LangSmith; `kubectl --context "$KCTX" -n "$KAGENT_NS" get agent <name> -o yaml` shows condition `EgressPoliciesApplied` with reason `Applied`.
 - The Substrate egress gateway swaps the placeholder `x-api-key` for the Secret value; the real key never enters the sandbox.
 
@@ -211,7 +211,7 @@ envsubst < manifests/11-langsmith-egress.yaml | kubectl --context "$KCTX" apply 
 
 ```bash
 kubectl --context "$KCTX" -n "$GATEWAY_NS" delete enterpriseagentgatewaypolicy gateway-telemetry --ignore-not-found
-# Restore the UI tracing policy (Set up the UI guide) and lab 08's identity attributes:
+# Restore the UI tracing policy (Set up the UI guide) and part 08's identity attributes:
 envsubst < manifests/08-15-access-log-identity.yaml | kubectl --context "$KCTX" apply -f -
 helm upgrade "$KAGENT_RELEASE" oci://us-docker.pkg.dev/solo-public/kagent-enterprise-helm/charts/kagent-enterprise \
   --kube-context "$KCTX" -n "$KAGENT_NS" --version "$KAGENT_ENT_VERSION" --reuse-values \
@@ -234,7 +234,7 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" delete egresspolicy langsmith --ignore
 - Datadog: `agentgateway.mcp.requests.count` carries tool names in its `resource` tag; review custom metric cardinality before production.
 - Traces can carry prompt and completion text. kagent `captureContent` is off by default; decide what may reach LangSmith before step 6.
 - Splunk HEC: exporter fields (`token`, `endpoint`, `source`, `sourcetype`, `index`) follow the OpenTelemetry contrib `splunk_hec` exporter. _Unverified._
-- The `team` attribute maps two Entra groups to names; lab 12 uses the same mapping for budgets.
+- The `team` attribute maps two Entra groups to names; part 12 uses the same mapping for budgets.
 
 ## References
 

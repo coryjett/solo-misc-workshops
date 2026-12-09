@@ -1,4 +1,4 @@
-"""Deep Agents graph for kagent BYO (lab 09).
+"""Deep Agents graph for kagent BYO (part 09).
 
 Changes from the LangGraph currency sample (python/samples/langgraph/currency):
 - create_deep_agent replaces create_react_agent. It returns a compiled LangGraph graph with

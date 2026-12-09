@@ -2,11 +2,11 @@
 
 The same tools, exposed as one scriptable `run_code` tool, measured against the standard tool list.
 
-**Type:** Do · **Time:** 60 min · **Proves:** Fewer round trips and less context, measured
+**Time:** 60 min · **Proves:** Fewer round trips and less context, measured
 
 ## Goal
 
-- Expose the lab 05 MCP servers in four tool modes on one backend field, `spec.entMcp.toolMode`:
+- Expose the part 05 MCP servers in four tool modes on one backend field, `spec.entMcp.toolMode`:
   - `Standard`: every authorized tool schema on `tools/list`.
   - `Search`: two meta tools, `get_tool` and `invoke_tool`.
   - `Code`: one `run_code` tool whose description holds a typed JavaScript API; the gateway runs the script.
@@ -16,10 +16,10 @@ The same tools, exposed as one scriptable `run_code` tool, measured against the 
 
 ## Before you start
 
-- Labs 04, 05 and 08 done: Entra tokens, the lab 05 sample tools (`mcp-server-everything`, `petstore`), models through the gateway.
-- `DEV_TOKEN` from lab 04 step 3.
-- Optional, for round trips and tokens: Claude Code pointed at the gateway (lab 14 step 2), or a kagent agent on the `claude` or `codex` harness.
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER` and `TOOLS_NS` from it. No new variables. Load the helpers:
+- Parts 04, 05 and 08 done: Entra tokens, the part 05 sample tools (`mcp-server-everything`, `petstore`), models through the gateway.
+- `DEV_TOKEN` from part 04 step 3.
+- Optional, for round trips and tokens: Claude Code pointed at the gateway (part 14 step 2), or a kagent agent on the `claude` or `codex` harness.
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER` and `TOOLS_NS` from it. No new variables. Load the helpers:
 
 ```bash
 . manifests/05-mcp-helpers.sh
@@ -98,8 +98,8 @@ cm_run "$DEV_TOKEN" 'while (true) {}'
 **6. Measure a real task: Standard against Code**
 
 - Pick one task your developers or agents run that needs several tool calls. Example with the sample tools: "List the pets in the petstore, then fetch each of the first five by ID and return their names and tags."
-- Keep the task read-only: these test backends do not carry the lab 05 guardrails, and petstore has a delete operation.
-- **Run** (Claude Code with its models through the gateway, lab 14 step 2; one fresh session per run):
+- Keep the task read-only: these test backends do not carry the part 05 guardrails, and petstore has a delete operation.
+- **Run** (Claude Code with its models through the gateway, part 14 step 2; one fresh session per run):
 
 ```bash
 for m in standard code; do
@@ -125,7 +125,7 @@ done
 
 **7. Cross-check at the gateway**
 
-- **Run** (Prometheus from lab 11, over the window of each batch of runs):
+- **Run** (Prometheus from part 11, over the window of each batch of runs):
 
 ```bash
 # Tokens the model used, by direction:
@@ -169,11 +169,11 @@ rm -f cm-standard.mcp.json cm-code.mcp.json cm-standard-*.json cm-code-*.json
 - Guardrails run on the upstream calls, not on `run_code` itself. Policies that inspect `mcp.tool.name` see the real tool names.
 - Code mode helps most when a task chains several calls and only a small result matters. For one call per task, Standard is simpler.
 - A large catalog makes the Code mode description large too. That is the case for `CodeSearch`.
-- Known limitation on v2026.11.1 (seen in Solo's own lab): Search mode with `sessionRouting: Stateless` and several targets fails `get_tool` ("unknown service get"). This lab keeps the default (Stateful). Test Stateless separately if you need it.
+- Known limitation on v2026.11.1 (seen in Solo's own lab): Search mode with `sessionRouting: Stateless` and several targets fails `get_tool` ("unknown service get"). This part keeps the default (Stateful). Test Stateless separately if you need it.
 - The Kubernetes how-to pages for tool modes may not be published for 2026.11.1 yet. The standalone "Tool modes" page explains the modes; the API is the same field on `EnterpriseAgentgatewayBackend`.
 - Step 6 uses Claude Code flags (`--mcp-config`, `--strict-mcp-config`, `--allowedTools`) and its JSON output fields (`num_turns`, `usage`) as Anthropic documents them. _Unverified._
 - The `.mcp.json` files hold a bearer token; delete them after the test (Roll back).
-- For production parity, attach the lab 05 tool access and guardrail policies to the `cm-*` backends too.
+- For production parity, attach the part 05 tool access and guardrail policies to the `cm-*` backends too.
 
 ## References
 

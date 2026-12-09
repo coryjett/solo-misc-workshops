@@ -1,4 +1,4 @@
-# Lab 04. Who may do what in kagent, by Entra group object ID.
+# Part 04. Who may do what in kagent, by Entra group object ID.
 # WARNING: the first EnterpriseKagentRBACPolicy ends the default open access for everyone, admins included.
 # Apply the admin policy first, then the others.
 apiVersion: kagent-enterprise.solo.io/v1alpha1

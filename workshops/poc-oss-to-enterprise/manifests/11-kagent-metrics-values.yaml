@@ -1,4 +1,4 @@
-# Lab 11. Helm values for the kagent Enterprise release: controller /metrics plus a ServiceMonitor.
+# Part 11. Helm values for the kagent Enterprise release: controller /metrics plus a ServiceMonitor.
 # The listener serves HTTPS with a bearer token by default (config.metrics.secure: true), so the chart binds
 # <fullname>-metrics-reader to the Prometheus ServiceAccount named below.
 controller:

@@ -1,4 +1,4 @@
-# Lab 06. A tiny MCP server (Python standard library only) that shows what token it received.
+# Part 06. A tiny MCP server (Python standard library only) that shows what token it received.
 #   whoami        : decodes the bearer token it received and returns the identity claims (no signature check: inspection only)
 #   graph_me      : calls Microsoft Graph GET /me with the token it received
 #   onedrive_root : calls Microsoft Graph GET /me/drive/root/children with the token it received

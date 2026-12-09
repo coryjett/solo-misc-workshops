@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Lab 09: measure how long an agent takes to answer, per turn, across several runs.
+# Part 09: measure how long an agent takes to answer, per turn, across several runs.
 # Usage: manifests/09-30-measure-wake.sh <agent> [runs] [idle_seconds]
 # Needs: a port-forward to the kagent controller on localhost:8083, plus KCTX, KAGENT_NS,
-# GW_URL from env.sh, KAGENT_DEV_TOKEN from lab 08, and WORKER_POOL from lab 09 step 1.
+# GW_URL from env.sh, KAGENT_DEV_TOKEN from part 08, and WORKER_POOL from part 09 step 1.
 # Writes wake-<agent>.csv (case,seconds,state) and prints p50/p95 per case.
 #   new     first message of a new Session (Actor restored from the Agent's first snapshot)
 #   follow  next message in the same Session, sent right away

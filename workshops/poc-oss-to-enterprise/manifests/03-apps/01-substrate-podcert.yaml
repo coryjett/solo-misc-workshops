@@ -1,5 +1,5 @@
 # Wave 1: pod certificate controller (compatibility mode runs the ate-ca issuer here).
-# Needs the CA pools and trust material from lab 02 (steps 9 and 10) to exist first.
+# Needs the CA pools and trust material from part 02 (steps 9 and 10) to exist first.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

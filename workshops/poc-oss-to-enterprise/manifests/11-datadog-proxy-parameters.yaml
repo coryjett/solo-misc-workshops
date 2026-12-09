@@ -1,9 +1,9 @@
-# Lab 11, Datadog. OpenMetrics Autodiscovery annotation on the proxy pods, so the Datadog Agent scrapes :15020.
+# Part 11, Datadog. OpenMetrics Autodiscovery annotation on the proxy pods, so the Datadog Agent scrapes :15020.
 # Adapted from the agentgateway Datadog Kubernetes example (proxy-parameters.yaml), with the metric list shortened.
 # use_latest_spec: true is required for the proxy: without it the Agent silently drops every counter.
 # "agentgateway" in the annotation key is the proxy container name.
 # Apply this only if your Gateway has no parametersRef yet. Otherwise merge spec.deployment into the
-# parameters it already references (see the lab). Changing parameters re-rolls the proxy pods.
+# parameters it already references (see part 11). Changing parameters re-rolls the proxy pods.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayParameters
 metadata:

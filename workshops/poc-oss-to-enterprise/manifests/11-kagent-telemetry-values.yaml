@@ -1,4 +1,4 @@
-# Lab 11. Helm values for the kagent Enterprise release: send controller and agent-runtime telemetry to
+# Part 11. Helm values for the kagent Enterprise release: send controller and agent-runtime telemetry to
 # your collector's kagent port (:14317) instead of straight to the bundled collector.
 # Setting an endpoint replaces the chart default (the bundled collector), so the collector must forward
 # to it (otlp/kagent-ui in 11-otel-collector-values.yaml) or the kagent UI loses traces.

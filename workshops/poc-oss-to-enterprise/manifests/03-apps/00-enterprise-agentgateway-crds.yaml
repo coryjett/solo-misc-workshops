@@ -1,4 +1,4 @@
-# Wave 0: agentgateway CRDs (Enterprise release; also owns the shared agentgateway.dev CRDs after lab 01).
+# Wave 0: agentgateway CRDs (Enterprise release; also owns the shared agentgateway.dev CRDs after part 01).
 # prune: false, because deleting a CRD deletes every object of that kind.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

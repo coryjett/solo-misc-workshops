@@ -1,4 +1,4 @@
-# Lab 07, optional demo. Turn on the Solo token service (STS) in the enterprise-agentgateway control plane.
+# Part 07, optional demo. Turn on the Solo token service (STS) in the enterprise-agentgateway control plane.
 # Layer on top of your install values: helm upgrade ... --reuse-values -f <(envsubst < this file)
 # Validator list fields are from the v2026.11.1 chart values. skipMayActClaimValidation and allowedSubjectClaims
 # are STS config fields (source code); the chart passes them through as JSON. Unverified in this form.

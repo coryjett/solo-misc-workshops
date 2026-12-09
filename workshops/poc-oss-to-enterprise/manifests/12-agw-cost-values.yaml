@@ -1,4 +1,4 @@
-# Lab 12. Helm values for the enterprise-agentgateway release.
+# Part 12. Helm values for the enterprise-agentgateway release.
 #   ui.features.costManagement  turns on the Cost Management section of the agentgateway UI (off by default).
 #   budgetDimensions            adds a "team" dimension from Entra group membership.
 # The attributes list REPLACES the default list, so virtualKey is restated. The hierarchy (group > user)

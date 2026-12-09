@@ -1,8 +1,8 @@
-# Lab 14. GitHub's remote MCP server behind the gateway, with each user's OWN GitHub credential.
+# Part 14. GitHub's remote MCP server behind the gateway, with each user's OWN GitHub credential.
 # Entra cannot issue GitHub tokens, so GitHub needs its own OAuth app. Each user connects GitHub once
 # on the Connectors page of the agentgateway UI; the identity service stores the grant and the gateway
 # injects it on every call to this target. The MCP client and the agent never see the GitHub token.
-# Needs the identity service and the Connectors page (lab step 5), and Secret github-oauth-client.
+# Needs the identity service and the Connectors page (part 14 step 5), and Secret github-oauth-client.
 # Shape from the agentgateway doc "Add a connector to a backend" (2026.11.1).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayBackend

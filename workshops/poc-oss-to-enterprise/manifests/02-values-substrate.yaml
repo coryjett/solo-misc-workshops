@@ -1,7 +1,7 @@
-# substrate chart values (lab 02). Certificate compatibility mode, external PostgreSQL.
+# substrate chart values (part 02). Certificate compatibility mode, external PostgreSQL.
 # The license is the agentgateway license, read from Secret enterprise-agentgateway-license
 # (key enterprise-agentgateway-license-key) in ate-system.
-# Rendered with envsubst in lab 02 (step 4).
+# Rendered with envsubst in part 02 (step 4).
 usePodCertificateAPI: false
 atelet:
   enabled: false                        # the substrate-atelet release runs atelet

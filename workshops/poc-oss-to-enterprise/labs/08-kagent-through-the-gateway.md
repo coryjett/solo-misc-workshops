@@ -2,11 +2,11 @@
 
 Point every kagent agent at agentgateway for its model and its MCP tools, as the signed-in user, and close the paths around it.
 
-**Type:** Do · **Time:** 75 min · **Proves:** No model or tool access that bypasses the gateway; per-user model access
+**Time:** 75 min · **Proves:** No model or tool access that bypasses the gateway; per-user model access
 
 ## Goal
 
-- Agents call models at the gateway's `/v1` and tools at the governed MCP endpoint from lab 05.
+- Agents call models at the gateway's `/v1` and tools at the governed MCP endpoint from part 05.
 - Calls carry the signed-in user's Entra token, so the gateway's group rules, logs and budgets apply to agents too.
 - The token never enters the agent sandbox: the Agent Substrate egress gateway swaps it in.
 - Nothing else is reachable: Substrate egress is default-deny, and admission rules stop new direct paths.
@@ -15,18 +15,18 @@ Point every kagent agent at agentgateway for its model and its MCP tools, as the
 
 ## Before you start
 
-- Labs 01, 02, 04 and 05 done: Enterprise gateway, kagent on Substrate, Entra sign-in on both, governed MCP endpoint (`governed-mcp-signin` policy) and the Gateway-wide `entra-jwt` policy.
-- Lab 04's two test users: one in the dev group, one only in the user group.
-- The Azure CLI added as a client application of the `kagent` scope on the kagent controller app (lab 04, **What your Entra tenant needs**).
+- Parts 01, 02, 04 and 05 done: Enterprise gateway, kagent on Substrate, Entra sign-in on both, governed MCP endpoint (`governed-mcp-signin` policy) and the Gateway-wide `entra-jwt` policy.
+- Part 04's two test users: one in the dev group, one only in the user group.
+- The Azure CLI added as a client application of the `kagent` scope on the kagent controller app (part 04, **What your Entra tenant needs**).
 - An OpenAI API key for the gateway's model backends, in `OPENAI_API_KEY`. Any OpenAI-compatible provider works the same way.
-- After lab 03: steps 3 and 9 change the `kagent` and `substrate` Helm releases. Put those values in their values files in Git instead (see the README).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `GW_INTERNAL_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE`, `KAGENT_RELEASE` and `OPENAI_API_KEY` from it.
-- New variables in this lab (add them to `env.sh`):
+- After part 03: steps 3 and 9 change the `kagent` and `substrate` Helm releases. Put those values in their values files in Git instead (see the README).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GW_URL`, `GW_INTERNAL_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE`, `KAGENT_RELEASE` and `OPENAI_API_KEY` from it.
+- New variables in this part (add them to `env.sh`):
 
 ```bash
-export MCP_PATH="/mcp"                             # governed MCP endpoint path from lab 05
-export GW_JWT_POLICY="entra-jwt"                   # lab 04: Gateway-wide jwtAuthentication (models use it)
-export MCP_JWT_POLICY="governed-mcp-signin"        # lab 05: jwtAuthentication on the governed-mcp route
+export MCP_PATH="/mcp"                             # governed MCP endpoint path from part 05
+export GW_JWT_POLICY="entra-jwt"                   # part 04: Gateway-wide jwtAuthentication (models use it)
+export MCP_JWT_POLICY="governed-mcp-signin"        # part 05: jwtAuthentication on the governed-mcp route
 export STANDARD_MODEL_ID="gpt-4.1-mini"
 export PREMIUM_MODEL_ID="gpt-4.1"
 export FALLBACK_MODEL_ID="gpt-4.1-nano"
@@ -34,7 +34,7 @@ export GITOPS_SA="system:serviceaccount:argocd:argocd-application-controller"  #
 export ACTOR_AUDIENCE="agentgateway-actors"        # step 10 experiment only
 ```
 
-- Tokens for the kagent API audience (the token the kagent UI holds), same sign-ins as lab 04 step 3. They expire after about an hour, so get them in your shell, not in `env.sh`. Labs 09 and 10 reuse them.
+- Tokens for the kagent API audience (the token the kagent UI holds), same sign-ins as part 04 step 3. They expire after about an hour, so get them in your shell, not in `env.sh`. Parts 09 and 10 reuse them.
 
 ```bash
 export KAGENT_DEV_TOKEN=$(AZURE_CONFIG_DIR=$HOME/.azure-poc-dev az account get-access-token \
@@ -65,7 +65,7 @@ helm --kube-context "$KCTX" -n "$KAGENT_NS" get values "$KAGENT_RELEASE" -o json
 
 - **See:**
   - The Gateway is `Programmed`.
-  - Both policies accept `${API_CLIENT_ID}` and `api://${API_CLIENT_ID}` (labs 04 and 05).
+  - Both policies accept `${API_CLIENT_ID}` and `api://${API_CLIENT_ID}` (parts 04 and 05).
   - The kagent token's `aud` is `${KAGENT_AUDIENCE}` and it carries `groups`. This is the token kagent forwards.
   - `kagent-default` exists.
   - `allowedAudiences` lists the kagent audience. Kagent forwards a token with that audience.
@@ -85,7 +85,7 @@ done
 
 - **See:** `${KAGENT_AUDIENCE}` added on both: `entra-jwt` covers the model endpoint, `governed-mcp-signin` covers `/mcp`.
 - A route policy with its own `jwtAuthentication` replaces `entra-jwt` on that route, so each one needs the audience.
-- If an agent also calls a lab 06 route, add the audience to that route's JWT policy (`06-obo-jwt.yaml`) too.
+- If an agent also calls a part 06 route, add the audience to that route's JWT policy (`06-obo-jwt.yaml`) too.
 - An Entra access token has one `aud`. The token kagent forwards is the one the user signed in to kagent with.
 - The kagent controller app registration must emit the `groups` claim, or the gateway's group rules never match.
 
@@ -165,7 +165,7 @@ a2a_send "$KAGENT_DEV_TOKEN" gw-assistant "Which tools do you have? Then call on
 ```
 
 - **See:** `TASK_STATE_COMPLETED` and an answer that names tools from the governed endpoint.
-- The dev user sees only the tools lab 05 allows the dev group.
+- The dev user sees only the tools part 05 allows the dev group.
 
 **7. Find the agent's calls in the gateway log**
 
@@ -302,15 +302,15 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" delete configmap substrate-idp-ca --i
 helm --kube-context "$KCTX" -n "$KAGENT_NS" history "$KAGENT_RELEASE"
 ```
 
-- **See:** The lab objects gone. Pick the revision from before this lab and roll back to it to undo steps 3 and 9: `helm --kube-context "$KCTX" -n "$KAGENT_NS" rollback "$KAGENT_RELEASE" <revision>`.
-- Undo steps 2 and 10 (added audiences and provider) by re-applying the lab 04 and lab 05 policies:
+- **See:** This part's objects gone. Pick the revision from before this part and roll back to it to undo steps 3 and 9: `helm --kube-context "$KCTX" -n "$KAGENT_NS" rollback "$KAGENT_RELEASE" <revision>`.
+- Undo steps 2 and 10 (added audiences and provider) by re-applying the part 04 and part 05 policies:
   `envsubst < manifests/04-entra-jwt-policy.yaml | kubectl --context "$KCTX" apply -f -` and the same for `manifests/05-mcp-signin.yaml`.
 - Roll back the `substrate` release the same way to drop the credential provider.
 
 ## Notes
 
 - **Passthrough is Go-only for MCP.** RemoteMCPServer `tokenPassthrough` works on the Go `kagent` runtime. The Python runtime fails at startup; Claude and Codex harnesses reject it.
-- **Model passthrough is wider.** With token propagation on, Python OpenAI and Anthropic models and BYO images (lab 09) also get the user token.
+- **Model passthrough is wider.** With token propagation on, Python OpenAI and Anthropic models and BYO images (part 09) also get the user token.
 - **Discovery is off for passthrough servers.** The controller has no user token, so `kagent.dev/discovery: disabled` is required. The runtime lists tools on first use.
 - **One MCP session per server per runtime.** The standalone SSE stream and session teardown carry the token of the user who opened the session.
 - **Use the full Service name.** The sandbox does not resolve `<svc>.<ns>.svc`; use `<svc>.<ns>.svc.cluster.local`.
@@ -318,10 +318,10 @@ helm --kube-context "$KCTX" -n "$KAGENT_NS" history "$KAGENT_RELEASE"
 - **Expired tokens give 403.** The stored token is refreshed only when the session owner sends again. Scheduled runs have no user token.
 - **Static and passthrough credentials cannot share an origin in one Agent.** After step 9, `default-model-config` (static key) and `via-gateway` (passthrough) both point at the gateway origin. An Agent that references both, for example one as a compaction summarizer, is rejected at compilation. Keep each Agent on one of them.
 - **The admission rules also block the kagent UI** from creating EgressPolicies and direct ModelConfigs. That is the intent: exceptions go through Git.
-- **A per-agent allowlist for models and MCP servers is not a built-in setting today.** Per-user and per-group rules are built in (this lab). Per-team rules work on the Actor token's `atespace` claim. Per-agent rules need one of:
+- **A per-agent allowlist for models and MCP servers is not a built-in setting today.** Per-user and per-group rules are built in (this part). Per-team rules work on the Actor token's `atespace` claim. Per-agent rules need one of:
   - a distinct audience per ModelConfig or RemoteMCPServer, matched in gateway CEL together with the Substrate-set `atespace` claim (step 10, _Unverified_). The audience is requested by the ModelConfig's author, so pair it with RBAC: only the platform team may write ModelConfigs in agent namespaces;
   - an external authorization service that sends the Actor token to `kagent.api.v1.AgentIdentityService/ResolveAgentIdentity` on the controller (`:8083`, audience `kagent-agent-info`) and decides on the returned Agent name (_Unverified_ end to end).
-- **The model endpoint relies on `entra-jwt` targeting the Gateway.** If you scoped `entra-jwt` to selected routes in lab 04, the models in this lab have no JWT check: target the Gateway again.
+- **The model endpoint relies on `entra-jwt` targeting the Gateway.** If you scoped `entra-jwt` to selected routes in part 04, the models in this part have no JWT check: target the Gateway again.
 - **Actor tokens cannot reach `/mcp` as configured.** `governed-mcp-signin` uses `jwtAuthentication.mcp`, which allows exactly one provider. An agent-identity MCP path needs its own route and policy.
 - **An agent sends either the user token or its own Actor token** to a given server, never both.
 - **Actor tokens name the namespace and the session, not the agent.** Claims: `iss` `https://idp.ate-system.svc`, `sub` `actor/<ns>/session-<id>`, `actor.ate.dev` `{atespace, actorName, actorUID}`.

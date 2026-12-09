@@ -1,4 +1,4 @@
-# Lab 05, optional. Guardrails that apply to everyone, admins included:
+# Part 05, optional. Guardrails that apply to everyone, admins included:
 #   1. destructive REST operations are rejected at the gateway,
 #   2. e-mail addresses are masked in tool results before they reach the AI client.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

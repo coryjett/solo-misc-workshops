@@ -1,11 +1,11 @@
-# Lab 11. The ONE frontend telemetry policy for the Gateway: traces and access logs to your collector (poc-otel).
+# Part 11. The ONE frontend telemetry policy for the Gateway: traces and access logs to your collector (poc-otel).
 # It replaces three policies that each set frontend telemetry on the same Gateway:
 #   - the UI tracing policy from "Set up the UI" (tracing to the UI collector),
-#   - access-log-identity from lab 08 (its attributes are copied below),
+#   - access-log-identity from part 08 (its attributes are copied below),
 #   - datadog-tracing (11-datadog-tracing-direct.yaml), if you applied it.
-# Delete those before applying this one (see the lab). One policy per Gateway avoids guessing how two merge.
-# The team attribute uses the same group mapping as the budget dimension in lab 12, so access logs and budgets agree.
-# One difference: a caller in neither group logs team=none here, while lab 12 leaves the dimension unset.
+# Delete those before applying this one (see part 11). One policy per Gateway avoids guessing how two merge.
+# The team attribute uses the same group mapping as the budget dimension in part 12, so access logs and budgets agree.
+# One difference: a caller in neither group logs team=none here, while part 12 leaves the dimension unset.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata:

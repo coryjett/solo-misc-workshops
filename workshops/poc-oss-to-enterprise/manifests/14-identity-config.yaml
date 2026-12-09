@@ -1,4 +1,4 @@
-# Lab 14. Identity service configuration for connectors, trusting Entra. Must be named "default" in the
+# Part 14. Identity service configuration for connectors, trusting Entra. Must be named "default" in the
 # enterprise-agentgateway release namespace. Shape from the agentgateway doc "Set up the identity service",
 # which uses Keycloak; the Entra values here are unverified.
 # audiences: list the audience of the tokens MCP clients send (the gateway API app) AND the audience of

@@ -1,4 +1,4 @@
-# Lab 04. Helm values for Solo Enterprise for kagent with Entra ID.
+# Part 04. Helm values for Solo Enterprise for kagent with Entra ID.
 # Layer on top of your install values: helm upgrade ... --reuse-values -f <(envsubst < this file)
 # Field names checked against the kagent-enterprise 2026.11.2 chart values.
 enterprise:

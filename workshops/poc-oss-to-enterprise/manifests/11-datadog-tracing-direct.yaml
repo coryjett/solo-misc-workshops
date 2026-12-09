@@ -1,6 +1,6 @@
-# Lab 11, Datadog, documented direct path: proxy traces to the Datadog Agent over OTLP/gRPC :4317.
+# Part 11, Datadog, documented direct path: proxy traces to the Datadog Agent over OTLP/gRPC :4317.
 # A Gateway has ONE frontend.tracing destination. Pointing it at Datadog means the agentgateway UI
-# Tracing page and the Cost Management dashboard (lab 12) stop receiving spans. To keep both, use the
+# Tracing page and the Cost Management dashboard (part 12) stop receiving spans. To keep both, use the
 # collector path instead (11-otel-collector-values.yaml + 11-gateway-telemetry.yaml).
 # The Datadog chart's OTLP Service uses internalTrafficPolicy: Local: run an Agent on every proxy node.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

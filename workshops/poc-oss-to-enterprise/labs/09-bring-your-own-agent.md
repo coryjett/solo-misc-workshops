@@ -2,24 +2,24 @@
 
 Run an agent built with LangChain Deep Agents (a LangGraph-based framework) on Agent Substrate with kagent's BYO harness, and measure how long it takes to wake for each turn.
 
-**Type:** Do · **Time:** 90 min · **Proves:** A BYO agent on Substrate; wake time measured
+**Time:** 90 min · **Proves:** A BYO agent on Substrate; wake time measured
 
 ## Goal
 
 - Package a Deep Agents graph in an image that meets kagent's BYO contract.
 - Run it as an Agent: `Harness` with `spec.byo`, an `AgentTemplate`, an `Agent`.
-- Its model calls go through agentgateway as the signed-in user (lab 08), with no secret in the image or the Harness.
+- Its model calls go through agentgateway as the signed-in user (part 08), with no secret in the image or the Harness.
 - Measure the time each turn costs because kagent suspends the agent between turns, and record it against a target.
 
 ## Before you start
 
-- Lab 08 done: `via-gateway` ModelConfig, token propagation on, gateway accepts kagent tokens, `gw-assistant` Ready.
+- Part 08 done: `via-gateway` ModelConfig, token propagation on, gateway accepts kagent tokens, `gw-assistant` Ready.
 - `docker` (or another OCI builder), `uv`, and push access to a registry the cluster can pull from.
 - The kagent Python workspace that matches your controller (`2026.11.2`): the folder with `packages/`, `samples/` and `uv.lock`. Ask Solo which source and tag to use; the samples here come from that workspace.
-- What this lab ships: [`manifests/09-deep-agent/`](../manifests/09-deep-agent/) (image source), [`09-20-byo-deep-agent.yaml`](../manifests/09-20-byo-deep-agent.yaml), [`09-30-measure-wake.sh`](../manifests/09-30-measure-wake.sh).
-- _Unverified:_ Solo has not built or run a Deep Agents image on kagent. The image source follows the LangGraph sample that ships with kagent; treat the Deep Agents parts as yours to prove in this lab.
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `GW_INTERNAL_URL` and `KAGENT_RELEASE` from it, and `KAGENT_DEV_TOKEN` from lab 08 in your shell.
-- New variables in this lab:
+- What this part ships: [`manifests/09-deep-agent/`](../manifests/09-deep-agent/) (image source), [`09-20-byo-deep-agent.yaml`](../manifests/09-20-byo-deep-agent.yaml), [`09-30-measure-wake.sh`](../manifests/09-30-measure-wake.sh).
+- _Unverified:_ Solo has not built or run a Deep Agents image on kagent. The image source follows the LangGraph sample that ships with kagent; treat the Deep Agents parts as yours to prove in this part.
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `GW_INTERNAL_URL` and `KAGENT_RELEASE` from it, and `KAGENT_DEV_TOKEN` from part 08 in your shell.
+- New variables in this part:
 
 ```bash
 export KAGENT_PY_SRC="$HOME/src/kagent/python"            # kagent Python workspace for 2026.11.2

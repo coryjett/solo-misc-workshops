@@ -1,10 +1,10 @@
-# Lab 08: models published at the gateway, with model access by Entra group.
+# Part 08: models published at the gateway, with model access by Entra group.
 #   standard  any signed-in user (the gateway already requires a valid Entra token)
 #   premium   only the dev and admin groups (the user group is refused)
 #   fallback  Internal: not requestable by name, only reachable as auto's failover target
 #   auto      virtual model: standard first, fallback on failure. Agents use this by default.
 # Pattern proven on Enterprise agentgateway v2026.11.1 (Keycloak); group IDs here are Entra object IDs.
-# Needs the Secret openai-key in ${GATEWAY_NS} (key Authorization, value "Bearer <key>"), created in lab 08 step 4.
+# Needs the Secret openai-key in ${GATEWAY_NS} (key Authorization, value "Bearer <key>"), created in part 08 step 4.
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata: { name: standard, namespace: ${GATEWAY_NS} }

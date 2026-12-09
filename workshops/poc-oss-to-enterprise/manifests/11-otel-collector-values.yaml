@@ -1,4 +1,4 @@
-# Lab 11. Helm values for an OpenTelemetry Collector you own ("poc-otel"), chart opentelemetry-collector
+# Part 11. Helm values for an OpenTelemetry Collector you own ("poc-otel"), chart opentelemetry-collector
 # from https://open-telemetry.github.io/opentelemetry-helm-charts, contrib image.
 # Why: the gateway has one tracing destination and kagent has one per signal. This collector receives
 # both and fans out, so the Solo UIs keep their data while Datadog, LangSmith and Splunk get copies.
@@ -44,7 +44,7 @@ config:
     otlp/kagent-ui:                     # kagent's bundled collector (kagent UI tracing and analytics)
       endpoint: ${KAGENT_COLLECTOR_SVC}.${KAGENT_NS}.svc.cluster.local:4317
       tls: { insecure: true }
-    otlp/datadog:                       # Datadog Agent OTLP/gRPC receiver (installed in the lab)
+    otlp/datadog:                       # Datadog Agent OTLP/gRPC receiver (installed in part 11)
       endpoint: datadog-agent.datadog.svc.cluster.local:4317
       tls: { insecure: true }
     otlphttp/langsmith:

@@ -1,4 +1,4 @@
-# Lab 04. Who may use the test route: the admin and developer groups, or the Gateway.Admin app role.
+# Part 04. Who may use the test route: the admin and developer groups, or the Gateway.Admin app role.
 # Group object IDs (GUIDs), not names. has() keeps a token without the claim from causing an evaluation error.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy

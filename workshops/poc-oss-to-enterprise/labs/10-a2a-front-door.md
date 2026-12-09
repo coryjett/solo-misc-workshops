@@ -2,7 +2,7 @@
 
 A web front end reaches every agent through agentgateway over A2A: kagent agents and a non-kagent agent, with access decided per agent by Entra group.
 
-**Type:** Do · **Time:** 60 min · **Proves:** A web front end reaches agents through the gateway, runtime-independent
+**Time:** 60 min · **Proves:** A web front end reaches agents through the gateway, runtime-independent
 
 ## Goal
 
@@ -14,15 +14,15 @@ A web front end reaches every agent through agentgateway over A2A: kagent agents
 
 ## Before you start
 
-- Lab 08 done (`gw-assistant` Ready, gateway accepts kagent tokens) and lab 09 done (`deep-research` Ready).
-- Lab 04's kagent RBAC lets the dev and user groups view agents and use sessions. The controller still applies it behind the gateway.
-- Front-door tokens: lab 04's `DEV_TOKEN` (dev group) and `USER_TOKEN` (user group only), audience `${API_CLIENT_ID}`. Refresh them if older than an hour (lab 04 step 3).
-- Lab 04's `entra-jwks` backend exists. `KAGENT_DEV_TOKEN` from lab 08 is in your shell (step 1).
-- After lab 03: steps 1 and 2 change the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE` and `KAGENT_RELEASE` from it.
+- Part 08 done (`gw-assistant` Ready, gateway accepts kagent tokens) and part 09 done (`deep-research` Ready).
+- Part 04's kagent RBAC lets the dev and user groups view agents and use sessions. The controller still applies it behind the gateway.
+- Front-door tokens: part 04's `DEV_TOKEN` (dev group) and `USER_TOKEN` (user group only), audience `${API_CLIENT_ID}`. Refresh them if older than an hour (part 04 step 3).
+- Part 04's `entra-jwks` backend exists. `KAGENT_DEV_TOKEN` from part 08 is in your shell (step 1).
+- After part 03: steps 1 and 2 change the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE` and `KAGENT_RELEASE` from it.
 - The front end itself is played by `curl` here. Each function below is the HTTP call your web app makes.
 - Step 9 (fallback only) also needs `FRONTEND_CLIENT_ID`: the client ID of your front end's app registration.
-- New variables in this lab:
+- New variables in this part:
 
 ```bash
 export KAGENT_PUBLIC_PREFIX="/kagent"                        # path prefix for kagent agents on the gateway
@@ -85,7 +85,7 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" get httproute a2a-kagent-gw-assistant
 - One route per agent: `${KAGENT_PUBLIC_PREFIX}/agents/<ns>/<name>`, prefix rewritten to `/agents/<ns>/<name>` on `:8083`.
 - `timeouts.request: 0s` and no buffering policy on the route, so streamed replies pass through as they arrive.
 - `gw-assistant`: user, dev and admin groups. `deep-research`: dev and admin groups only.
-- These routes carry their own `jwtAuthentication` (with `preserveToken`), which replaces lab 04's `entra-jwt` on them.
+- These routes carry their own `jwtAuthentication` (with `preserveToken`), which replaces part 04's `entra-jwt` on them.
 
 **4. Add a non-kagent agent behind another route**
 
@@ -188,7 +188,7 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" logs "deploy/${KAGENT_RELEASE}-control
   - The token's `aud` is then `${KAGENT_AUDIENCE}`, which kagent already accepts.
   - Add `${KAGENT_AUDIENCE}` to the route's audiences in `manifests/10-10-kagent-a2a-routes.yaml`, and require the front end's client (`jwt.azp`) as its comment shows. Set `FRONTEND_CLIENT_ID` to the front end's app registration.
   - The `/a2a/echo` route already lists that audience; the two kagent routes need the change above.
-  - Get them as lab 08 does (`--resource "api://${KAGENT_CLIENT_ID}"`), put them in `DEV_TOKEN` and `USER_TOKEN`, and re-run steps 5 to 8.
+  - Get them as part 08 does (`--resource "api://${KAGENT_CLIENT_ID}"`), put them in `DEV_TOKEN` and `USER_TOKEN`, and re-run steps 5 to 8.
 - Option B sends a kagent-audience token to the non-kagent agent too. If that is not acceptable, give the front end two tokens and pick by route prefix.
 
 ## Check
@@ -223,7 +223,7 @@ helm --kube-context "$KCTX" -n "$KAGENT_NS" history "$KAGENT_RELEASE"
 - **Two checks, two places.** The gateway decides who may reach which agent (groups, per route). The controller still applies kagent RBAC and Session ownership. A user needs both.
 - **End to end.** _Unverified:_ Entra JWT on a gateway route to `:8083` with `preserveToken`, kagent accepting the gateway API audience (step 2), and the CORS policy. The A2A routes and group policies follow a pattern proven on v2026.11.1 with plain A2A agents.
 - **CORS and preflight.** Browsers send `OPTIONS` without a token. If the JWT check rejects preflights, test whether the CORS policy answers them first, and record the result.
-- **The echo agent is a stand-in.** It is a short standard-library script written for this lab, with no streaming. Swap in any A2A v1 JSON-RPC agent you already run.
+- **The echo agent is a stand-in.** It is a short standard-library script written for this part, with no streaming. Swap in any A2A v1 JSON-RPC agent you already run.
 
 ## References
 

@@ -1,4 +1,4 @@
-# Lab 04. A small echo service behind a test route, so 401 / 403 / 200 can be checked with curl.
+# Part 04. A small echo service behind a test route, so 401 / 403 / 200 can be checked with curl.
 # The echo server returns the request it received as JSON.
 apiVersion: apps/v1
 kind: Deployment

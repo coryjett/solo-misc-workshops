@@ -1,4 +1,4 @@
-# Lab 09: Deep Agents on kagent BYO. Based on python/samples/langgraph/currency/Dockerfile.
+# Part 09: Deep Agents on kagent BYO. Based on python/samples/langgraph/currency/Dockerfile.
 # Build from the root of the kagent Python workspace (the folder with packages/ and uv.lock),
 # after copying this folder to samples/langgraph/deep-research and running `uv lock`.
 #

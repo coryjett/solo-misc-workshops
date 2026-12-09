@@ -1,4 +1,4 @@
-# Lab 13. Compare what each tool mode puts in front of the model. Source after 05-mcp-helpers.sh:
+# Part 13. Compare what each tool mode puts in front of the model. Source after 05-mcp-helpers.sh:
 #   . manifests/05-mcp-helpers.sh; . manifests/13-measure.sh; cm_compare "$DEV_TOKEN"
 # Prints, per mode: number of tools on tools/list, bytes of the tools/list result, and an estimate of
 # tokens (bytes / 4, a rough rule of thumb, not a tokenizer).

@@ -1,4 +1,4 @@
-# Lab 08: kagent agents that reach models and MCP tools only through agentgateway, as the signed-in user.
+# Part 08: kagent agents that reach models and MCP tools only through agentgateway, as the signed-in user.
 # tokenPassthrough sends the user's Entra token; with enterprise.tokenPropagation on, the Agent Substrate
 # egress gateway swaps it in, so the token never enters the agent sandbox.
 # Passthrough on a RemoteMCPServer works on the Go kagent runtime only (Python, Claude and Codex reject it).
@@ -32,7 +32,7 @@ metadata:
   namespace: ${KAGENT_NS}
   labels: { kagent.dev/discovery: disabled }   # controller discovery has no user token
 spec:
-  description: Company tools through the governed MCP endpoint (lab 05)
+  description: Company tools through the governed MCP endpoint (part 05)
   url: ${GW_INTERNAL_URL}${MCP_PATH}
   protocol: STREAMABLE_HTTP
   tokenPassthrough: true

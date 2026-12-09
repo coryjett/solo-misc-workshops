@@ -1,4 +1,4 @@
-# Lab 09: a LangChain Deep Agents graph served by kagent's LangGraph helper.
+# Part 09: a LangChain Deep Agents graph served by kagent's LangGraph helper.
 # Copy this folder to <kagent python workspace>/samples/langgraph/deep-research, then run `uv lock`
 # from the workspace root. uv.lock pins every version; commit it with the image build.
 [project]

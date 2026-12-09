@@ -1,4 +1,4 @@
-# Lab 12. Budgets, and the policy that enforces them on every AI request through the Gateway.
+# Part 12. Budgets, and the policy that enforces them on every AI request through the Gateway.
 # Subject keys are budget dimensions: built-in user, group, model, provider, virtualKey, plus "team" (12-agw-cost-values.yaml).
 # "user" resolves to the token's sub claim for Entra users (coalesce order: apiKey.user, ..., jwt.sub, jwt.email).
 # "*" gives each distinct value its own allowance. An exact entry beats the wildcard for that value.

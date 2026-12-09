@@ -1,4 +1,4 @@
-# Helm values for the enterprise-agentgateway chart (lab 01, reused by lab 03).
+# Helm values for the enterprise-agentgateway chart (part 01, reused by part 03).
 # The license comes from a Secret that you create before the install,
 # so the key never appears on a command line or in the Helm release values.
 #   Secret name: enterprise-agentgateway-license (in the control plane namespace)

@@ -2,7 +2,7 @@
 
 The gateway trades the user's Entra token for a new Entra token for each downstream service, so downstream calls carry the user and the gateway holds no standing access.
 
-**Type:** Do · **Time:** 75 min · **Proves:** Downstream calls carry an Entra-issued delegated token; no standing access
+**Time:** 75 min · **Proves:** Downstream calls carry an Entra-issued delegated token; no standing access
 
 ## Goal
 
@@ -14,11 +14,11 @@ The gateway trades the user's Entra token for a new Entra token for each downstr
 
 ## Before you start
 
-- Lab 04 done: `entra-jwks` backend, `DEV_TOKEN` (refresh it if older than about an hour).
-- Lab 05 step 1 done (namespace `$TOOLS_NS` exists), and `manifests/05-mcp-helpers.sh` available.
+- Part 04 done: `entra-jwks` backend, `DEV_TOKEN` (refresh it if older than about an hour).
+- Part 05 step 1 done (namespace `$TOOLS_NS` exists), and `manifests/05-mcp-helpers.sh` available.
 - `MIDTIER_CLIENT_ID` equals `API_CLIENT_ID` (the default in `env.example`). The user token's `aud` must be this app.
 - Egress from `$TOOLS_NS` to `graph.microsoft.com`, and from the gateway proxy to `login.microsoftonline.com`.
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS`, `DOWNSTREAM_APP_ID` and `MIDTIER_CLIENT_SECRET` (skip it if you use a certificate) from it. Both come from **What your Entra tenant needs**. No other new variables.
+- `source env.sh`. This part uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS`, `DOWNSTREAM_APP_ID` and `MIDTIER_CLIENT_SECRET` (skip it if you use a certificate) from it. Both come from **What your Entra tenant needs**. No other new variables.
 
 ### What your Entra tenant needs
 
@@ -26,7 +26,7 @@ The gateway trades the user's Entra token for a new Entra token for each downstr
   - Application ID URI `api://<client-id>`.
   - Delegated scope `access_as_user`, consent by admins and users.
   - Access token version is the one your downstream service validates: `2` gives `aud` = bare client ID; `null` or `1` gives `aud` = `api://<client-id>`.
-- **Mid-tier app** (`MIDTIER_CLIENT_ID`, the gateway API app from lab 04): delegated permissions only.
+- **Mid-tier app** (`MIDTIER_CLIENT_ID`, the gateway API app from part 04): delegated permissions only.
   - `access_as_user` on the downstream app.
   - Microsoft Graph `User.Read` and `Files.Read` (SharePoint sites: `Sites.Read.All`, check in your tenant).
   - Admin consent granted for all three. Without it, the exchange fails with `AADSTS65001`.
@@ -167,15 +167,15 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" delete secret entra-obo-client-secret
 
 - **Two separate checks.** `jwtAuthentication` decides who may call. The preset only exchanges. Without the JWT policy, any client that reaches the route can make the proxy call Entra.
 - **`preserveToken: true` is required.** The preset reads the subject token from the request header, which JWT authentication removes by default.
-- **`clientId` must equal the incoming `aud`.** Otherwise Entra returns `invalid_grant`. Tokens minted for the kagent controller app (lab 04) have a different `aud`; see lab 04 Notes.
+- **`clientId` must equal the incoming `aud`.** Otherwise Entra returns `invalid_grant`. Tokens minted for the kagent controller app (part 04) have a different `aud`; see part 04 Notes.
 - **Graph tokens:** decode them for inspection only. Do not validate Graph tokens in your own services (check in your tenant).
-- **One exchange per backend.** Each `EnterpriseAgentgatewayBackend` gets its own scopes. That is why this lab uses two backends on one server.
+- **One exchange per backend.** Each `EnterpriseAgentgatewayBackend` gets its own scopes. That is why this part uses two backends on one server.
 - **Token caching and lifetime** of exchanged tokens: _Unverified._ Not measured.
 - **Public cloud only.** The preset targets the public Entra endpoint; sovereign clouds are not supported.
 - **Deprecated field:** `backend.tokenExchange.entra` sends the exchange through the STS. Use `entTokenExchange.entra`, which the proxy runs without the STS and without elicitation.
 - **Generic alternative:** `backend.auth.oauthTokenExchange` with `grantType: JwtBearer` and `additionalParams.requested_token_use`. _Unverified._ `actorToken` is rejected with `JwtBearer`.
 - **Azure AI Foundry** (models as the signed-in user) has its own OBO page (below).
-- **No `act` claim** means a downstream cannot tell which agent acted for the user. Lab 07 covers what that means.
+- **No `act` claim** means a downstream cannot tell which agent acted for the user. Part 07 covers what that means.
 
 ## References
 

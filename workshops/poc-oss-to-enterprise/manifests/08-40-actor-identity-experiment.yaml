@@ -1,11 +1,11 @@
-# Lab 08, step 10: EXPERIMENT. Model access by agent identity instead of user identity.
+# Part 08, step 10: EXPERIMENT. Model access by agent identity instead of user identity.
 # The agent authenticates with an Agent Substrate Actor JWT (ES256, issuer https://idp.ate-system.svc).
 # Its claims name the namespace (actor.ate.dev.atespace) and the session, NOT the agent.
 #   team-model         per-team rule on the atespace claim (the claim is documented; the gateway CEL is unverified)
 #   via-gateway-actor  per-team ModelConfig: one shared audience
 #   agent-only-model   per-agent rule on a distinct audience that one ModelConfig requests (unverified)
 #   via-gateway-actor-gw-actor-test  the per-agent ModelConfig that requests that audience
-# Prerequisites in lab 08 step 10: ConfigMap substrate-idp-ca and a second JWT provider on the gateway.
+# Prerequisites in part 08 step 10: ConfigMap substrate-idp-ca and a second JWT provider on the gateway.
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayBackend
 metadata: { name: substrate-idp, namespace: ${GATEWAY_NS} }
@@ -42,7 +42,7 @@ spec:
 # The atespace claim is set by Agent Substrate (the namespace of the Agent), which stops a ModelConfig in
 # another namespace from requesting the same audience. Inside ${KAGENT_NS}, the check is only as strong as
 # the Kubernetes RBAC on ModelConfig there: only the platform team may create or edit them.
-# jwt.aud may be a list or a string. The gateway provider for this issuer also validates aud (lab 08 step 10).
+# jwt.aud may be a list or a string. The gateway provider for this issuer also validates aud (part 08 step 10).
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata: { name: agent-only-model, namespace: ${GATEWAY_NS} }
@@ -78,7 +78,7 @@ spec:
 # Per-agent attempt: a second audience that only this agent's ModelConfig asks for.
 # Anyone who may create AgentTemplates in this namespace can reference this ModelConfig, and anyone who
 # may write ModelConfigs here can request this audience. So the audience proves "a template that uses a
-# ModelConfig asking for it", not "this Agent". Restrict both with Kubernetes RBAC (lab 08 notes).
+# ModelConfig asking for it", not "this Agent". Restrict both with Kubernetes RBAC (part 08 notes).
 apiVersion: api.kagent.dev/v1alpha3
 kind: ModelConfig
 metadata: { name: via-gateway-actor-gw-actor-test, namespace: ${KAGENT_NS} }

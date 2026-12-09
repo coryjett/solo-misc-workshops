@@ -2,25 +2,25 @@
 
 Claude Code and Codex use models and tools only through the gateway, as the signed-in Entra user, and GitHub tools run with each user's own GitHub credential.
 
-**Type:** Do · **Time:** 90 min · **Proves:** Claude Code and Codex through the gateway; GitHub tools per user
+**Time:** 90 min · **Proves:** Claude Code and Codex through the gateway; GitHub tools per user
 
 ## Goal
 
 - Claude Code and Codex send model traffic to the gateway; provider keys stay in the gateway.
 - Only Entra groups you allow can use them (developer: 200, user group: 403).
-- Both clients use one governed MCP URL (lab 05) for tools.
+- Both clients use one governed MCP URL (part 05) for tools.
 - GitHub's MCP server sits behind the gateway; each user connects their own GitHub account once, and the gateway injects that credential per call.
 - Success: model and tool calls from both clients appear in the gateway log under the user's name; a GitHub tool call returns that user's GitHub data.
 
 ## Before you start
 
-- Labs 04, 05 and 08 done (Entra tokens, `entra-jwks` backend, governed MCP at `/mcp`, Secret `openai-key`).
-- Lab 11 or 08 identity attributes on the access log, so lines show `user`.
+- Parts 04, 05 and 08 done (Entra tokens, `entra-jwks` backend, governed MCP at `/mcp`, Secret `openai-key`).
+- Part 11 or 08 identity attributes on the access log, so lines show `user`.
 - Claude Code and the Codex CLI installed on a test machine.
 - For GitHub (steps 5 to 7): rights to register a GitHub OAuth app, a PostgreSQL database for the identity service, and the agentgateway UI signing users in with Entra.
-- After lab 03: the identity service settings in step 5 are Helm values of the `enterprise-agentgateway` release. Put them in its values file in Git (see the README).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `AGW_ENT_NS` and `TENANT_ID` from it, and `DEV_TOKEN` and `USER_TOKEN` from lab 04 in your shell.
-- New variables in this lab:
+- After part 03: the identity service settings in step 5 are Helm values of the `enterprise-agentgateway` release. Put them in its values file in Git (see the README).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `AGW_ENT_NS` and `TENANT_ID` from it, and `DEV_TOKEN` and `USER_TOKEN` from part 04 in your shell.
+- New variables in this part:
 
 ```bash
 export CLAUDE_MODEL="claude-haiku-4-5"            # a model your Anthropic account serves
@@ -103,13 +103,13 @@ claude mcp add --transport http governed "$GW_URL/mcp"
 claude    # then type /mcp, pick "governed", and sign in with Entra in the browser
 ```
 
-- **See:** Claude Code signs in through the gateway's Entra bridge from lab 05 and lists the tools the developer's groups allow.
+- **See:** Claude Code signs in through the gateway's Entra bridge from part 05 and lists the tools the developer's groups allow.
 - For Codex, add the same URL as an MCP server in `~/.codex/config.toml` (see the Codex MCP documentation for the exact keys and its sign-in support). _Unverified._
 - Tool calls show in the gateway log with `mcp_tool` and `user`, next to the model calls from steps 2 and 3.
 
 **5. GitHub OAuth app and the identity service** _Entra tenant_
 
-- GitHub needs its own OAuth app. Entra cannot issue GitHub tokens, and on-behalf-of (lab 06) does not apply to GitHub.
+- GitHub needs its own OAuth app. Entra cannot issue GitHub tokens, and on-behalf-of (part 06) does not apply to GitHub.
 - Register a GitHub OAuth app. Callback URL: `${AGW_UI_URL}/api/connectors/v1/callback`.
 - Set up the identity service as in "Set up the identity service": PostgreSQL and its URL Secret, `installIdentityConfigCRD=true` on the CRD chart, `identity.enabled=true`, and the UI with `ui.features.connectors: true` signing users in with Entra (`ui.oidc.issuer` = `$ENTRA_ISSUER`).
 - **Run:**
@@ -163,8 +163,8 @@ mcp_tools "$USER_TOKEN" /github/mcp | head      # the user group is not allowed 
 **8. Coding agents inside kagent: what to use**
 
 - kagent's `claude` and `codex` harnesses reject `tokenPassthrough` on both ModelConfig and RemoteMCPServer, so they cannot call the gateway as the end user.
-- For per-user identity, use the local clients (steps 2 to 4) or a Go-runtime kagent agent with `tokenPassthrough` (lab 08).
-- A `claude` or `codex` harness agent can still use the gateway with its own identity (`actorJwt`, lab 08), which names the namespace and session, not the user.
+- For per-user identity, use the local clients (steps 2 to 4) or a Go-runtime kagent agent with `tokenPassthrough` (part 08).
+- A `claude` or `codex` harness agent can still use the gateway with its own identity (`actorJwt`, part 08), which names the namespace and session, not the user.
 
 ## Check
 
@@ -188,12 +188,12 @@ unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN AGENTGATEWAY_API_KEY
 
 ## Notes
 
-- Interactive elicitation (the older per-user credential flow, "Elicit a GitHub credential") is deprecated in 2026.11.1 in favor of connectors. This lab uses connectors.
+- Interactive elicitation (the older per-user credential flow, "Elicit a GitHub credential") is deprecated in 2026.11.1 in favor of connectors. This part uses connectors.
 - Connectors are not supported on `custom` MCP targets. Renaming the backend or target changes the grant audience; users connect again.
-- `/claude` and `/codex` with a URL rewrite are this lab's layout, chosen so they sit beside lab 08's models; the client docs use a `/` route. _Unverified._
+- `/claude` and `/codex` with a URL rewrite are this part's layout, chosen so they sit beside part 08's models; the client docs use a `/` route. _Unverified._
 - The Anthropic backend uses no pinned model, so Claude Code chooses models. Pin one (`anthropic.model`) or add an authorization rule on the model if only some models are allowed.
-- Budgets from lab 12 apply here too: coding agents are often the largest LLM spend per user.
-- For production, add the GitHub target (with its `entConnector`) to the lab 05 `governed-mcp` backend, so developers keep one MCP URL. This lab keeps it separate to leave lab 05 untouched.
+- Budgets from part 12 apply here too: coding agents are often the largest LLM spend per user.
+- For production, add the GitHub target (with its `entConnector`) to the part 05 `governed-mcp` backend, so developers keep one MCP URL. This part keeps it separate to leave part 05 untouched.
 - _Unverified:_ the identity service with Entra (issuer, audiences, UI login). It follows the Keycloak-based guide.
 - GitHub OAuth scopes (`read:user`, `repo`) decide what the tools can do; choose the smallest set your developers need.
 

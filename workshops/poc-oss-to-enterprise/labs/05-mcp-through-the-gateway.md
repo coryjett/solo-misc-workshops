@@ -2,7 +2,7 @@
 
 One governed MCP endpoint federates several MCP servers and a REST API, filters tools by Entra group, and lets developers sign in without handling tokens.
 
-**Type:** Do · **Time:** 90 min · **Proves:** One governed MCP endpoint; tools by group; developers connect without handling tokens
+**Time:** 90 min · **Proves:** One governed MCP endpoint; tools by group; developers connect without handling tokens
 
 ## Goal
 
@@ -14,8 +14,8 @@ One governed MCP endpoint federates several MCP servers and a REST API, filters 
 
 ## Before you start
 
-- Lab 04 done: `entra-jwks` backend exists; `DEV_TOKEN` and `USER_TOKEN` work (re-run lab 04 step 3 if they expired, after about an hour).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS` (namespace for the sample systems) and `MCP_CLIENT_ID` (see **What your Entra tenant needs**) from it. No other new variables.
+- Part 04 done: `entra-jwks` backend exists; `DEV_TOKEN` and `USER_TOKEN` work (re-run part 04 step 3 if they expired, after about an hour).
+- `source env.sh`. This part uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS` (namespace for the sample systems) and `MCP_CLIENT_ID` (see **What your Entra tenant needs**) from it. No other new variables.
 - To use your own MCP servers, replace the targets in `manifests/05-governed-mcp.yaml`. Keep one target per system.
 
 ### What your Entra tenant needs
@@ -63,7 +63,7 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" get enterpriseagentgatewaybackend gov
 
 - **See:**
   - `Accepted=True`.
-  - Until step 3 only the Gateway-wide `entra-jwt` from lab 04 protects `/mcp`: a valid token, no MCP sign-in, no group rule. If you narrowed `entra-jwt` to selected routes, `/mcp` is open until step 3.
+  - Until step 3 only the Gateway-wide `entra-jwt` from part 04 protects `/mcp`: a valid token, no MCP sign-in, no group rule. If you narrowed `entra-jwt` to selected routes, `/mcp` is open until step 3.
 
 **3. Turn on Entra sign-in for MCP clients**
 
@@ -177,13 +177,13 @@ claude mcp remove governed
 - **Redirect URI errors:** `AADSTS50011` means a missing callback path. `AADSTS7000218` means the app is treated as confidential: its redirects must be on the **Mobile and desktop applications** platform.
 - **One app or two.** The Solo docs test a single app that is both the API and the MCP client. A separate public client, as here, is standard Entra practice. _Unverified:_ the separate client with the gateway's sign-in bridge.
 - **Sign-in works but 401:** decode the token; `iss` must equal `ENTRA_ISSUER`. A `sts.windows.net` issuer means the API app still issues v1 tokens.
-- **Sign-in works but 403:** the user is in none of the three groups, or the token has no `groups` claim (overage, see lab 04).
+- **Sign-in works but 403:** the user is in none of the three groups, or the token has no `groups` claim (overage, see part 04).
 - **`tools/list` is filtered per caller.** Tools a user may not call are absent, not greyed out.
 - **Guardrails run after authorization** and for every caller. They are data rules, not access rules.
-- **Search and Code tool modes** (lab 13) need the same authorization and guardrail policies on their own backend.
+- **Search and Code tool modes** (part 13) need the same authorization and guardrail policies on their own backend.
 - **OpenAPI schema:** a broken schema is accepted by the control plane but makes new proxy pods fail to start. Validate before applying.
-- **Agents (kagent) use the same endpoint in lab 08**, with the user's token passed through.
-- **This route has its own `jwtAuthentication`**, which replaces the Gateway-wide `entra-jwt` from lab 04 on `/mcp`. When lab 08 adds the kagent audience to `entra-jwt`, add it to `governed-mcp-signin` as well.
+- **Agents (kagent) use the same endpoint in part 08**, with the user's token passed through.
+- **This route has its own `jwtAuthentication`**, which replaces the Gateway-wide `entra-jwt` from part 04 on `/mcp`. When part 08 adds the kagent audience to `entra-jwt`, add it to `governed-mcp-signin` as well.
 
 ## References
 

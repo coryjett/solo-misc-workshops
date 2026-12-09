@@ -1,8 +1,8 @@
-# Lab 08: put the caller's identity on every gateway access log line (LLM, MCP and A2A).
-# If lab 11 or your own config already sets frontend.accessLog on this Gateway, merge these attributes
+# Part 08: put the caller's identity on every gateway access log line (LLM, MCP and A2A).
+# If part 11 or your own config already sets frontend.accessLog on this Gateway, merge these attributes
 # into that policy instead of applying a second one.
 # Entra v2 access tokens carry preferred_username and oid; v1 tokens carry upn and oid.
-# actor_ns is set only for Agent Substrate Actor tokens (lab 08 step 10, experiment).
+# actor_ns is set only for Agent Substrate Actor tokens (part 08 step 10, experiment).
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy
 metadata: { name: access-log-identity, namespace: ${GATEWAY_NS} }

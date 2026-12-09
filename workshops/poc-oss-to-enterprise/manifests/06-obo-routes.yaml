@@ -1,4 +1,4 @@
-# Lab 06. Two MCP backends on the same server, one per downstream audience:
+# Part 06. Two MCP backends on the same server, one per downstream audience:
 #   /obo/mcp   : gateway exchanges the user token for a token for YOUR downstream API (DOWNSTREAM_APP_ID)
 #   /graph/mcp : gateway exchanges the user token for a Microsoft Graph token (OneDrive / profile read)
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1

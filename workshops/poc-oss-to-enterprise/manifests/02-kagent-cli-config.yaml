@@ -1,7 +1,7 @@
-# kagent CLI configuration for lab 02.
+# kagent CLI configuration for part 02.
 # Used only to export the Helm commands and values: kagent --config <this file> install --dry-run ...
 # Relative values file paths resolve from the directory of this file.
-# Rendered with envsubst in lab 02 (step 4).
+# Rendered with envsubst in part 02 (step 4).
 install:
   defaultModelProvider: OpenAI
   kagent:
