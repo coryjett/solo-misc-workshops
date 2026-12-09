@@ -17,7 +17,7 @@ Every model request is priced, attributed to a team and a user, and refused once
 
 - Labs 04 and 08 done: Entra tokens validated at the Gateway; models `standard` and `premium` published by lab 08.
 - The agentgateway UI installed, with proxy traces reaching its collector: either lab 11 step 6, or step 2 here.
-- Two test users: `DEV_TOKEN` (developer group) and `USER_TOKEN` (user group), from lab 04 step 5.
+- Two test users: `DEV_TOKEN` (developer group) and `USER_TOKEN` (user group), from lab 04 step 3.
 - After lab 03: step 1 changes the `enterprise-agentgateway` Helm release. Put those values in its values file in Git instead (see the README).
 - `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `AGW_ENT_NS` and `STANDARD_MODEL_ID` (lab 08) from it.
 - New in this lab (shell only, derived from `USER_TOKEN`):

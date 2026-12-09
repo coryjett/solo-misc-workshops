@@ -14,9 +14,20 @@ One governed MCP endpoint federates several MCP servers and a REST API, filters 
 
 ## Before you start
 
-- Lab 04 done: `entra-jwks` backend exists; `DEV_TOKEN` and `USER_TOKEN` work (re-run lab 04 step 5 if they expired, after about an hour).
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS` (namespace for the sample systems) and `MCP_CLIENT_ID` (filled in at step 3) from it. No other new variables.
+- Lab 04 done: `entra-jwks` backend exists; `DEV_TOKEN` and `USER_TOKEN` work (re-run lab 04 step 3 if they expired, after about an hour).
+- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS` (namespace for the sample systems) and `MCP_CLIENT_ID` (see **What your Entra tenant needs**) from it. No other new variables.
 - To use your own MCP servers, replace the targets in `manifests/05-governed-mcp.yaml`. Keep one target per system.
+
+### What your Entra tenant needs
+
+- **MCP client app:** single tenant; its client ID in `MCP_CLIENT_ID`.
+  - Platform **Mobile and desktop applications** (public client, PKCE), with no **Web** redirect. A Web redirect makes it a confidential client, and Entra then asks for a secret that MCP clients do not have.
+  - Redirect URIs (the path must match exactly; Entra ignores the port of a loopback URI):
+    - Claude Code: `http://localhost/callback`
+    - MCP Inspector: `http://localhost/oauth/callback` and `http://localhost/oauth/callback/debug`
+    - VS Code: its callback URI from the VS Code MCP documentation. _Unverified._
+  - Delegated permission `access_as_user` on the gateway API app (`API_CLIENT_ID`), with admin consent granted.
+- Set these up with your Entra administrator; see References.
 
 ## Steps
 
@@ -52,28 +63,9 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" get enterpriseagentgatewaybackend gov
 
 - **See:**
   - `Accepted=True`.
-  - Until step 4 only the Gateway-wide `entra-jwt` from lab 04 protects `/mcp`: a valid token, no MCP sign-in, no group rule. If you narrowed `entra-jwt` to selected routes, `/mcp` is open until step 4.
+  - Until step 3 only the Gateway-wide `entra-jwt` from lab 04 protects `/mcp`: a valid token, no MCP sign-in, no group rule. If you narrowed `entra-jwt` to selected routes, `/mcp` is open until step 3.
 
-**3. Register the MCP client app** _Entra tenant_
-
-- New registration, single tenant. Client ID into `MCP_CLIENT_ID`.
-- Platform **Mobile and desktop applications** (public client, PKCE). Not **Web**: a Web redirect makes it a confidential client, and Entra then asks for a secret that MCP clients do not have.
-- Redirect URIs, path must match exactly; Entra ignores the port of a loopback URI:
-  - Claude Code: `http://localhost/callback`
-  - MCP Inspector: `http://localhost/oauth/callback` and `http://localhost/oauth/callback/debug`
-  - VS Code: see the VS Code MCP documentation for its callback URI. _Unverified._
-- **API permissions**: `access_as_user` on the gateway API app (`API_CLIENT_ID`), then **Grant admin consent**.
-- The Solo docs test a single app that is both the API and the MCP client. A separate public client, as here, is standard Entra practice. _Unverified:_ the separate client with the gateway's sign-in bridge.
-- **Run:**
-
-```bash
-az ad app show --id "$MCP_CLIENT_ID" --query '{redirects: publicClient.redirectUris, web: web.redirectUris}' -o json
-```
-
-- **See:**
-  - `redirects` lists the loopback callbacks; `web` is empty.
-
-**4. Turn on Entra sign-in for MCP clients**
+**3. Turn on Entra sign-in for MCP clients**
 
 - `jwtAuthentication.mcp.provider: Entra` makes the gateway:
   - serve the OAuth discovery documents MCP clients look for;
@@ -99,7 +91,7 @@ curl -s "$GW_URL/.well-known/oauth-authorization-server/mcp" \
   - All three endpoints point back to the gateway; `code_challenge_methods_supported` is `["S256"]`.
   - Behind a load balancer that rewrites the host, the URLs may show the internal address. Then set `authorizationServers` to the one external URL (see Notes).
 
-**5. Filter tools by group**
+**4. Filter tools by group**
 
 | Group | Tools |
 |---|---|
@@ -116,7 +108,7 @@ envsubst < manifests/05-tool-authz.yaml | kubectl --context "$KCTX" apply -f -
 - **See:**
   - `enterpriseagentgatewaypolicy.enterpriseagentgateway.solo.io/governed-mcp-tool-authz created`.
 
-**6. Optional: guardrails for everyone**
+**5. Optional: guardrails for everyone**
 
 - Rejects any tool whose name contains `delete` or `Delete`, even for admins.
 - Masks e-mail addresses in tool results.
@@ -127,9 +119,9 @@ envsubst < manifests/05-guardrails.yaml | kubectl --context "$KCTX" apply -f -
 ```
 
 - **See:**
-  - In step 8, an admin calling `petstore_deletePet` gets `Blocked by policy: destructive tools are not available to AI clients`.
+  - An admin calling `petstore_deletePet` gets `Blocked by policy: destructive tools are not available to AI clients`.
 
-**7. Connect Claude Code and VS Code** _Entra tenant_
+**6. Connect Claude Code and VS Code** _Entra tenant_
 
 - Developers configure the URL only: no client ID, no secret, no token.
 - **Run:**
@@ -182,7 +174,8 @@ claude mcp remove governed
 - **Discovery paths must be on the route.** Without the two `/.well-known/...` matches, clients fail with `Dynamic Client Registration rejected (HTTP 404)`.
 - **Do not set `authorizationServers` to Entra.** Clients then skip the bridge and fail with `does not support dynamic client registration` or `AADSTS9010010`.
 - **External URL differs from what the gateway sees?** Set `mcp.resourceMetadata.authorizationServers` to exactly one external URL of the MCP route, such as `https://agents.example.internal/mcp`.
-- **Redirect URI errors:** `AADSTS50011` means a missing callback path. `AADSTS7000218` means the app is treated as confidential; move the redirect to **Mobile and desktop applications**.
+- **Redirect URI errors:** `AADSTS50011` means a missing callback path. `AADSTS7000218` means the app is treated as confidential: its redirects must be on the **Mobile and desktop applications** platform.
+- **One app or two.** The Solo docs test a single app that is both the API and the MCP client. A separate public client, as here, is standard Entra practice. _Unverified:_ the separate client with the gateway's sign-in bridge.
 - **Sign-in works but 401:** decode the token; `iss` must equal `ENTRA_ISSUER`. A `sts.windows.net` issuer means the API app still issues v1 tokens.
 - **Sign-in works but 403:** the user is in none of the three groups, or the token has no `groups` claim (overage, see lab 04).
 - **`tools/list` is filtered per caller.** Tools a user may not call are absent, not greyed out.
@@ -202,3 +195,5 @@ claude mcp remove governed
 - Claude Code (MCP client): https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/mcp/clients/claude-code/
 - VS Code (MCP client): https://docs.solo.io/agentgateway/kubernetes/2026.11.1/integrations/mcp/clients/vscode/
 - CEL expressions: https://docs.solo.io/agentgateway/kubernetes/2026.11.1/reference/cel/
+- Register an application in Microsoft Entra ID: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+- Configure a client application to access a web API: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis

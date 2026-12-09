@@ -16,7 +16,7 @@ A web front end reaches every agent through agentgateway over A2A: kagent agents
 
 - Lab 08 done (`gw-assistant` Ready, gateway accepts kagent tokens) and lab 09 done (`deep-research` Ready).
 - Lab 04's kagent RBAC lets the dev and user groups view agents and use sessions. The controller still applies it behind the gateway.
-- Front-door tokens: lab 04's `DEV_TOKEN` (dev group) and `USER_TOKEN` (user group only), audience `${API_CLIENT_ID}`. Refresh them if older than an hour (lab 04 step 5).
+- Front-door tokens: lab 04's `DEV_TOKEN` (dev group) and `USER_TOKEN` (user group only), audience `${API_CLIENT_ID}`. Refresh them if older than an hour (lab 04 step 3).
 - Lab 04's `entra-jwks` backend exists. `KAGENT_DEV_TOKEN` from lab 08 is in your shell (step 1).
 - After lab 03: steps 1 and 2 change the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
 - `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE` and `KAGENT_RELEASE` from it.

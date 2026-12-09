@@ -14,6 +14,7 @@ A self-run, four-week proof-of-concept guide for a platform team that already ru
 - Every `kubectl` command passes `--context "$KCTX"` and every `helm` command passes `--kube-context "$KCTX"`. The `kagent` CLI, `kubectl ate` and the exported `install.sh` in lab 02 have no context flag; lab 02 says when to check the current context.
 - **After lab 03, Argo CD owns the Helm releases.** Later labs show `helm upgrade --reuse-values` so each change is easy to read. With Argo CD, put the same values in that release's values file in Git and merge the change instead, or Argo CD reverts it. New objects that a lab applies with `kubectl` belong in `config/` in Git for the same reason.
 - **What has been run and what has not.** Every manifest was checked against the product's published API schemas for these versions. The migration path of labs 01 and 02 runs end to end on a kind cluster in CI ([`test/`](test/), weekly and on change): open source agentgateway v1.8.1 to Enterprise v2026.11.1 with both cutovers, and open source kagent 1.0.1 to Enterprise 2026.11.2 with agents exported and re-applied. Steps marked _Entra tenant_ need your real tenant and were checked against the product docs only. Anything a lab marks _Unverified_ has not been run by Solo: treat it as the first thing to test in your environment, and tell us what you see.
+  - Entra tenant setup in labs 04 to 06 is described as the end state needed, not as steps, because it was not run against a real tenant.
 
 ## Plan
 
@@ -46,5 +47,5 @@ A self-run, four-week proof-of-concept guide for a platform team that already ru
 
 - Trial licenses: one for agentgateway Enterprise, one for kagent Enterprise. Agent Substrate also needs the agentgateway license.
 - Cluster: Kubernetes 1.34 or newer, a default StorageClass, room for about 8 vCPU and 16 GiB beyond what runs today.
-- Entra: rights to create app registrations and grant admin consent in a test tenant.
+- Entra: a test tenant, and an Entra administrator who can set up the app registrations, groups and admin consent that labs 04 to 06 list under **What your Entra tenant needs**.
 - Tools: `kubectl`, `helm` 3.14+, `jq`, `yq` (v4), `envsubst`, the `kagent` CLI `2026.11.2`, and Argo CD if you use it.

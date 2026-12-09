@@ -14,16 +14,20 @@ The gateway and kagent accept Entra ID tokens, and what a user may do follows th
 ## Before you start
 
 - Labs 01 and 02 done: Enterprise agentgateway owns your Gateway; kagent Enterprise is installed.
-- Rights in a test tenant to create app registrations, security groups and grant admin consent.
+- A test tenant with the app registrations, groups and consent listed under **What your Entra tenant needs** below.
 - Two test users: one in the developer group, one only in the user group.
-- `az` CLI signed in to the test tenant (`az login --tenant "$TENANT_ID" --allow-no-subscriptions`).
-- After lab 03: step 6 changes the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
-- `source env.sh`. This lab fills in the Entra section of `env.sh` as you register apps, then uses `GATEWAY_NS`, `GW_URL`, `KAGENT_UI_URL`, `KAGENT_CLIENT_SECRET`, `CLI_CLIENT_ID`, and the derived `ENTRA_ISSUER` and `KAGENT_AUDIENCE`. Re-run `source env.sh` after each change.
-- No other new variables. `DEV_TOKEN` and `USER_TOKEN` (step 5) live in your shell only; later labs reuse them.
+- `az` CLI signed in to the test tenant (`az login --tenant "$TENANT_ID" --allow-no-subscriptions`), for the tokens in step 3.
+- After lab 03: step 4 changes the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
+- `source env.sh`. Fill in its Entra section with the IDs from your tenant. This lab uses `GATEWAY_NS`, `GW_URL`, `KAGENT_UI_URL`, `KAGENT_CLIENT_SECRET`, `CLI_CLIENT_ID`, and the derived `ENTRA_ISSUER` and `KAGENT_AUDIENCE`. Re-run `source env.sh` after each change.
+- No other new variables. `DEV_TOKEN` and `USER_TOKEN` (step 3) live in your shell only; later labs reuse them.
 
 ```bash
 echo "issuer=$ENTRA_ISSUER kagent-audience=$KAGENT_AUDIENCE gateway-ns=$GATEWAY_NS url=$GW_URL"
+curl -s "${ENTRA_ISSUER%/}/.well-known/openid-configuration" | jq -r '.issuer, .jwks_uri'
 ```
+
+- The discovery document prints your tenant's issuer and `https://login.microsoftonline.com/<tenant>/discovery/v2.0/keys`.
+- For v1, the discovery document lives under `https://login.microsoftonline.com/<tenant>/.well-known/openid-configuration`, not under `sts.windows.net` (check in your tenant).
 
 ### Entra app registrations used across labs 04 to 07
 
@@ -36,56 +40,34 @@ echo "issuer=$ENTRA_ISSUER kagent-audience=$KAGENT_AUDIENCE gateway-ns=$GATEWAY_
 | MCP clients (lab 05) | Public client, **Mobile and desktop** platform | Claude Code and VS Code sign-in | `MCP_CLIENT_ID` |
 | Downstream API (lab 06) | Web API, scope `access_as_user` | OBO target | `DOWNSTREAM_APP_ID` |
 
+### What your Entra tenant needs
+
+- **Gateway API app:** single tenant, no redirect URI; its client ID in `API_CLIENT_ID`.
+  - Application ID URI `api://<client-id>`.
+  - Delegated scope `access_as_user`, consent by admins and users.
+  - The Azure CLI (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`) is an authorized client application of `access_as_user`, so `az` can get tokens for this API.
+  - Access token version matches `TOKEN_VERSION`: `2` for v2; `null` or `1` for v1.
+  - App role `Gateway.Admin` (member types users and groups), assigned to your admin users or group.
+  - Groups claim in the access token, as group object IDs (security groups).
+  - To avoid group overage, the claim is limited to groups assigned to the application, and the three POC groups are assigned (check in your tenant: this may need Entra ID P1).
+- **Groups:** three security groups (admin, developer, user); their object IDs in `ADMIN_GROUP_OBJECT_ID`, `DEV_GROUP_OBJECT_ID` and `USER_GROUP_OBJECT_ID`.
+- **kagent controller app:** single tenant, no redirect URI; its client ID in `KAGENT_CLIENT_ID`.
+  - A client secret; its value in `KAGENT_CLIENT_SECRET`.
+  - Application ID URI `api://<client-id>`, scope `kagent`.
+  - Same access token version and groups claim as the gateway API app.
+  - The Azure CLI is an authorized client application of the `kagent` scope too, for the kagent-audience tokens in lab 08.
+- **kagent UI app:** **Single-page application** platform; its client ID in `KAGENT_UI_CLIENT_ID`.
+  - SPA redirect URIs `${KAGENT_UI_URL}/callback` (with your base path before `/callback` if the UI is served under one) and `${KAGENT_UI_URL}` (sign-out).
+  - Delegated permission on the controller app's `kagent` scope, with admin consent granted. Without consent, sign-in fails with `AADSTS65001`.
+  - Groups claim, same as the controller app.
+- **CLI app (optional):** public client flows allowed; its client ID in `CLI_CLIENT_ID`.
+  - Delegated permissions `access_as_user` on the gateway API app and `kagent` on the controller app, with admin consent granted.
+- `TENANT_ID` is the tenant GUID, not a domain.
+- Set these up with your Entra administrator; see References.
+
 ## Steps
 
-**1. Register the gateway API app** _Entra tenant_
-
-- In the Entra admin center, **App registrations > New registration**, single tenant, no redirect URI. Put its client ID in `API_CLIENT_ID`.
-- **Expose an API**: set the Application ID URI to the default `api://<client-id>`.
-- **Add a scope**: `access_as_user`, consent by admins and users.
-- **Add a client application**: the Azure CLI app ID `04b07795-8ddb-461a-bbee-02f9e1bf7b46`, with the `access_as_user` scope. This lets `az` request tokens for this API.
-- **Manifest**: set the access token version to match `TOKEN_VERSION`. New manifest format: `"requestedAccessTokenVersion": 2`. Old format: `"accessTokenAcceptedVersion": 2`. Empty (`null`) means v1.
-- **App roles**: create `Gateway.Admin` (allowed member types: users/groups). Assign it in **Enterprise applications > (this app) > Users and groups**.
-- **Token configuration > Add groups claim**: security groups, **Group ID** for the access token. To avoid overage, choose **Groups assigned to the application** and assign your three groups to the app (check in your tenant: this option and group assignment may need Entra ID P1).
-- **Run:**
-
-```bash
-az ad app show --id "$API_CLIENT_ID" --query '{
-  uri: identifierUris, version: api.requestedAccessTokenVersion,
-  scopes: api.oauth2PermissionScopes[].value, roles: appRoles[].value,
-  groupsClaim: groupMembershipClaims }' -o json
-```
-
-- **See:**
-  - `uri` is `["api://<API_CLIENT_ID>"]`.
-  - `version` is `2` for `TOKEN_VERSION=v2`, `null` or `1` for v1.
-  - `scopes` has `access_as_user`; `roles` has `Gateway.Admin`.
-  - `groupsClaim` is `ApplicationGroup` (groups assigned to the app) or `SecurityGroup` (check in your tenant: the exact value names come from the Microsoft Graph application schema).
-
-**2. Register the kagent apps** _Entra tenant_
-
-- **kagent controller**: new registration, single tenant, no redirect URI. Client ID into `KAGENT_CLIENT_ID`.
-  - **Certificates & secrets**: new client secret. Copy the **Value** into `KAGENT_CLIENT_SECRET`.
-  - **Expose an API**: Application ID URI `api://<client-id>`, scope `kagent`.
-  - **Manifest**: same token version as the gateway app.
-  - **Token configuration**: add the groups claim (Group ID, access token), same as step 1.
-- **kagent UI**: new registration, platform **Single-page application**, redirect URI `${KAGENT_UI_URL}/callback` (add your base path before `/callback` if the UI is served under one). Client ID into `KAGENT_UI_CLIENT_ID`.
-  - Add `${KAGENT_UI_URL}` as a second SPA redirect URI for sign-out.
-  - **API permissions**: add the controller app's `kagent` scope, then **Grant admin consent**. Without consent, sign-in fails with `AADSTS65001`.
-  - **Token configuration**: add the groups claim here too.
-- **CLI (optional)**: new registration, **Authentication > Allow public client flows: Yes**. API permissions: `access_as_user` on the gateway API app and `kagent` on the controller app, with admin consent. Client ID into `CLI_CLIENT_ID`.
-- **Run:**
-
-```bash
-az ad app show --id "$KAGENT_UI_CLIENT_ID" --query 'spa.redirectUris' -o json
-curl -s "${ENTRA_ISSUER%/}/.well-known/openid-configuration" | jq -r '.issuer, .jwks_uri'
-```
-
-- **See:**
-  - The SPA redirect list contains `${KAGENT_UI_URL}/callback`.
-  - The discovery document prints your tenant's issuer and `https://login.microsoftonline.com/<tenant>/discovery/v2.0/keys` (check in your tenant: for v1 the discovery document lives under `https://login.microsoftonline.com/<tenant>/.well-known/openid-configuration`, not under `sts.windows.net`).
-
-**3. Create the JWKS backend and a test route**
+**1. Create the JWKS backend and a test route**
 
 - **Run:**
 
@@ -100,7 +82,7 @@ curl -s -o /dev/null -w '%{http_code}\n' "$GW_URL/entra-check"
   - `agentgatewaybackend.agentgateway.dev/entra-jwks created`.
   - The curl prints `200`: the route works before any auth is added.
 
-**4. Require an Entra token on the Gateway, and a group on the test route**
+**2. Require an Entra token on the Gateway, and a group on the test route**
 
 - `entra-jwt` targets the whole Gateway: every route now needs a valid Entra token. Lab 08 uses this policy by name.
 - If other routes on this Gateway must stay open during the POC, edit `targetRefs` in `04-entra-jwt-policy.yaml` to list only the HTTPRoutes you choose.
@@ -132,7 +114,7 @@ Issuer and audience by token version:
 - A mismatch between the policy `issuer` and the token `iss` fails with `Error(InvalidIssuer)`.
 - The Solo Entra IdP page says `aud` is `api://<client-id>`. That is true for v1 tokens only.
 
-**5. Get tokens for two users** _Entra tenant_
+**3. Get tokens for two users** _Entra tenant_
 
 - `AZURE_CONFIG_DIR` keeps two `az` sign-ins apart (standard Azure CLI behavior; check in your tenant).
 - **Run:**
@@ -167,10 +149,10 @@ export DEV_TOKEN=$(curl -s "https://login.microsoftonline.com/${TENANT_ID}/oauth
 - **See:**
   - `iss` equals `$ENTRA_ISSUER`; `aud` is `$API_CLIENT_ID` (v2) or `api://$API_CLIENT_ID` (v1).
   - `groups` is a list of GUIDs. The developer token contains `$DEV_GROUP_OBJECT_ID`.
-  - No `groups` but `_claim_names` present means group overage. Fix: groups assigned to the application, or app roles (step 1).
-  - Tokens for the kagent API audience (used in lab 08): same commands with `--resource "api://${KAGENT_CLIENT_ID}"`, after adding the Azure CLI as a client application of the `kagent` scope on the controller app (as in step 1).
+  - No `groups` but `_claim_names` present means group overage. Fix: groups assigned to the application, or app roles (see **What your Entra tenant needs**).
+  - Tokens for the kagent API audience (used in lab 08): same commands with `--resource "api://${KAGENT_CLIENT_ID}"`. This needs the Azure CLI authorized for the `kagent` scope (see **What your Entra tenant needs**).
 
-**6. Sign kagent in through Entra**
+**4. Sign kagent in through Entra**
 
 - **Run:**
 
@@ -191,7 +173,7 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" get pods -l app.kubernetes.io/componen
   - Opening `$KAGENT_UI_URL` redirects to the Microsoft sign-in page.
   - After sign-in, `/profile` in the UI shows your Entra issuer and user.
 
-**7. Grant kagent access by group**
+**5. Grant kagent access by group**
 
 - **Warning:** the first `EnterpriseKagentRBACPolicy` ends default open access for **all** users, admins included. Apply the admin policy first.
 - A policy that fails validation still counts as a policy.
@@ -261,3 +243,6 @@ kubectl --context "$KCTX" delete -f <(envsubst < manifests/04-entra-check-route.
 - Set up an identity provider (kagent): https://docs.solo.io/kagent/latest/security/idp/
 - Control access to resources (kagent): https://docs.solo.io/kagent/latest/security/policies/
 - Microsoft identity platform access tokens: https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+- Register an application in Microsoft Entra ID: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+- Configure an application to expose a web API: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-expose-web-apis
+- Configure a client application to access a web API: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis

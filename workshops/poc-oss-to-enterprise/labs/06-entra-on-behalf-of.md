@@ -18,7 +18,23 @@ The gateway trades the user's Entra token for a new Entra token for each downstr
 - Lab 05 step 1 done (namespace `$TOOLS_NS` exists), and `manifests/05-mcp-helpers.sh` available.
 - `MIDTIER_CLIENT_ID` equals `API_CLIENT_ID` (the default in `env.example`). The user token's `aud` must be this app.
 - Egress from `$TOOLS_NS` to `graph.microsoft.com`, and from the gateway proxy to `login.microsoftonline.com`.
-- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS`, `DOWNSTREAM_APP_ID` (step 1) and `MIDTIER_CLIENT_SECRET` (step 2; skip it if you use a certificate) from it. No other new variables.
+- `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `ENTRA_ISSUER`, `TOOLS_NS`, `DOWNSTREAM_APP_ID` and `MIDTIER_CLIENT_SECRET` (skip it if you use a certificate) from it. Both come from **What your Entra tenant needs**. No other new variables.
+
+### What your Entra tenant needs
+
+- **Downstream API app:** single tenant, no redirect URI; its client ID in `DOWNSTREAM_APP_ID`.
+  - Application ID URI `api://<client-id>`.
+  - Delegated scope `access_as_user`, consent by admins and users.
+  - Access token version is the one your downstream service validates: `2` gives `aud` = bare client ID; `null` or `1` gives `aud` = `api://<client-id>`.
+- **Mid-tier app** (`MIDTIER_CLIENT_ID`, the gateway API app from lab 04): delegated permissions only.
+  - `access_as_user` on the downstream app.
+  - Microsoft Graph `User.Read` and `Files.Read` (SharePoint sites: `Sites.Read.All`, check in your tenant).
+  - Admin consent granted for all three. Without it, the exchange fails with `AADSTS65001`.
+  - No **Application** permissions. That is what "no standing access" means here.
+- **Mid-tier credential**, one of:
+  - A client secret; its value in `MIDTIER_CLIENT_SECRET`.
+  - A certificate from an RSA key pair, registered on the mid-tier app; keep `entra-obo.crt` and `entra-obo.key` locally for step 1.
+- Set these up with your Entra administrator; see References.
 
 How it flows:
 
@@ -33,43 +49,7 @@ client ──────────────────────▶ gat
 
 ## Steps
 
-**1. Register the downstream API app** _Entra tenant_
-
-- New registration, single tenant, no redirect URI. Client ID into `DOWNSTREAM_APP_ID`.
-- **Expose an API**: Application ID URI `api://<client-id>`; scope `access_as_user`, consent by admins and users.
-- **Manifest**: pick the token version your downstream service validates. `2` gives `aud` = bare client ID; `null`/`1` gives `aud` = `api://<client-id>`.
-- **Run:**
-
-```bash
-az ad app show --id "$DOWNSTREAM_APP_ID" \
-  --query '{uri: identifierUris, scopes: api.oauth2PermissionScopes[].value, version: api.requestedAccessTokenVersion}' -o json
-```
-
-- **See:**
-  - `uri` is `["api://<DOWNSTREAM_APP_ID>"]`; `scopes` has `access_as_user`.
-
-**2. Give the mid-tier app delegated permissions and a credential** _Entra tenant_
-
-- On the mid-tier app (`MIDTIER_CLIENT_ID`), **API permissions > Add a permission**:
-  - **My APIs** > downstream app > **Delegated** > `access_as_user`.
-  - **Microsoft Graph** > **Delegated** > `User.Read` and `Files.Read` (SharePoint sites: `Sites.Read.All`, check in your tenant).
-- **Grant admin consent**. Without it, the exchange fails with `AADSTS65001`.
-- Do **not** add any **Application** permissions. That is what "no standing access" means here.
-- Credential, one of:
-  - **Client secret**: **Certificates & secrets > New client secret**, value into `MIDTIER_CLIENT_SECRET`.
-  - **Certificate**: upload the certificate of an RSA key pair under **Certificates**. Keep `entra-obo.crt` and `entra-obo.key` locally.
-- **Run:**
-
-```bash
-az ad app show --id "$MIDTIER_CLIENT_ID" \
-  --query 'requiredResourceAccess[].{api: resourceAppId, types: resourceAccess[].type}' -o json
-```
-
-- **See:**
-  - Two entries: the downstream app ID and Graph (`00000003-0000-0000-c000-000000000000`).
-  - Every `types` value is `Scope` (delegated). No `Role` (application). Check in your tenant: field names from the Microsoft Graph application schema.
-
-**3. Store the credential and the Entra backend**
+**1. Store the credential and the Entra backend**
 
 - **Run:**
 
@@ -86,7 +66,7 @@ envsubst < manifests/06-entra-login-backend.yaml | kubectl --context "$KCTX" app
   - `secret/entra-obo-client-secret created` in the gateway namespace. The secret must be in the policy's namespace.
   - `agentgatewaybackend.agentgateway.dev/entra-login created`.
 
-**4. Deploy the token inspector and its two routes**
+**2. Deploy the token inspector and its two routes**
 
 - One small MCP server, two backends: `/obo/mcp` (downstream API) and `/graph/mcp` (Graph).
 - Tools: `whoami` decodes the token the server received; `graph_me` and `onedrive_root` call Graph with it.
@@ -103,7 +83,7 @@ envsubst < manifests/06-obo-jwt.yaml    | kubectl --context "$KCTX" apply -f -
   - `deployment "token-inspector" successfully rolled out`.
   - The JWT policy has `preserveToken: true`. Without it the gateway strips the token after validation, and the OBO preset has nothing to exchange.
 
-**5. Baseline: no exchange yet**
+**3. Baseline: no exchange yet**
 
 - **Run:**
 
@@ -117,10 +97,10 @@ mcp_call "$DEV_TOKEN" /obo/mcp "$WHOAMI" | jq -r '.result.content[0].text' | jq 
   - The server received the user's own token: `aud` is the mid-tier app, not the downstream app.
   - This is token passthrough. The downstream would have to accept a token minted for someone else.
 
-**6. Turn on Entra OBO**
+**4. Turn on Entra OBO**
 
 - Preset fields: `tenantId` (GUID only), `scopes` (1 to 64), `clientAuth.clientId` (must equal the user token's `aud`), exactly one of `clientSecretRef` or `certificateKeyPairRef`, `backendRef` to `login.microsoftonline.com`.
-- The preset does **not** validate the user token. It forwards whatever bearer it finds to Entra. Keep `jwtAuthentication` (step 4) on the route.
+- The preset does **not** validate the user token. It forwards whatever bearer it finds to Entra. Keep `jwtAuthentication` (step 2) on the route.
 - **Run:**
 
 ```bash
@@ -137,7 +117,7 @@ done
   - Both policies `Accepted=True Attached=True`.
   - `Accepted=True` with reason `PartiallyValid` and a message such as `secret ... missing <key> value`: the secret is in the wrong namespace or has the wrong key.
 
-**7. Call Graph as the user** _Entra tenant_
+**5. Call Graph as the user** _Entra tenant_
 
 - **Run:**
 
@@ -164,7 +144,6 @@ echo "downstream got:";  mcp_call "$DEV_TOKEN" /obo/mcp "$WHOAMI" | jq -r '.resu
   | jq '{iss, aud, oid, upn, scp, azp, appid, act}'
 echo "no user token:";   curl -s -o /dev/null -w '%{http_code}\n' -X POST "$GW_URL/obo/mcp" \
   -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-az ad app show --id "$MIDTIER_CLIENT_ID" --query 'requiredResourceAccess[].resourceAccess[].type' -o tsv | sort -u
 ```
 
 - **See:**
@@ -174,7 +153,6 @@ az ad app show --id "$MIDTIER_CLIENT_ID" --query 'requiredResourceAccess[].resou
   - `iss` is Entra (`login.microsoftonline.com` or `sts.windows.net`): Entra minted it, not the gateway.
   - `azp` (v2) or `appid` (v1) is the mid-tier app. No `act` claim: Entra OBO does not record the chain.
   - `no user token`: `401`. Without a user, the gateway gets nothing.
-  - The permission types print only `Scope`. The gateway's credential can act only on behalf of a signed-in user.
 
 ## Roll back
 
@@ -207,3 +185,6 @@ kubectl --context "$KCTX" -n "$GATEWAY_NS" delete secret entra-obo-client-secret
 - JWT bearer grant (RFC 7523): https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/backend-authn/token-exchange/jwt-bearer/
 - Set up JWT authentication: https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/security/extauth/jwt/setup/
 - Microsoft identity platform and OAuth 2.0 On-Behalf-Of flow: https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow
+- Register an application in Microsoft Entra ID: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+- Configure an application to expose a web API: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-expose-web-apis
+- Configure a client application to access a web API: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis

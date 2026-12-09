@@ -17,7 +17,7 @@ Point every kagent agent at agentgateway for its model and its MCP tools, as the
 
 - Labs 01, 02, 04 and 05 done: Enterprise gateway, kagent on Substrate, Entra sign-in on both, governed MCP endpoint (`governed-mcp-signin` policy) and the Gateway-wide `entra-jwt` policy.
 - Lab 04's two test users: one in the dev group, one only in the user group.
-- The Azure CLI added as a client application of the `kagent` scope on the kagent controller app (lab 04 step 5 note).
+- The Azure CLI added as a client application of the `kagent` scope on the kagent controller app (lab 04, **What your Entra tenant needs**).
 - An OpenAI API key for the gateway's model backends, in `OPENAI_API_KEY`. Any OpenAI-compatible provider works the same way.
 - After lab 03: steps 3 and 9 change the `kagent` and `substrate` Helm releases. Put those values in their values files in Git instead (see the README).
 - `source env.sh`. This lab uses `GATEWAY_NS`, `GW_URL`, `GW_INTERNAL_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE`, `KAGENT_RELEASE` and `OPENAI_API_KEY` from it.
@@ -34,7 +34,7 @@ export GITOPS_SA="system:serviceaccount:argocd:argocd-application-controller"  #
 export ACTOR_AUDIENCE="agentgateway-actors"        # step 10 experiment only
 ```
 
-- Tokens for the kagent API audience (the token the kagent UI holds), same sign-ins as lab 04 step 5. They expire after about an hour, so get them in your shell, not in `env.sh`. Labs 09 and 10 reuse them.
+- Tokens for the kagent API audience (the token the kagent UI holds), same sign-ins as lab 04 step 3. They expire after about an hour, so get them in your shell, not in `env.sh`. Labs 09 and 10 reuse them.
 
 ```bash
 export KAGENT_DEV_TOKEN=$(AZURE_CONFIG_DIR=$HOME/.azure-poc-dev az account get-access-token \

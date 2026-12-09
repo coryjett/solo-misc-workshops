@@ -1,6 +1,6 @@
 # Lab 06, alternative. Same downstream exchange, authenticated with a certificate instead of a client secret.
 # The proxy signs a client assertion (private_key_jwt) with tls.key and adds the SHA-256 thumbprint of tls.crt.
-# Upload tls.crt to the mid-tier app under Certificates & secrets > Certificates. Exactly one of
+# The mid-tier app must have tls.crt registered as a certificate credential. Exactly one of
 # clientSecretRef or certificateKeyPairRef may be set.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
 kind: EnterpriseAgentgatewayPolicy

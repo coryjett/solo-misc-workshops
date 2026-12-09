@@ -27,7 +27,7 @@ spec:
           openAPI:
             schemaRef: { name: petstore-schema }
 ---
-# The two .well-known paths let MCP clients discover how to sign in (lab step 4).
+# The two .well-known paths let MCP clients discover how to sign in (lab step 3).
 # The gateway answers them before JWT validation; without these matches clients get a 404.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

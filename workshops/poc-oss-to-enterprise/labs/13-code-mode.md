@@ -17,7 +17,7 @@ The same tools, exposed as one scriptable `run_code` tool, measured against the 
 ## Before you start
 
 - Labs 04, 05 and 08 done: Entra tokens, the lab 05 sample tools (`mcp-server-everything`, `petstore`), models through the gateway.
-- `DEV_TOKEN` from lab 04 step 5.
+- `DEV_TOKEN` from lab 04 step 3.
 - Optional, for round trips and tokens: Claude Code pointed at the gateway (lab 14 step 2), or a kagent agent on the `claude` or `codex` harness.
 - `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER` and `TOOLS_NS` from it. No new variables. Load the helpers:
 
