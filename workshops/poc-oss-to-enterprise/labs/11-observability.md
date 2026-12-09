@@ -246,6 +246,6 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" delete egresspolicy langsmith --ignore
 - [Set up the UI (agentgateway)](https://docs.solo.io/agentgateway/kubernetes/2026.11.1/documentation/install/ui/setup/)
 - [Tracing (kagent)](https://docs.solo.io/kagent/latest/observability/tracing/)
 - [Metrics (kagent)](https://docs.solo.io/kagent/latest/observability/metrics/)
-- [OTel stack (kagent)](https://docs.solo.io/kagent/latest/observability/otel-stack/)
+- [Telemetry pipeline (kagent)](https://docs.solo.io/kagent/latest/observability/telemetry-pipeline/)
 - [Egress policies (kagent)](https://docs.solo.io/kagent/latest/agents/egress-policies/)
 - Datadog Kubernetes example: `examples/datadog/kubernetes` in the agentgateway repository (github.com/agentgateway/agentgateway)

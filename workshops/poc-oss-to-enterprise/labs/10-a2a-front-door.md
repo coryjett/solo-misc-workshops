@@ -186,7 +186,7 @@ kubectl --context "$KCTX" -n "$KAGENT_NS" logs "deploy/${KAGENT_RELEASE}-control
 - Option B: the front end asks Entra for the **kagent API scope** (the one the kagent UI uses) instead of the gateway API scope.
   - The token's `aud` is then `${KAGENT_AUDIENCE}`, which kagent already accepts.
   - Add `${KAGENT_AUDIENCE}` to the route's audiences in `manifests/10-10-kagent-a2a-routes.yaml`, and require the front end's client (`jwt.azp`) as its comment shows. Set `FRONTEND_CLIENT_ID` to the front end's app registration.
-  - The gateway routes in this lab already list that audience, so no gateway change is needed.
+  - The `/a2a/echo` route already lists that audience; the two kagent routes need the change above.
   - Get them as lab 08 does (`--resource "api://${KAGENT_CLIENT_ID}"`), put them in `DEV_TOKEN` and `USER_TOKEN`, and re-run steps 5 to 8.
 - Option B sends a kagent-audience token to the non-kagent agent too. If that is not acceptable, give the front end two tokens and pick by route prefix.
 

@@ -44,7 +44,7 @@ spec:
       timeouts: { request: "0s" }
 ---
 # Every front-door call carries an Entra token. preserveToken: the controller validates the same token.
-# Audiences: the gateway API (option A, the front end's token) and the kagent API (option B, fallback).
+# Audiences: the gateway API (option A, the front end's token). Option B (fallback) adds the kagent API; see below.
 # JWKS through lab 04's entra-jwks backend (backendRef + jwksPath, the form the Solo Entra doc tests).
 # Route-level jwtAuthentication replaces lab 04's Gateway-wide entra-jwt on these routes.
 apiVersion: enterpriseagentgateway.solo.io/v1alpha1
