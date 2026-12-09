@@ -483,7 +483,7 @@ helm --kube-context "$KCTX" upgrade -i agentgateway oci://cr.agentgateway.dev/ch
 
 ## Notes
 
-- **Measured on kind (Solo CI):** the in-place switch (cutover B) interrupted traffic for 2.2 to 2.5 seconds (about 21 failed requests at one every 100 ms), all connection errors, never a wrong auth answer. Checks passed again about 5 seconds after the patch. The Deployment and Service names stay the same. _Unverified:_ the same numbers behind an AWS load balancer.
+- **Measured on kind (Solo CI):** the in-place switch (cutover B) interrupted traffic for 2.2 to 2.7 seconds (about 21 to 28 failed requests at one every 100 ms), all connection errors, never a wrong auth answer. Checks passed again about 5 seconds after the patch. The Deployment and Service names stay the same. _Unverified:_ the same numbers behind an AWS load balancer.
 - **Proven unchanged on Enterprise (Solo CI):** open source `AgentgatewayPolicy` with JWT authentication and MCP tool authorization gave identical results on both cutovers.
 - **Leftovers after `helm uninstall agentgateway`, all harmless:** the open source `agentgateway` GatewayClass stays (still Accepted); policy status keeps an old ancestor entry for it; `helm list` still shows `agentgateway-crds`. Delete the GatewayClass by hand if you like. Do not uninstall `agentgateway-crds`: the CRDs now belong to the Enterprise release.
 

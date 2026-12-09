@@ -21,6 +21,7 @@ A web front end reaches every agent through agentgateway over A2A: kagent agents
 - After lab 03: steps 1 and 2 change the `kagent` Helm release. Put those values in its values file in Git instead (see the README).
 - `source env.sh`. This lab uses `GATEWAY_NS`, `GATEWAY_NAME`, `GW_URL`, `ENTRA_ISSUER`, `KAGENT_AUDIENCE` and `KAGENT_RELEASE` from it.
 - The front end itself is played by `curl` here. Each function below is the HTTP call your web app makes.
+- Step 9 (fallback only) also needs `FRONTEND_CLIENT_ID`: the client ID of your front end's app registration.
 - New variables in this lab:
 
 ```bash

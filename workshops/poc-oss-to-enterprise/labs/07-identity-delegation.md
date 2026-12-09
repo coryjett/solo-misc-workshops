@@ -92,7 +92,7 @@ traffic:
 ## Entra Agent ID
 
 - Microsoft's agent identities in Entra. Check Microsoft's current status and licensing for your tenant.
-- **Not supported by Solo products today**: no configuration, no docs. Tracked as a request.
+- **Not supported by Solo products today**: no configuration, no docs.
 - What that means for a chain that ends in Entra OBO:
   - The final token can name only the user and the mid-tier app. The agent is not in it.
   - An STS delegated token cannot be the OBO assertion: Entra accepts only assertions it issued. _Unverified:_ inferred from how OBO works.
