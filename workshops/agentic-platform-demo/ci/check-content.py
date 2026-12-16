@@ -114,7 +114,7 @@ if names:
         if not f:
             continue
         f = os.path.join(repo, f)
-        if f.endswith((".png", ".jpg", ".ico", ".tgz")) or "node_modules" in f or not os.path.lexists(f):
+        if f.endswith((".png", ".jpg", ".webp", ".ico", ".tgz")) or "node_modules" in f or not os.path.lexists(f):
             continue  # images, or a file deleted in the working tree (CI checks out everything)
         try:
             m = pat.search(open(f, errors="ignore").read())

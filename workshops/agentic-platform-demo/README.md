@@ -12,7 +12,8 @@ Demo kit for the Solo.io agentic platform (agentgateway Enterprise, Solo Enterpr
 - **Pick a chain:** [module index](modules/) or a [track](modules/README.md#suggested-chains).
 - **Deck, to share:** [`decks/index.html#<topics>/<chain>`](decks/index.html), for example `#kagent+substrate+demo/K1-K6-K5-K2-A1-K7-K4-K9`.
 - **Runbook, your screen only:** [`decks/runbook.html`](decks/runbook.html) with the same `#...`. Talk track and steps; follows the deck.
-- **Topics:** `agentgateway`, `kagent`, `substrate`, `registry`, `demo`. A chain alone (`#K1-K4`) picks them.
+- **Topics:** `vision`, `overview`, `agentgateway`, `kagent`, `substrate`, `registry`, `demo`. A chain alone (`#K1-K4`) picks them.
+- **Optional openers:** `vision` is Solo's standard pitch (from microservices to agents, sandboxes, actors and governance); `overview` is the problem and what good looks like. Both show only when the link names them, for example `#vision+overview+kagent+demo/K1-K4`. A chain alone, or no link, adds `overview` but never `vision`.
 - **Keys:** arrows move, T topics, N notes, R opens the runbook.
 
 **Testing** (GitHub Actions, nothing runs on a laptop)

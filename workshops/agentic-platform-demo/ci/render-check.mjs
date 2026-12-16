@@ -10,7 +10,7 @@ import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.md': 'text/markdown' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.md': 'text/markdown' };
 const server = createServer((req, res) => {
   const p = join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!p.startsWith(ROOT) || !existsSync(p)) { res.writeHead(404); return res.end(); }
@@ -48,6 +48,27 @@ for (const c of chains) {
   await dia.goto(`${base}/environment-diagram.html#tour-${c.ids.join('-')}`); await dia.waitForTimeout(600);
   errs.forEach(e => problems.push(`${c.name}: ${e}`));
   console.log(`${c.name}: ${c.ids.length} modules, ${slides.length} slides`);
+  await ctx.close();
+}
+// Optional topics: vision (Solo's standard pitch) only when named, overview when named or derived from a chain.
+for (const [hash, want, not] of [['#vision+overview/', ['vision', 'overview'], []], ['#K1-K4', ['overview'], ['vision']], ['#agentgateway/G1', [], ['vision', 'overview']], ['', ['overview'], ['vision']]]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const errs = [];
+  const deck = await ctx.newPage(); deck.on('pageerror', e => errs.push('deck: ' + e.message));
+  await deck.goto(`${base}/decks/index.html${hash}`); await deck.waitForTimeout(800);
+  const got = await deck.evaluate(() => [...new Set(shown.map(s => s.dataset.topics))]);
+  for (const t of want) if (!got.includes(t)) problems.push(`deck ${hash || '(no hash)'}: no ${t} slides`);
+  for (const t of not) if (got.includes(t)) problems.push(`deck ${hash || '(no hash)'}: ${t} slides shown`);
+  if (want.includes('vision')) {
+    const bad = await deck.evaluate(async () => { const imgs = shown.flatMap(s => [...s.querySelectorAll('img')]);
+      await Promise.all(imgs.map(im => im.decode().catch(() => {}))); return imgs.filter(im => !im.naturalWidth).map(im => im.getAttribute('src')); });
+    bad.forEach(b => problems.push(`deck ${hash}: image did not load: ${b}`));
+    const rb = await ctx.newPage(); rb.on('pageerror', e => errs.push('runbook: ' + e.message));
+    await rb.goto(`${base}/decks/runbook.html${hash}`); await rb.waitForTimeout(500);
+    const n = await rb.evaluate(() => items.filter(x => x.kind === 'slide' && x.sl.topics === 'vision').length);
+    if (!n) problems.push(`runbook ${hash}: no vision slides`);
+  }
+  errs.forEach(e => problems.push(`topics ${hash}: ${e}`));
+  console.log(`topics ${hash || '(no hash)'}: ${got.join(', ')}`);
   await ctx.close();
 }
 await browser.close(); server.close();

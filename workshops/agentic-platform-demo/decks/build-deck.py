@@ -3,7 +3,7 @@
 # so the deck's per-module slides (framing, what you will see, the lit-up diagram) stay in sync.
 # Also fills decks/runbook.html (the presenter's step-by-step) from the same cards.
 # Run after changing a module card or the diagram: python3 decks/build-deck.py   (build-nav.py also runs it)
-import json, os, re, sys
+import html, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(ROOT, "decks", "index.html")
@@ -32,6 +32,8 @@ class _SlideText(HTMLParser):
     def handle_starttag(self, tag, attrs):
         cls = dict(attrs).get("class") or ""
         if tag == "div": self.stack.append(cls)
+        # A full-bleed image slide (the vision section): its alt text says what is on the slide.
+        if tag == "img" and dict(attrs).get("alt"): self.items.append(("img", "", " ".join(dict(attrs)["alt"].split())))
         if tag in ("p", "li", "h3", "aside", "h2", "h1"):
             # An unclassed <p> inside a slot box takes the box's class, so it can be grouped.
             self.buf = [tag, cls or ("in-" + self.stack[-1] if self.stack and self.stack[-1].startswith("slot") else ""), ""]
@@ -93,8 +95,9 @@ def slides():
         sid = re.search(r'id="([^"]+)"', attrs); top = re.search(r'data-topics="([^"]+)"', attrs)
         if not sid or not top or top.group(1) == "chain": continue
         h = re.search(r"<h[12][^>]*>(.*?)</h[12]>", body, re.S)
+        dt = re.search(r'data-title="([^"]+)"', attrs)
         p = _SlideText(); p.feed(body)
-        out.append({"id": sid.group(1), "topics": top.group(1), "title": re.sub(r"<[^>]+>", "", h.group(1)).strip() if h else sid.group(1),
+        out.append({"id": sid.group(1), "topics": top.group(1), "title": re.sub(r"<[^>]+>", "", h.group(1)).strip() if h else html.unescape(dt.group(1)) if dt else sid.group(1),
                     "notes": p.notes, "lines": _lines(p.items)})
     return out
 
