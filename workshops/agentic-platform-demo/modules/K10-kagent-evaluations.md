@@ -112,7 +112,7 @@
 - Scoring reads the traces kagent already keeps in the cluster (ClickHouse). The agent is not rerun and not changed.
 - Same difference as [K2](K2-kagent-same-agent-different-user.md), now as a score: the failure names the tool call that went missing and what the agent did instead.
 - These graders are deterministic: an exact tool-call match and word overlap with the known-good answer (ROUGE-1). Each one has its own threshold.
-- Built on the open source agentevals project. The same scoring runs offline as a command-line gate in a pipeline ([D3](D3-agentevals.md)).
+- Built on the open source agentevals project. For a CI gate, or for agents outside kagent that emit OpenTelemetry traces, the agentevals CLI does the same scoring offline ([D3](D3-agentevals.md)).
 
 ## Don't claim
 
