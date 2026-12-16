@@ -96,6 +96,16 @@ td.c button:focus-visible{outline:2px solid var(--accent)}
 td.c button:hover{background:var(--code)}
 .legend{font-size:13px;color:var(--muted);margin:8px 0 0}
 footer{margin-top:28px;font-size:13px;color:var(--muted)}
+.diagram svg{cursor:zoom-in}
+.diagram:focus-visible{outline:2px solid var(--muted);outline-offset:4px;border-radius:6px}
+.zoom-hint{font-size:12.5px;color:var(--muted);font-weight:400;margin-left:8px}
+dialog.zoom{width:min(96vw,1600px);max-width:96vw;max-height:94vh;padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--fg)}
+dialog.zoom::backdrop{background:rgba(0,0,0,.6)}
+dialog.zoom .zbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--rule)}
+dialog.zoom .zbar b{font-size:14px}
+dialog.zoom button{font:inherit;font-size:13px;border:1px solid var(--rule);background:transparent;color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+dialog.zoom .zbody{padding:16px;overflow:auto;max-height:calc(94vh - 52px)}
+dialog.zoom .zbody svg{width:100% !important;max-width:none !important;height:calc(94vh - 90px);display:block;cursor:zoom-out}
 </style>
 </head>
 <body>
@@ -490,7 +500,7 @@ function card(p, side){
         <dt>Walkthrough</dt><dd>${walk}</dd>
         <dt>Demo</dt><dd>${modLinks(p.mods)}</dd>
         <dt>Docs</dt><dd>${docLinks(p.docs)}</dd></dl>
-    ${fl.length ? `<details class="seq" open><summary>Sequence diagram</summary><div class="diagram" data-slug="${fl[0]}"><p class="empty">Loading diagram...</p></div></details>` : ""}
+    ${fl.length ? `<details class="seq" open><summary>Sequence diagram<span class="zoom-hint">Click the diagram to enlarge</span></summary><div class="diagram" data-slug="${fl[0]}"><p class="empty">Loading diagram...</p></div></details>` : ""}
     ${p.snip ? `<pre><code>${esc(p.snip)}</code></pre><p class="snip-note">From ${p.from}.</p>` : `<p class="snip-note">No config sketch here: start from the docs.</p>`}
   </div>`;
 }
@@ -610,6 +620,31 @@ function fromHash(){
 }
 window.addEventListener("hashchange", () => { fromHash(); renderOpts(); renderResult(); });
 fromHash(); renderOpts(); renderResult(); renderMatrix();
+
+// Click (or Enter on) a sequence diagram to see it full size in a dialog; Esc, the button or the backdrop closes it.
+const zoomDlg = document.createElement("dialog");
+zoomDlg.className = "zoom"; zoomDlg.setAttribute("aria-label", "Sequence diagram, enlarged");
+zoomDlg.innerHTML = '<div class="zbar"><b>Sequence diagram</b><button type="button" data-zclose>Close</button></div><div class="zbody"></div>';
+document.body.appendChild(zoomDlg);
+function openZoom(diagram){
+  const svg = diagram.querySelector("svg"); if (!svg) return;
+  const copy = svg.cloneNode(true); copy.removeAttribute("style");
+  const title = diagram.closest(".card")?.querySelector("h3")?.textContent?.trim();
+  zoomDlg.querySelector(".zbar b").textContent = title ? `${title}: sequence diagram` : "Sequence diagram";
+  zoomDlg.querySelector(".zbody").replaceChildren(copy);
+  zoomDlg.showModal();
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-zclose]") || e.target === zoomDlg || e.target.closest("dialog.zoom .zbody svg")) { zoomDlg.close(); return; }
+  const d = e.target.closest(".diagram"); if (d && d.querySelector("svg")) openZoom(d);
+});
+document.addEventListener("keydown", e => {
+  const d = e.target.closest && e.target.closest(".diagram");
+  if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openZoom(d); }
+});
+new MutationObserver(() => document.querySelectorAll(".diagram").forEach(d => {
+  if (d.querySelector("svg") && !d.hasAttribute("tabindex")) { d.tabIndex = 0; d.setAttribute("role", "button"); d.setAttribute("aria-label", "Enlarge the sequence diagram"); }
+})).observe(document.body, { childList: true, subtree: true });
 </script>
 </body>
 </html>
