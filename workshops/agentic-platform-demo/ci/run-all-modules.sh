@@ -17,8 +17,8 @@ redact() {
 }
 { echo "## Modules"; echo; echo "| Module | Result | Detail |"; echo "|---|---|---|"; } > "$REPORT"
 
-for f in modules/[A-Z][0-9]-*.md; do
-  id="$(basename "$f" | cut -c1-2)"
+for f in modules/[A-Z][0-9]*-*.md; do
+  id="$(basename "$f" | cut -d- -f1)"
   [ "$id" = "S0" ] && continue
   grep -q '^\*\*Status:\*\* draft' "$f" && { row "$id" "skipped" "draft card"; continue; }
   out="$(./modules/run-module.sh "$id" 2>&1)"; rc=$?
@@ -41,8 +41,9 @@ for r in kagent registry; do
   { echo "### $r.mjs"; echo; echo '```'; echo "$out" | grep -E '^(PASS|FAIL|RESULT)'; echo '```'; echo; } >> "$REPORT"
   [ $rc -eq 0 ] || { fails=$((fails+1)); echo "----- $r.mjs -----"; echo "$out" | redact | tail -40; }
 done
-# The kagent rehearsal leaves K6's egress policy and K7's agent behind; undo them like a presenter would.
+# The kagent rehearsal leaves K6's egress policy, K7's agent and K10's evaluations behind; undo them like a presenter would.
 ./modules/run-module.sh K6 --cleanup >/dev/null 2>&1; ./modules/run-module.sh K7 --cleanup >/dev/null 2>&1
+./modules/run-module.sh K10 --cleanup >/dev/null 2>&1
 
 { echo; [ $fails -eq 0 ] && echo "**Result: all passed**" || echo "**Result: $fails failure(s)**"; } >> "$REPORT"
 cat "$REPORT"

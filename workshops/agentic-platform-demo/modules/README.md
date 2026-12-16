@@ -55,6 +55,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [K7](K7-kagent-build-an-agent.md) | Agents | Build an agent in the UI | 5 |
 | [K8](K8-kagent-tracing.md) | Agents | Follow an agent's work: tracing and analytics | 3 |
 | [K9](K9-kagent-fleet-view.md) | Agents | The agent fleet: dashboard and Substrate | 3 |
+| [K10](K10-kagent-evaluations.md) | Agents | kagent evaluations: score an agent against a known-good run | 5 |
 | [L1](L1-llm-routing-failover.md) | LLM | LLM routing and failover (virtual models) | 5 |
 | [L2](L2-llm-access-by-identity.md) | LLM | Model access by identity | 3 |
 | [L3](L3-llm-prompt-guard.md) | LLM | Prompt-injection guard and prompt masking | 3 |
@@ -73,7 +74,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 | [R6](R6-audit-trail.md) | Registry | The audit trail | 4 |
 | [D1](D1-agentdesktop.md) | Ecosystem | agentdesktop: the AI tools on the developer's laptop, governed (draft) | 8 |
 | [D2](D2-agentshield.md) | Ecosystem | agentshield: who can reach what, beside the gateway (draft) | 6 |
-| [D3](D3-agentevals.md) | Ecosystem | agentevals: score agents from their OpenTelemetry traces (draft) | 5 |
+| [D3](D3-agentevals.md) | Ecosystem | agentevals CLI: score agent traces offline, as a pipeline gate (draft) | 5 |
 
 <!-- areas:start -->
 ### Setup
@@ -114,6 +115,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 - [K7 · Build an agent in the UI](K7-kagent-build-an-agent.md) _(5 min)_
 - [K8 · Follow an agent's work: tracing and analytics](K8-kagent-tracing.md) _(3 min)_
 - [K9 · The agent fleet: dashboard and Substrate](K9-kagent-fleet-view.md) _(3 min)_
+- [K10 · kagent evaluations: score an agent against a known-good run](K10-kagent-evaluations.md) _(5 min)_
 
 ### LLM
 - [L1 · LLM routing and failover (virtual models)](L1-llm-routing-failover.md) _(5 min)_
@@ -135,7 +137,7 @@ Bite-size, industry-neutral modules on one lab (agentgateway Enterprise, Solo En
 ### Ecosystem
 - [D1 · agentdesktop: the AI tools on the developer's laptop, governed (draft)](D1-agentdesktop.md) _(8 min)_
 - [D2 · agentshield: who can reach what, beside the gateway (draft)](D2-agentshield.md) _(6 min)_
-- [D3 · agentevals: score agents from their OpenTelemetry traces (draft)](D3-agentevals.md) _(5 min)_
+- [D3 · agentevals CLI: score agent traces offline, as a pipeline gate (draft)](D3-agentevals.md) _(5 min)_
 <!-- areas:end -->
 
 ## Rehearse or step through a module
@@ -151,7 +153,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 ## Chaining rules
 
 1. Start with **S0** (pre-flight). After that, modules can run in any order: each one sets up what it needs.
-2. **A1, A2, R3, R4, K6 and K7 change state** (allow a call, stop an agent, approve, publish, allow egress, build an agent). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
+2. **A1, A2, R3, R4, K6, K7 and K10 change state** (allow a call, stop an agent, approve, publish, allow egress, build an agent, save evaluations). Each card's **Cleanup** undoes just that module and is safe mid-demo (`./modules/run-module.sh <ID> --cleanup`). `./reset.sh` (about 40 seconds) undoes everything but also clears every user's chats: run it before or after the call, never between modules. All other modules leave no state behind.
 3. Keep a demo to about 40 minutes of modules; leave the rest for questions.
 4. Show refusals in Terminal 2 (the live log), not in the UI.
 5. Do it in the CLI, then show the same fact in the UI (each module ends with a **Same thing in the UI** beat).
@@ -168,6 +170,7 @@ Lines whose comment says "refused", "403" or "blocked" are expected refusals.
 | [Full platform (gateway + registry)](tracks/full-platform-gateway-registry.md) | [S0](S0-preflight.md) > [R1](R1-registry-catalog.md) > [R3](R3-registry-approval.md) > [R4](R4-registry-publish-to-gateway.md) > [G2](G2-mcp-down-scoped-saas.md) > [A1](A1-a2a-who-calls-whom.md) > [P2](P2-observability.md) > [R6](R6-audit-trail.md) | 41 |
 | [Agents on the platform (kagent)](tracks/agents-on-the-platform-kagent.md) | [S0](S0-preflight.md) > [K1](K1-kagent-agents-on-the-platform.md) > [K7](K7-kagent-build-an-agent.md) > [K2](K2-kagent-same-agent-different-user.md) > [K3](K3-kagent-gateway-policy-follows-the-agent.md) > [K4](K4-kagent-approval-before-change.md) > [K5](K5-kagent-who-may-build-and-use.md) > [K6](K6-kagent-sandbox-and-egress.md) > [K8](K8-kagent-tracing.md) > [K9](K9-kagent-fleet-view.md) | 38 |
 | [Multi-team agent platform (kagent)](tracks/multi-team-agent-platform-kagent.md) | [S0](S0-preflight.md) > [K1](K1-kagent-agents-on-the-platform.md) > [K6](K6-kagent-sandbox-and-egress.md) > [K5](K5-kagent-who-may-build-and-use.md) > [K2](K2-kagent-same-agent-different-user.md) > [A1](A1-a2a-who-calls-whom.md) > [K7](K7-kagent-build-an-agent.md) > [K4](K4-kagent-approval-before-change.md) > [K9](K9-kagent-fleet-view.md) | 38 |
+| [Agent quality and evaluations (kagent)](tracks/agent-quality-and-evaluations-kagent.md) | [S0](S0-preflight.md) > [K1](K1-kagent-agents-on-the-platform.md) > [K2](K2-kagent-same-agent-different-user.md) > [K8](K8-kagent-tracing.md) > [K10](K10-kagent-evaluations.md) > [D3](D3-agentevals.md) | 22 |
 | [20-minute executive](tracks/20-minute-executive.md) | [S0](S0-preflight.md) > [G2](G2-mcp-down-scoped-saas.md) > [A1](A1-a2a-who-calls-whom.md) > [P2](P2-observability.md) | 21 |
 
 ## Recovery

@@ -190,8 +190,8 @@ case "$1" in
     for f in "$DEMO_ROOT/modules/"*.md; do
       if [ ! -f "$f" ]; then continue; fi
       basename_f="$(basename "$f")"
-      # Match ^[A-Z][0-9]-
-      if [[ "$basename_f" =~ ^([A-Z][0-9])- ]]; then
+      # Match ^[A-Z][0-9]+- (K10 and later have two digits)
+      if [[ "$basename_f" =~ ^([A-Z][0-9]+)- ]]; then
         id="${BASH_REMATCH[1]}"
         [ "$id" = "S0" ] && continue
         # Draft cards (not yet rehearsed, may install third-party software) only run when named.
@@ -201,7 +201,7 @@ case "$1" in
           # Run module and capture output to get counts
           run_output="$(run_module "$id" 0 2>&1)" || true
           # Extract command/nonzero counts from last line
-          if [[ "$run_output" =~ ([A-Z][0-9]):[[:space:]]*([0-9]+)[[:space:]]+commands,[[:space:]]*([0-9]+)[[:space:]]+non-zero ]]; then
+          if [[ "$run_output" =~ ([A-Z][0-9]+):[[:space:]]*([0-9]+)[[:space:]]+commands,[[:space:]]*([0-9]+)[[:space:]]+non-zero ]]; then
             c_count="${BASH_REMATCH[2]}"
             nz_count="${BASH_REMATCH[3]}"
           else

@@ -18,7 +18,7 @@ def prose(text):
     text = re.sub(r"```.*?```", "", text, flags=re.S)
     return re.sub(r"`[^`]*`", "", text)
 
-cards = sorted(f for f in glob.glob("modules/[A-Z][0-9]-*.md"))
+cards = sorted(f for f in glob.glob("modules/[A-Z][0-9]*-*.md"))
 for f in cards:
     s = open(f).read()
     draft = "**Status:** draft" in s
@@ -63,13 +63,13 @@ for f in cards + ["README.md", "modules/README.md"] + glob.glob("modules/tracks/
             fail(f, f"broken link: {target}")
 
 # Every module in the table has a card, and every card is in the table.
-table = set(re.findall(r"^\| \[([A-Z]\d)\]\(([^)]+)\)", open("modules/README.md").read(), re.M))
+table = set(re.findall(r"^\| \[([A-Z]\d+)\]\(([^)]+)\)", open("modules/README.md").read(), re.M))
 ids_in_table = {i for i, _ in table}
 for i, path in table:
     if not os.path.exists(os.path.join("modules", path)):
         fail("modules/README.md", f"{i} links to missing {path}")
 for f in cards:
-    i = os.path.basename(f)[:2]
+    i = os.path.basename(f).split("-")[0]
     if i not in ids_in_table:
         fail(f, "not in the module table in modules/README.md")
 

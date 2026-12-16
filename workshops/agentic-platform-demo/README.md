@@ -93,6 +93,7 @@ Solo Enterprise for kagent: agents that use models and tools through the gateway
 - [K7 · Build an agent in the UI](modules/K7-kagent-build-an-agent.md) _(5 min)_
 - [K8 · Follow an agent's work: tracing and analytics](modules/K8-kagent-tracing.md) _(3 min)_
 - [K9 · The agent fleet: dashboard and Substrate](modules/K9-kagent-fleet-view.md) _(3 min)_
+- [K10 · kagent evaluations: score an agent against a known-good run](modules/K10-kagent-evaluations.md) _(5 min)_
 
 ### LLM
 
@@ -123,7 +124,7 @@ Open-source tools beside the platform. Drafts, not rehearsed.
 
 - [D1 · agentdesktop: the AI tools on the developer's laptop, governed (draft)](modules/D1-agentdesktop.md) _(8 min)_
 - [D2 · agentshield: who can reach what, beside the gateway (draft)](modules/D2-agentshield.md) _(6 min)_
-- [D3 · agentevals: score agents from their OpenTelemetry traces (draft)](modules/D3-agentevals.md) _(5 min)_
+- [D3 · agentevals CLI: score agent traces offline, as a pipeline gate (draft)](modules/D3-agentevals.md) _(5 min)_
 
 ## Quick start
 

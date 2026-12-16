@@ -8,6 +8,7 @@
 #      approved by approver, so the approval records and audit trail show the real people
 #   5. re-submit the ONE pending item (release-readiness-checker 2.0.0) for the live approval
 #   6. kagent: demo agents back to their starting state (if kagent is installed)
+#   7. kagent evaluations: sets, configurations, runs and results cleared (K10)
 # Usage: ./reset.sh            (about 30 seconds)
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"
@@ -108,6 +109,9 @@ if kubectl --context "$KCTX" -n kagent get deploy kagent-controller >/dev/null 2
 else
   echo "  kagent not installed (deploy/install-kagent.sh); skipping"
 fi
+
+echo "== 7. kagent evaluations (K10)"
+./scripts/clear-evals.sh | sed 's/^/  /'
 
 echo "== result"
 as_user admin >/dev/null

@@ -1,7 +1,9 @@
-// Browser rehearsal of K1-K9 against the lab kagent UI (http://localhost:8084), signing in through Keycloak
+// Browser rehearsal of K1-K10 against the lab kagent UI (http://localhost:8084), signing in through Keycloak
 // as the lab users. Uses the installed Google Chrome. Run after ./reset.sh:
 //   cd modules/rehearse && npm i && node kagent.mjs        screenshots in shots/
-// Makes about 12 model calls. Leaves an egress policy behind (K6); ./reset.sh removes it.
+//   node kagent.mjs K10                                    only K10 (evaluations)
+// Makes about 15 model calls. Leaves an egress policy (K6), an agent (K7) and evaluation data (K10) behind;
+// each module's --cleanup, or ./reset.sh, removes them.
 import { chromium } from 'playwright-core';
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -10,6 +12,7 @@ mkdirSync('shots', { recursive: true });
 const UI = 'http://localhost:8084', CTX = 'kind-agentic-demo';
 const k = (c) => execSync(`kubectl --context ${CTX} ${c}`, { maxBuffer: 256 * 1024 * 1024 }).toString().trim();
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+const ONLY = (process.argv[2] || '').toUpperCase();
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
 
@@ -28,6 +31,7 @@ async function as(user) {
   return p;
 }
 
+if (ONLY !== 'K10') {
 // K1, K2: same agent, different tools per user (task questions; the AI guard can refuse questions about the agent itself)
 let eng = await as('eng-dev');
 let t = await eng.chat('Look up customer C-1001.'); await eng.screenshot({ path: 'shots/k2-eng.png', fullPage: true });
@@ -113,6 +117,93 @@ check('K8 trace shows model and tool spans', /generate_content/.test(await a7.ma
 await a7.go('/'); check('K9 dashboard', /Total Agent Runs/.test(await a7.main())); await a7.screenshot({ path: 'shots/k9-dashboard.png', fullPage: true });
 await a7.go('/substrate'); check('K9 substrate view', /Actors running/.test(await a7.main())); await a7.screenshot({ path: 'shots/k9-substrate.png', fullPage: true });
 await a7.done();
+}
+
+// K10: built-in evaluations. A known-good eng-dev chat becomes the eval set; a fresh eng-dev chat passes it,
+// a sales-dev chat with the same prompt fails it. One run per conversation (a run over two hides the failure).
+{
+const Q = 'Look up customer C-1001.', SET = 'c1001-lookup', CFG = 'c1001-tools';
+const shot = (p, n) => p.screenshot({ path: `shots/k10-${n}.png`, fullPage: true });
+const opt = (p, text) => p.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').filter({ hasText: text }).first();
+// The newest conversation with this prompt, once its trace has landed and only if it is fresh (rows are newest first).
+async function newest(p, want) {
+  for (let i = 0; i < 30; i++) {
+    const r = p.locator('main tr').filter({ hasText: Q }).first();
+    if (await r.count()) { const txt = await r.innerText(); if (/less than a minute|second|\b1 minute/.test(txt) && want.test(txt)) return r; }
+    await p.getByRole('button', { name: /refresh|reload/i }).first().click().catch(() => {}); await p.waitForTimeout(4000);
+  }
+  return null;
+}
+async function createRun(p, want, tag) {
+  await p.go('/evals'); await p.getByRole('button', { name: 'Create', exact: true }).click(); await p.waitForTimeout(800);
+  await p.locator('[role=dialog]').getByText('Run', { exact: true }).click(); await p.waitForTimeout(3000);
+  await p.getByTestId('eval-run-config').click(); await p.waitForTimeout(600); await opt(p, CFG).click(); await p.waitForTimeout(1000);
+  await p.getByTestId('wizard-step-target').click(); await p.waitForTimeout(3000);
+  const r = await newest(p, want); if (!r) return null;
+  await r.getByLabel('Select row').check(); await shot(p, `${tag}-pick`);
+  await p.getByTestId('eval-run-submit').click(); await p.waitForTimeout(5000);
+  let m = '';
+  for (let i = 0; i < 24; i++) { m = await p.main(); if (/Pass rate/.test(m) && !/Queued|Running|Pending/.test(m)) break; await p.waitForTimeout(5000); await p.reload(); await p.waitForTimeout(3000); }
+  const c = p.locator('main tr').filter({ hasText: Q }).first(); await c.locator('button').first().click().catch(() => {}); await p.waitForTimeout(2000);
+  await shot(p, `${tag}-result`); m = await p.main();
+  return { url: p.url(), text: m, rate: Number((m.match(/Pass rate \(%\)\s*(\d+)/) || [])[1]) };
+}
+const e10 = await as('eng-dev');
+let t10 = await e10.chat(Q); await shot(e10, 'golden-chat');
+check('K10 golden chat (eng-dev) uses the records tool', /Jordan Rivera/.test(t10));
+const ad = await as('admin');
+// Step 2: the set, from the golden conversation
+await ad.go('/evals'); await ad.getByRole('button', { name: 'Create', exact: true }).click(); await ad.waitForTimeout(800);
+await ad.locator('[role=dialog]').getByText('Set', { exact: true }).click(); await ad.waitForTimeout(3000);
+await ad.getByPlaceholder('incident-triage').fill(SET);
+await ad.getByPlaceholder('What this set is for, and what replaying it proves.').fill('Known good: eng-dev looks up customer C-1001 with the records tool.');
+await ad.getByText('Cases', { exact: true }).first().click(); await ad.waitForTimeout(3000);
+const g = await newest(ad, /Jordan Rivera/);
+check('K10 golden conversation listed under From traces', !!g);
+if (g) {
+  await g.getByLabel('Select row').check(); await g.getByRole('button', { name: 'Expand row' }).click().catch(() => {}); await ad.waitForTimeout(1000);
+  await shot(ad, 'set-pick');
+  await ad.getByRole('button', { name: 'Create eval set' }).click(); await ad.waitForTimeout(4000);
+  await ad.locator('main tr').filter({ hasText: Q }).first().click().catch(() => {}); await ad.waitForTimeout(2500);
+  const st = await ad.locator('body').innerText(); await shot(ad, 'set-case');
+  check('K10 set case expects records_lookup_customer(C-1001)', /records_lookup_customer/.test(st) && /C-1001/.test(st));
+  // Step 3: the configuration (tool trajectory exact, answer close enough)
+  await ad.go('/evals'); await ad.getByRole('button', { name: 'Create', exact: true }).click(); await ad.waitForTimeout(800);
+  await ad.locator('[role=dialog]').getByText('Configuration', { exact: true }).click(); await ad.waitForTimeout(3000);
+  await ad.getByPlaceholder('triage-nightly').fill(CFG);
+  await ad.locator('main .ant-select').first().click(); await ad.waitForTimeout(600); await opt(ad, SET).click(); await ad.waitForTimeout(600);
+  await ad.getByText('Evaluators', { exact: true }).first().click(); await ad.waitForTimeout(1500);
+  for (const [i, name, bar] of [[0, 'tool_trajectory_avg_score', '1'], [1, 'response_match_score', '0.5']]) {
+    await ad.getByRole('button', { name: 'Add evaluator' }).click(); await ad.waitForTimeout(1200);
+    await ad.getByTestId(`eval-config-evaluator-name-${i}`).click(); await ad.waitForTimeout(600);
+    for (let j = 0; j < 40; j++) { const o = opt(ad, name); if (await o.count()) { await o.click(); break; } await ad.keyboard.press('ArrowDown'); await ad.waitForTimeout(100); }
+    await ad.waitForTimeout(800); await ad.getByLabel(`Evaluator ${i + 1} threshold`).fill(bar);
+  }
+  await shot(ad, 'config');
+  await ad.getByRole('button', { name: 'Create configuration' }).click(); await ad.waitForTimeout(4000);
+  check('K10 configuration created', /\/evals\/configs\/[0-9a-f-]{36}/.test(ad.url()) || new RegExp(CFG).test(await ad.main()));
+  // Step 4: a fresh eng-dev chat, scored: pass
+  t10 = await e10.chat(Q); check('K10 fresh eng-dev chat', /Jordan Rivera/.test(t10)); await e10.done();
+  const pass = await createRun(ad, /Jordan Rivera/, 'run-pass');
+  check('K10 eng-dev run passes', pass && pass.rate === 100, pass ? `pass rate ${pass.rate}` : 'conversation not found');
+  // Step 5: sales-dev, same prompt, scored: fail, with expected versus actual tool calls
+  const s10 = await as('sales-dev'); t10 = await s10.chat(Q); await shot(s10, 'sales-chat');
+  check('K10 sales-dev chat cannot reach records', !/Jordan Rivera/.test(t10)); await s10.done();
+  const fail = await createRun(ad, /^(?![\s\S]*Jordan Rivera)/, 'run-fail');
+  check('K10 sales-dev run fails', fail && fail.rate === 0, fail ? `pass rate ${fail.rate}` : 'conversation not found');
+  check('K10 failure names the missing tool call', fail && /Missing: records_lookup_customer/.test(fail.text));
+  // Step 6: the failing conversation's trace
+  if (fail) {
+    const [np] = await Promise.all([ad.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), ad.getByText('View trace').first().click()]);
+    const tp = np || ad; await tp.waitForTimeout(5000); await tp.screenshot({ path: 'shots/k10-trace.png', fullPage: true });
+    const tb = await tp.locator('body').innerText();   // a Trace drawer over the run page
+    check('K10 View trace opens the trace', /Trace Tree/.test(tb) && /invoke_agent/.test(tb) && /generate_content/.test(tb));   // sales-dev may call no tool at all
+    if (np) await np.close();
+  }
+  await ad.go('/evals'); await shot(ad, 'overview'); check('K10 overview charts', /Pass rate by run/.test(await ad.main()));
+}
+await ad.done();
+}
 
 await browser.close();
 console.log(results.join('\n'));

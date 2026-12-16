@@ -45,6 +45,8 @@ small_cpu() { ./scripts/00-cluster.sh && kubectl --context "$KCTX" apply -f ci/s
 step "cluster with small CPU requests" small_cpu
 step "up.sh (build the lab)" ./up.sh || { fails=$((fails+1)); diagnose; }
 if kubectl --context "$KCTX" get ns >/dev/null 2>&1; then
+  step "kagent evaluations pod Ready (K10)" kubectl --context "$KCTX" -n kagent wait pod \
+    -l app.kubernetes.io/component=agentevals --for=condition=Ready --timeout=180s
   step "verify.sh" ./verify.sh
   step "verify-gateway.sh" ./verify-gateway.sh
   step "reset.sh" ./reset.sh

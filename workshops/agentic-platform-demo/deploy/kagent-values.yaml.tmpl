@@ -27,7 +27,11 @@ examples:
   enabled: false
 global:
   telemetry:
-    captureContent: true
+    captureContent: true   # evaluations compare the agent's answers, so traces keep message content
+# Built-in evaluations (K10): the Evaluations page scores agent conversations from their traces in ClickHouse.
+# One extra pod (kagent-agentevals, about 500 MiB). The chart needs the gRPC API and auth left at their defaults.
+agentevals:
+  enabled: true
 ui:
   service:
     type: ClusterIP   # the fixed NodePort is the separate kagent-ui-nodeport Service

@@ -113,12 +113,12 @@ def write_runbook(mods):
 def main():
     readme = open(os.path.join(ROOT, "modules", "README.md")).read()
     mods = {}
-    for m in re.finditer(r"\| \[([A-Z]\d)\]\(([^)]+\.md)\) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", readme):
+    for m in re.finditer(r"\| \[([A-Z]\d+)\]\(([^)]+\.md)\) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", readme):
         mid, f, area, title, mins = m.groups()
         mods[mid] = {"file": f, "area": area.strip(), "title": title.strip(), "min": mins.strip(),
                      "framing": framing(os.path.join(ROOT, "modules", f))}
     dia = open(os.path.join(ROOT, "environment-diagram.html")).read()
-    for m in re.finditer(r'\n\s+([A-Z]\d): \{t: "([^"]*)", a: "([^"]*)", k: "([^"]*)",\s*\n\s+p: "([^"]*)",\s*\n\s+s: "([^"]*)"\}', dia):
+    for m in re.finditer(r'\n\s+([A-Z]\d+): \{t: "([^"]*)", a: "([^"]*)", k: "([^"]*)",\s*\n\s+p: "([^"]*)",\s*\n\s+s: "([^"]*)"\}', dia):
         mid, t, a, k, p, s = m.groups()
         if mid in mods:
             mods[mid].update({"keys": k, "proves": p, "see": s})

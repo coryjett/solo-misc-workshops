@@ -19,9 +19,9 @@ const server = createServer((req, res) => {
 const base = `http://localhost:${server.address().port}`;
 
 const readme = readFileSync(join(ROOT, 'modules/README.md'), 'utf8');
-const all = [...readme.matchAll(/^\| \[([A-Z]\d)\]\(/gm)].map(m => m[1]).filter(id => id !== 'S0');
+const all = [...readme.matchAll(/^\| \[([A-Z]\d+)\]\(/gm)].map(m => m[1]).filter(id => id !== 'S0');
 const chains = [...readme.matchAll(/^\| \[([^\]]+)\]\(tracks\/[^)]+\) \| (.+?) \| \d+ \|$/gm)]
-  .map(m => ({ name: m[1], ids: [...m[2].matchAll(/\[([A-Z]\d)\]/g)].map(x => x[1]).filter(id => id !== 'S0') }));
+  .map(m => ({ name: m[1], ids: [...m[2].matchAll(/\[([A-Z]\d+)\]/g)].map(x => x[1]).filter(id => id !== 'S0') }));
 chains.push({ name: 'every module', ids: all });
 
 const launch = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {};

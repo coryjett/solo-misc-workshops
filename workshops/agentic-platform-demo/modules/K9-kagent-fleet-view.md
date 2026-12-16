@@ -1,7 +1,7 @@
 # K9 · The agent fleet: dashboard and Substrate
 
 <!-- nav:start -->
-[All modules](README.md) · [Agents](README.md#agents) · Previous: [K8](K8-kagent-tracing.md) · Next: [L1](L1-llm-routing-failover.md)
+[All modules](README.md) · [Agents](README.md#agents) · Previous: [K8](K8-kagent-tracing.md) · Next: [K10](K10-kagent-evaluations.md)
 <!-- nav:end -->
 
 **Area:** Agents · **Time:** 3 min
@@ -47,5 +47,5 @@
 None.
 
 <!-- nav:start -->
-[All modules](README.md) · [Agents](README.md#agents) · Previous: [K8](K8-kagent-tracing.md) · Next: [L1](L1-llm-routing-failover.md)
+[All modules](README.md) · [Agents](README.md#agents) · Previous: [K8](K8-kagent-tracing.md) · Next: [K10](K10-kagent-evaluations.md)
 <!-- nav:end -->
